@@ -1,0 +1,8 @@
+call {'t': 1680, 'seconds': 16.0, 'status': 'OPTIMAL', 'levels': [0, 0, 0, 0], 'hint': 'OPTIMAL', 'orders': 8, 'phantom_ops': 110}
+call {'t': 3120, 'seconds': 26.2, 'status': 'OPTIMAL', 'levels': [0, 0, 0, 0], 'hint': 'INFEASIBLE', 'orders': 12, 'phantom_ops': 106}
+call {'t': 4560, 'seconds': 32.5, 'status': 'OPTIMAL', 'levels': [0, 0, 0, 0], 'hint': 'OPTIMAL', 'orders': 16, 'phantom_ops': 96}
+call {'t': 6000, 'seconds': 43.0, 'status': 'FEASIBLE', 'levels': [0, 2, 0, 0], 'hint': 'OPTIMAL', 'orders': 20, 'phantom_ops': 90}
+call {'t': 10320, 'seconds': 49.6, 'status': 'FEASIBLE', 'levels': [0, 0, 0], 'hint': 'OPTIMAL', 'orders': 24, 'phantom_ops': 93}
+call {'t': 11760, 'seconds': 43.6, 'status': 'FEASIBLE', 'levels': [0, 0, 0, 18], 'hint': 'OPTIMAL', 'orders': 28, 'phantom_ops': 38}
+call {'t': 13200, 'seconds': 43.1, 'status': 'FEASIBLE', 'levels': [0, 12, 0], 'hint': 'OPTIMAL', 'orders': 32, 'phantom_ops': 76}
+C:\Users\pauls\code\fidentis\simulation\notebooks\results\10\phantom-loaded-m5-r3-s15-b60

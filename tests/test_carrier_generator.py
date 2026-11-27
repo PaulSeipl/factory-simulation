@@ -5,7 +5,7 @@ import pytest
 from pydantic import ValidationError
 
 from simulation.calendar import day_index, is_working_day, minute_of_day, next_cutoff
-from simulation.carrier_generator import CarrierGeneratorParams, PerCarrierStep, generate_carrier_instance
+from simulation.carrier_generator import CarrierGeneratorParams, PerCarrierStep, generate_carrier_instance, nest
 from simulation.check.feasibility import check_schedule
 from simulation.io.json_loader import read_model
 from simulation.model.compiled import compile_instance
@@ -388,8 +388,8 @@ def test_invalid_fidentis_options_rejected(changes, message):
 
 
 def test_fidentis_mill_minutes_by_hand():
-    # one order of 4 telescopes (math/21 §4a, MES seed times with the corrections of 2026-11-16): primary
-    # 15 + 4 * 62 + 10 (blank, pass 1) + 15 + 4 * 60 (pass 2) = 528; secondary 15 + 4 * 30 + 5 (plate) +
+    # one order of 4 telescopes (math/21 §4a, MES seed times with the corrections of 2026-11-16 and 2026-11-26):
+    # primary 15 + 4 * 45 + 10 (blank, pass 1) + 15 + 4 * 30 (pass 2) = 340; secondary 15 + 4 * 30 + 5 (plate) +
     # 2 rework rounds of 20 + 4 * 70 = 740
     base = read_model(ROOT / "data/generator/fidentis.json", CarrierGeneratorParams)
     ci = compile_instance(generate_carrier_instance(base.model_copy(update={
@@ -399,8 +399,8 @@ def test_fidentis_mill_minutes_by_hand():
         if ci.options[o] and ci.machine_ids[ci.options[o][0][0]] == "mill1":
             step = next(s for s in ("mill_blank", "mill_flipped", "mill_carrier", "rework") if s in op_id)
             mill[step] = mill.get(step, 0) + ci.options[o][0][1]
-    assert mill == {"mill_blank": 273, "mill_flipped": 255, "mill_carrier": 140, "rework": 600}
-    assert mill["mill_blank"] + mill["mill_flipped"] == 528 and mill["mill_carrier"] + mill["rework"] == 740
+    assert mill == {"mill_blank": 205, "mill_flipped": 135, "mill_carrier": 140, "rework": 600}
+    assert mill["mill_blank"] + mill["mill_flipped"] == 340 and mill["mill_carrier"] + mill["rework"] == 740
 
 
 def test_fidentis_worker_carrier_steps_by_hand():
@@ -448,3 +448,35 @@ def test_fidentis_parameter_file_is_solvable_and_replays_unchanged():
                       key=lambda a: (a.order_id, a.op_id))
 
     assert plain(replay(ci, result.schedule, breaks=result.breaks).schedule) == plain(result.schedule)
+
+
+def test_given_sizes_replace_the_draw():
+    p = read_model(Path(__file__).parents[1] / "data" / "generator" / "dental-carriers-workers.json",
+                   CarrierGeneratorParams)
+    inst = generate_carrier_instance(p.model_copy(update={"n_orders": 3, "sizes": (2, 7, 4)}))
+    assert [sum(q.type == "primary" for q in o.parts) for o in inst.orders] == [2, 7, 4]
+
+
+@pytest.mark.parametrize(("sizes", "message"), [
+    ((4, 4), r"sizes gives 2 orders, n_orders is 3"),
+    ((4, 4, 99), r"sizes \[99\] outside count_range"),
+])
+def test_invalid_sizes_rejected(sizes, message):
+    raw = read_model(Path(__file__).parents[1] / "data" / "generator" / "dental-carriers-workers.json",
+                     CarrierGeneratorParams).model_dump()
+    with pytest.raises(ValidationError, match=message):
+        CarrierGeneratorParams.model_validate(raw | {"n_orders": 3, "sizes": sizes})
+
+
+@pytest.mark.parametrize("dues, by_due, plates", [
+    ((100, 100, 200, 200), True, [["O1", "O2"], ["O3", "O4"]]),
+    ((100, 200, 200, 200), True, [["O1"], ["O2", "O3"], ["O4"]]),
+    ((100, 200, 200, 200), False, [["O1", "O2"], ["O3", "O4"]]),
+])
+def test_carriers_by_due_date_by_hand(dues, by_due, plates):
+    # plates of 10, orders of 5 (schöne Welt, user 2026-11-26): greedy within one due date, separated otherwise
+    base = read_model(ROOT / "data/generator/fidentis-schoene-welt.json", CarrierGeneratorParams).model_copy(
+        update={"carrier_capacity": 10, "carrier_by_due_date": by_due})
+    orders = [{"id": f"O{i}", "size": 5, "release": 0, "due_date": d} for i, d in enumerate(dues, start=1)]
+    carriers, _ = nest(orders, base)
+    assert [[k for k, kind in c["parts"]] for c in carriers if c["id"].startswith("C")] == plates

@@ -25,16 +25,17 @@ forced end of C7^o, with a worker free of the frozen part then.
 
 import dataclasses
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from ortools.sat.python import cp_model
 
 from simulation.calendar import day_index, day_start, is_working_day
-from simulation.model.compiled import CompiledInstance, Share, batch_key
+from simulation.model.compiled import CompiledInstance, Share, batch_key, share_interval
 from simulation.model.schedule import Assignment, Break, Plan
 from simulation.objectives import MAKESPAN, CalendarVars, Objective, horizon_bound, level_weights, serial_end
+from simulation.planners.dispatching import dispatch_plan, ect, spt
 from simulation.planners.repair import forced_removals
 
 if TYPE_CHECKING:
@@ -53,6 +54,7 @@ class CpSatResult:
     # a level ended unproven before its deterministic limit: the wall clock stopped it, so the result can depend on
     # the machine and its load (math/07 §5); always True for an unproven level without a deterministic limit
     wall_limited: bool = False
+    hint_completion: str = ""  # status of the hint completion (math/12 §6); "" without a partial hint
 
 
 def solve(
@@ -67,13 +69,14 @@ def solve(
     change_budget: int | None = None,
     deterministic_time: float | None = None,  # work-based limit: same result under any machine load (1 worker)
     horizon_cap: int | None = None,  # upper bound of all times; default: the hint's end for makespan (math/12)
+    symmetry: Sequence[tuple[int, int]] = (),  # (a, b): S_a <= S_b, to break a symmetry (phantoms, math/33)
 ) -> CpSatResult:
     if horizon_cap is None and objective is MAKESPAN and hint:
         # the optimal makespan is at most the hint's: a tighter horizon (fewer calendar days, smaller domains). If the
         # hint is not feasible the capped model may be infeasible: then the full horizon
         args = {"objective": objective, "time_limit": time_limit, "workers": workers, "seed": seed, "hint": hint,
                 "snapshot": snapshot, "reference": reference, "change_budget": change_budget,
-                "deterministic_time": deterministic_time}
+                "deterministic_time": deterministic_time, "symmetry": symmetry}
         capped = solve(ci, **args, horizon_cap=max(a.end for a in hint))
         if capped.status in ("OPTIMAL", "FEASIBLE"):
             return capped
@@ -261,8 +264,16 @@ def solve(
                                                                                 f"w_removal_{o}_{z}"))
                 frozen_workers[o].append((z, v))
             model.add_exactly_one(v for _, v in frozen_workers[o])
-    calendar_vars, break_vars = (_calendar(model, ci, snapshot, horizon, per_worker, frozen_time) if cal is not None
-                                 else (None, []))
+    for a, b in symmetry:
+        if a not in frozen and b not in frozen:
+            model.add(starts[a] <= starts[b])
+    hinted = defaultdict(list)  # worker -> [from, to) of the hint's shares, to hint breaks and overtime too
+    for a in hint or ():
+        o = ci.op_index[a.order_id, a.op_id]
+        for sh, w in zip(ci.shares[o], a.workers, strict=False):
+            hinted[ci.worker_ids.index(w)].append(share_interval(sh, a.start, a.end))
+    calendar_vars, break_vars = (_calendar(model, ci, snapshot, horizon, per_worker, frozen_time, hinted)
+                                 if cal is not None else (None, []))
     for intervals in per_worker:
         model.add_no_overlap(intervals)  # C12 (with the calendar also C13 and the breaks, C14)
 
@@ -283,15 +294,22 @@ def solve(
         for lits, w in zip(share_lits.get(o, ()), a.workers, strict=False):
             for z, v in lits:
                 model.add_hint(v, ci.worker_ids[z] == w)
-    # the hint's s-batches: every batch in the slot of its member with the smallest index (that member's own last
-    # slot, which every later member of the family may use too); an operation without batch id in its own last slot
-    lead: dict[str, int] = {}
-    for a in hint or ():
-        if (o := ci.op_index[a.order_id, a.op_id]) in s_slots and a.batch is not None:
-            lead[a.batch] = min(lead.get(a.batch, o), o)
+    # the hint's s-batches: per family the batches (an operation without batch id is one of its own) ranked by their
+    # member with the smallest index, batch r in slot r: slots are used from the front (used_j <= used_{j-1}) and
+    # every member i uses a slot <= i. (Until 2026-11-26 the slot of that member's position: a gap in the used slots,
+    # so the hint was infeasible and CP-SAT found no plan from about three days of orders on.)
+    def batch_of(a: Assignment, o: int) -> tuple:
+        return (ci.step[o], ci.shares[o], bool(ci.options[o])), (a.batch if a.batch is not None else ("own", o))
+    lead: dict[tuple, int] = {}
     for a in hint or ():
         if (o := ci.op_index[a.order_id, a.op_id]) in s_slots:
-            j = len(s_slots[lead.get(a.batch, o) if a.batch is not None else o]) - 1
+            key = batch_of(a, o)
+            lead[key] = min(lead.get(key, o), o)
+    rank = {key: r for fam in {f for f, _ in lead}
+            for r, key in enumerate(sorted((k for k in lead if k[0] == fam), key=lead.get))}
+    for a in hint or ():
+        if (o := ci.op_index[a.order_id, a.op_id]) in s_slots:
+            j = rank[batch_of(a, o)]
             for i, (y, _, _) in enumerate(s_slots[o]):
                 model.add_hint(y, i == j)
 
@@ -308,10 +326,33 @@ def solve(
     levels = objective.levels or (objective,)
     if not objective.levels and objective.spread(ci) >= 2**53:  # solver values are doubles: exact only below 2^53
         raise ValueError(f"objective {objective.name}: spread {objective.spread(ci)} too large for exact values")
-    values, bounds, statuses, wall, wall_limited = [], [], [], 0.0, False
+    values, bounds, statuses, wall, wall_limited, completed = [], [], [], 0.0, False, ""
     for i, level in enumerate(levels):
         expr = level.cpsat(model, ci, starts, ends, horizon, calendar_vars)
         model.minimize(expr)
+        if i == 0 and hint and len(model.proto.solution_hint.vars):
+            # complete the hint: from about five days of orders CP-SAT does not complete a partial hint within the limit
+            # although it is feasible (2026-11-26); with the hinted variables fixed the rest is found at once, and a
+            # complete hint gives the first solution directly. An infeasible hint is left as it is. The completion
+            # minimizes the first level over the free variables (2026-11-26: without an objective it placed the new
+            # orders anywhere, late, and with phantoms the search did not repair that within the limit)
+            fixed = model.clone()
+            fixed.clear_hints()
+            for j, value in zip(model.proto.solution_hint.vars, model.proto.solution_hint.values, strict=True):
+                fixed.add(fixed.get_int_var_from_proto_index(j) == value)
+            completion = cp_model.CpSolver()
+            completion.parameters.max_time_in_seconds = time_limit
+            completion.parameters.num_workers = workers
+            completion.parameters.random_seed = seed
+            if deterministic_time is not None:
+                completion.parameters.max_deterministic_time = deterministic_time
+            completed = completion.status_name(completion.solve(fixed))
+            if completed in ("OPTIMAL", "FEASIBLE"):
+                model.clear_hints()
+                for j in range(len(model.proto.variables)):
+                    model.add_hint(model.get_int_var_from_proto_index(j),
+                                   completion.value(fixed.get_int_var_from_proto_index(j)))
+            wall += completion.wall_time
         status = solver.solve(model)
         wall += solver.wall_time
         if status == cp_model.INFEASIBLE and i > 0:
@@ -325,9 +366,21 @@ def solve(
             wall_limited |= deterministic_time is None or solver.response_proto.deterministic_time < deterministic_time
         if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
             if i == 0:
-                return CpSatResult(solver.status_name(status), [], None, None, wall, wall_limited=wall_limited)
-            # shortcut: the hinted solution of the previous level should be found at once; raise the limit otherwise
-            raise RuntimeError(f"level {level.name}: no solution within the time limit ({solver.status_name(status)})")
+                return CpSatResult(solver.status_name(status), [], None, None, wall, wall_limited=wall_limited,
+                                   hint_completion=completed)
+            # no solution of this level within the limit although the previous level's solution is hinted (seen on
+            # the schöne Welt, 2026-11-26): keep that solution, by solving the model with every variable fixed to
+            # it, so the solver holds it for the output; the lower levels stay unoptimized
+            fixed = model.clone()
+            fixed.clear_hints()
+            for j, value in zip(model.proto.solution_hint.vars, model.proto.solution_hint.values, strict=True):
+                fixed.add(fixed.get_int_var_from_proto_index(j) == value)
+            fixed.clear_objective()
+            if solver.solve(fixed) not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+                raise RuntimeError(f"level {level.name}: the previous level's solution is lost")
+            wall += solver.wall_time
+            statuses.append(cp_model.FEASIBLE)
+            break
         statuses.append(status)
         values.append(round(solver.value(expr)))
         bounds.append(round(solver.best_objective_bound))
@@ -381,18 +434,22 @@ def solve(
         # lower bound: the optimal levels before the first one not proven, that one's bound, 0 below (levels >= 0)
         k = next((i for i, st in enumerate(statuses) if st != cp_model.OPTIMAL), len(levels) - 1)
         weights = level_weights(ci, levels)
-        bound = sum(w * v for w, v in zip(weights[:k], values[:k], strict=True)) + weights[k] * bounds[k]
+        bound = sum(w * v for w, v in zip(weights[:k], values[:k], strict=True)) + (
+            weights[k] * bounds[k] if k < len(bounds) else 0)  # a level without solution: no bound from it
     else:
         value, bound = round(solver.objective_value), round(solver.best_objective_bound)
-    return CpSatResult(name, schedule, value, bound, wall, breaks, tuple(values), wall_limited)
+    return CpSatResult(name, schedule, value, bound, wall, breaks, tuple(values), wall_limited, completed)
 
 
-def _calendar(model, ci: CompiledInstance, snapshot: Snapshot | None, horizon: int, per_worker, frozen_time):
+def _calendar(model, ci: CompiledInstance, snapshot: Snapshot | None, horizon: int, per_worker, frozen_time,
+              hinted=None):
     """C13 and C14 per worker (math/04_workers.md, math/12_cp-sat.md section 7b): fixed blocks for night and
     weekend; per working day an overtime variable ot in [0, max overtime] and a block [shift end + ot, shift end +
     max overtime); per working day one break (always present, decision 2a of the phase 4 plan), in the window, from t
     on the snapshot's day, the taken one fixed, or at the earliest clear start after the window if none fits (C14^f).
-    Every block starts after the frozen work it would hit (an overrun). Returns the terms for the objectives
+    Every block starts after the frozen work it would hit (an overrun). `hinted` (worker -> worker time of the
+    hint) hints overtime and breaks consistent with the hint: without them a hint of starts alone is not completed
+    on instances of a few days (2026-11-26). Returns the terms for the objectives
     (`CalendarVars`: overtime per worker and day, the overtime of earlier days, breaks with their day) and
     [(worker, break start)] for the output; constants are plain ints."""
     cal, t = ci.calendar, snapshot.t if snapshot else 0
@@ -421,6 +478,9 @@ def _calendar(model, ci: CompiledInstance, snapshot: Snapshot | None, horizon: i
             lb = max([0, *(e - h_end for s, e in fz if s < latest and e > h_end)])
             if lb <= cal.max_overtime:  # C13: shares of the day end by shift end + ot
                 ot = model.new_int_var(lb, cal.max_overtime, f"ot_{z}_{d}")
+                if hinted:
+                    model.add_hint(ot, min(cal.max_overtime, max([lb, *(e - h_end for s, e in hinted.get(z, ())
+                                                                       if ds <= s < latest and e > h_end)])))
                 per_worker[z].append(model.new_interval_var(h_end + ot, cal.max_overtime - ot, latest,
                                                             f"after_{z}_{d}"))
                 terms.overtime.append(ot)
@@ -437,6 +497,9 @@ def _calendar(model, ci: CompiledInstance, snapshot: Snapshot | None, horizon: i
             first = _clear_start(fz, lo, cal.break_length)
             if first <= hi:  # a break in the window (C14)
                 b = model.new_int_var(lo, hi, f"br_{z}_{d}")
+                if hinted:
+                    h = _clear_start(sorted([*fz, *hinted.get(z, ())]), lo, cal.break_length)
+                    model.add_hint(b, h if h <= hi else lo)
             elif t <= hi or any(ds <= s < hi for s, _ in fz):  # owed, but nothing fits: forced postponement (C14^f)
                 b = first
             else:
@@ -518,6 +581,7 @@ def _s_batch_slots(model, ci: CompiledInstance, s_ops: set[int], starts, ends, c
 def cpsat_planner(
     time_limit: float = 1.0, workers: int = 1, seed: int = 0, change_budget: int | None = None,
     objective: Objective = MAKESPAN, deterministic_time: float | None = None,
+    symmetry: Callable[[CompiledInstance], Sequence[tuple[int, int]]] | None = None,
 ):
     """Planner for the complete rescheduling: planner(ci, snapshot, current_plan) -> new complete plan.
 
@@ -527,14 +591,17 @@ def cpsat_planner(
 
     def planner(ci: CompiledInstance, snapshot: Snapshot, current: Sequence[Assignment]) -> Plan:
         result = solve(ci, objective, time_limit, workers, seed, hint=current, snapshot=snapshot,
-                       reference=current, change_budget=change_budget, deterministic_time=deterministic_time)
-        if not result.schedule and ci.calendar is not None and ci.worker_ids:
-            # the planner interface has no current breaks to fall back on
-            raise RuntimeError(f"CP-SAT found no plan within {time_limit} s ({result.status}); raise the time limit")
-        # shortcut: without a solution within the time limit the current plan is kept; raise the limit if this occurs
+                       reference=current, change_budget=change_budget, deterministic_time=deterministic_time,
+                       symmetry=symmetry(ci) if symmetry else ())
         # the report of the last call, read by the rescheduling right after it (math/07 §5)
         planner.last = {"status": result.status, "levels": list(result.levels), "bound": result.bound,
-                        "wall_limited": result.wall_limited}
+                        "wall_limited": result.wall_limited, "hint_completion": result.hint_completion}
+        if not result.schedule and ci.calendar is not None and ci.worker_ids:
+            # no solution within the limit (2026-11-26: a full rolling model, the hint without the new orders): the
+            # rule plan from the snapshot, since the interface has no current breaks to fall back on (math/12 §6)
+            planner.last["status"] = "FALLBACK"
+            return dispatch_plan(ci, spt, ect, snapshot)
+        # shortcut: without a solution within the time limit the current plan is kept; raise the limit if this occurs
         return Plan(result.schedule or list(current), result.breaks)
 
     return planner

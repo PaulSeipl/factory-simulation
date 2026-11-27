@@ -156,3 +156,43 @@ def test_plan_state_splits_at_the_due_date_and_greys_the_finished():
                   for p in ax.patches if isinstance(p, Rectangle))
     assert bars == [(1500, 2880, to_rgb(DONE)), (2880, 4500, to_rgb(DONE_LATE))]
     plt.close(ax.figure)
+
+
+def test_carrier_rows_bind_each_order_to_its_carriers_and_runs():
+    from simulation.viz import carrier_rows, plot_carrier_flow
+
+    ci = compile_instance(read_model(Path(__file__).parents[1] / "data/instances/toy-carriers.json", Instance))
+    schedule = dispatch(ci, spt, least_load)
+    rows, bars, bound = carrier_rows(ci, schedule)
+    owners = {"L1", "L2", "R1", "R2"}
+    assert set(rows[:4]) == owners and rows[4:] == sorted("ABC", key=lambda k: (min(s for s, _ in bars[k]), k))
+    # A has a part on each plate, B only on L1, C only on L2 (toy-carriers.json); a run binds its plates' orders
+    assert {k: {c for c, _, _ in v} for k, v in bound.items()} == {"A": owners, "B": {"L1", "R1"}, "C": {"L2", "R2"}}
+    life = {c: (min(a.start for a in schedule if a.order_id == c), max(a.end for a in schedule if a.order_id == c))
+            for c in owners}
+    assert all((lo, hi) == life[c] for v in bound.values() for c, lo, hi in v)
+    ax = plot_carrier_flow(ci, schedule, phantoms=[("F9_1", "design", "D", 0, 5)])
+    assert [t.get_text() for t in ax.get_yticklabels()][-1] == "F9_1"  # phantom rows below the real ones
+    plt.close(ax.figure)
+
+
+def test_assignments_at_keeps_machines_workers_and_breaks():
+    from simulation.viz import assignments_at
+
+    history = [{"t": 0, "breaks": [["W1", 240]], "changed": [
+                   {"order_id": "O1", "op_id": "a", "machine": "M", "start": 0, "end": 10, "workers": ["W1"]}]},
+               {"t": 5, "breaks": [["W1", 250]], "changed": [
+                   {"order_id": "O1", "op_id": "a", "machine": "M2", "start": 6, "end": 16, "workers": []}]}]
+    assert assignments_at(history, 4) == ([Assignment(order_id="O1", op_id="a", machine="M", start=0, end=10,
+                                                      workers=("W1",))], [Break(worker="W1", start=240)])
+    plan, breaks = assignments_at(history, 5)
+    assert (plan[0].machine, plan[0].start, breaks) == ("M2", 6, [Break(worker="W1", start=250)])
+
+
+def test_plot_days_can_leave_the_days_off_out():
+    from test_phantoms import nesting  # schöne Welt calendar: t = 0 is Monday 08:00, Saturday and Sunday off
+
+    ci = compile_instance(nesting().instance())
+    fig = plot_days(ci, dispatch(ci, spt, least_load), days=3, start=4 * 1440, working_days_only=True)
+    assert [ax.get_title() for ax in fig.axes if ax.get_title()] == ["Fri 4", "Mon 7", "Tue 8"]
+    plt.close(fig)

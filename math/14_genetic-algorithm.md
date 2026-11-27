@@ -466,6 +466,9 @@ plans exactly (toy, toy-workers, s-batch instance; Definition of Done).
 
 ## 5a. First comparison on the Fidentis case (2026-11-19)
 
+**Outdated data (2026-11-26).** §5a–§5e and notebooks 08 and 09 were computed with blank milling 62 and flipped
+milling 60 minutes per part; the Fidentis case now has 45 and 30 (user, protocol (119)). The numbers are not rerun.
+
 `notebooks/ga_compare.py`, results in `notebooks/results/ga_compare.json`. Fidentis case with 10 orders (189
 operations), static, makespan, 60 s per GA run, 6 seeds, default parameters with the linear delay of that day
 ($1.5 \cdot$ the longest duration, since replaced by the logarithmic map of §3); "no-delay" is the same GA without
@@ -708,6 +711,7 @@ Own reading of 4 episodes per planner; the history is the plan in force, not the
 
 | Date | Commit | Change |
 |---|---|---|
+| 2026-11-26 | uncommitted | Note: §5a–§5e computed with the old blank milling times (62 and 60 per part). |
 | 2026-11-25 | 6bc0434 | GA against CP-SAT on the same rescheduling calls (§3b); script `scripts/ga_vs_cpsat.py`. |
 | 2026-11-24 | 0cf636e | Population size measured in rescheduling (§3b); script `scripts/ga_population.py`. |
 | 2026-11-24 | 30a01c2 | Stagnation stop `GaParams.patience` ($N^{\mathrm{pat}}$), `PolicyConfig.patience`; measurement of the improvement generations in rescheduling (§3). |

@@ -102,6 +102,9 @@ def test_average_daily_capacity_by_hand():
     # Monday-Thursday capped at the next 08:00 (1440), Friday 690 + 1240 = 1930; average (4 * 1440 + 1930) / 5
     assert average_daily_capacity(Calendar(), 1240) == pytest.approx((4 * 1440 + 1930) / 5)
     assert average_daily_capacity(Calendar(), 300) == pytest.approx(690 + 300)
+    # without overtime the last start is 17:30 (570 min after shift start)
+    assert average_daily_capacity(Calendar(), 300, overtime=False) == pytest.approx(570 + 300)
+    assert average_daily_capacity(Calendar(), 195, machines=2, overtime=False) == pytest.approx(2 * (570 + 195))
 
 
 def test_default_order_load_by_hand():

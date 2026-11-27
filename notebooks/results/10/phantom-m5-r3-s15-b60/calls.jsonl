@@ -1,0 +1,7 @@
+{"t": 1680, "seconds": 18.0, "status": "OPTIMAL", "levels": [0, 0, 0, 0], "hint": "OPTIMAL", "orders": 8, "phantom_ops": 114}
+{"t": 3120, "seconds": 20.3, "status": "OPTIMAL", "levels": [0, 0, 0, 0], "hint": "OPTIMAL", "orders": 12, "phantom_ops": 114}
+{"t": 4560, "seconds": 31.8, "status": "OPTIMAL", "levels": [0, 0, 0, 0], "hint": "OPTIMAL", "orders": 16, "phantom_ops": 114}
+{"t": 6000, "seconds": 50.3, "status": "FEASIBLE", "levels": [0, 0, 0, 2], "hint": "OPTIMAL", "orders": 20, "phantom_ops": 114}
+{"t": 10320, "seconds": 60.3, "status": "FEASIBLE", "levels": [0, 0, 0, 23], "hint": "OPTIMAL", "orders": 24, "phantom_ops": 114}
+{"t": 11760, "seconds": 56.3, "status": "FEASIBLE", "levels": [4, 0, 0, 0], "hint": "FEASIBLE", "orders": 28, "phantom_ops": 114}
+{"t": 13200, "seconds": 59.6, "status": "FEASIBLE", "levels": [6, 2], "hint": "FEASIBLE", "orders": 32, "phantom_ops": 114}

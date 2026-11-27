@@ -10,7 +10,7 @@ and the bound stays a valid lower bound. See math/01_basic-fjsp.md, section 4, a
 import math
 from collections import defaultdict
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 
 from ortools.sat.python import cp_model
@@ -523,6 +523,34 @@ def worker_objective_with_slack(buffer: int) -> Objective:
     """Tardiness strictly first, then the cutoff buffer, then overtime, breaks and the activity clock (user
     2026-11-11): five levels, solved one after another by CP-SAT."""
     return lexicographic(TOTAL_TARDINESS, cutoff_slack(buffer), OVERTIME, BREAK_PENALTY, ACTIVE_MAKESPAN)
+
+
+def on_orders(objective: Objective, keep: Callable[[str], bool], label: str) -> Objective:
+    """`objective` over the orders whose ID passes `keep`: the others count as orders without due date (math/33,
+    phantoms: real and forecast orders on separate levels, user 2026-11-26). 0 if no such order has a due date."""
+    last: list = [None, None]  # (instance, view), by identity as in `_over`
+
+    def view(ci: CompiledInstance) -> CompiledInstance | None:
+        if last[0] is not ci:
+            due = tuple(d if keep(k) else None for k, d in zip(ci.order_ids, ci.due_date, strict=True))
+            last[:] = [ci, replace(ci, due_date=due) if any(d is not None for d in due) else None]
+        return last[1]
+
+    return Objective(
+        name=f"{objective.name}[{label}]",
+        evaluate=lambda ci, s, breaks=(): 0 if (v := view(ci)) is None else objective.evaluate(v, s, breaks),
+        cpsat=lambda model, ci, starts, ends, horizon, cal=None: (
+            0 if (v := view(ci)) is None else objective.cpsat(model, v, starts, ends, horizon, cal)),
+        spread=lambda ci: 0 if (v := view(ci)) is None else objective.spread(v),
+    )
+
+
+def phantom_objective(buffer: int, is_phantom: Callable[[str], bool]) -> Objective:
+    """Tardiness of the real orders, then of the phantoms, then overtime, then the cutoff buffer of the real orders
+    (user 2026-11-26: overtime may be booked for forecast orders; slack instead of the active makespan)."""
+    real = lambda k: not is_phantom(k)  # noqa: E731
+    return lexicographic(on_orders(TOTAL_TARDINESS, real, "real"), on_orders(TOTAL_TARDINESS, is_phantom, "phantom"),
+                         OVERTIME, on_orders(cutoff_slack(buffer), real, "real"))
 
 
 def worker_objective(theta_o: Fraction | int) -> Objective:

@@ -74,16 +74,18 @@ class Nesting:
         return self.instance()
 
 
-def average_daily_capacity(cal: Calendar, longest: int, machines: int = 1, weeks: int = 4) -> float:
+def average_daily_capacity(cal: Calendar, longest: int, machines: int = 1, weeks: int = 4,
+                           overtime: bool = True) -> float:
     """Capacity of a working day on the gated machines, averaged over `weeks` (user 2026-11-18): a worker starts the
-    machine from shift start until the last start at shift end + max overtime, and the last job may then run for
-    the longest operation, but not past the next working day's shift start."""
+    machine from shift start until the last start at shift end + max overtime (`overtime` False: at shift end, user
+    2026-11-26), and the last job may then run for `longest` (the longest operation, or a typical overnight run),
+    but not past the next working day's shift start."""
     total, days = 0, 0
     for d in range(weeks * 7):
         if not is_working_day(cal, d):
             continue
         nxt = next(e for e in range(d + 1, d + 8) if is_working_day(cal, e))
-        open_end = day_start(cal, d) + cal.shift_end + cal.max_overtime
+        open_end = day_start(cal, d) + cal.shift_end + (cal.max_overtime if overtime else 0)
         total += min(open_end + longest, day_start(cal, nxt) + cal.shift_start) - (day_start(cal, d) + cal.shift_start)
         days += 1
     return machines * total / days

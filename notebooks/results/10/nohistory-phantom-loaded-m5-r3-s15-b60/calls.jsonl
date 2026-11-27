@@ -1,0 +1,14 @@
+{"t": 1680, "seconds": 16.0, "status": "OPTIMAL", "levels": [0, 0, 0, 0], "hint": "OPTIMAL", "orders": 8, "phantom_ops": 110}
+{"t": 1680, "seconds": 17.5, "status": "OPTIMAL", "levels": [0, 0, 0, 0], "hint": "OPTIMAL", "orders": 8, "phantom_ops": 110}
+{"t": 3120, "seconds": 23.4, "status": "OPTIMAL", "levels": [0, 0, 0, 0], "hint": "OPTIMAL", "orders": 12, "phantom_ops": 106}
+{"t": 3120, "seconds": 26.2, "status": "OPTIMAL", "levels": [0, 0, 0, 0], "hint": "INFEASIBLE", "orders": 12, "phantom_ops": 106}
+{"t": 4560, "seconds": 22.2, "status": "OPTIMAL", "levels": [0, 0, 0, 0], "hint": "OPTIMAL", "orders": 16, "phantom_ops": 98}
+{"t": 4560, "seconds": 32.5, "status": "OPTIMAL", "levels": [0, 0, 0, 0], "hint": "OPTIMAL", "orders": 16, "phantom_ops": 96}
+{"t": 6000, "seconds": 45.2, "status": "OPTIMAL", "levels": [0, 0, 0, 0], "hint": "OPTIMAL", "orders": 20, "phantom_ops": 91}
+{"t": 6000, "seconds": 43.0, "status": "FEASIBLE", "levels": [0, 2, 0, 0], "hint": "OPTIMAL", "orders": 20, "phantom_ops": 90}
+{"t": 10320, "seconds": 50.5, "status": "FEASIBLE", "levels": [0, 0, 0, 146], "hint": "OPTIMAL", "orders": 24, "phantom_ops": 93}
+{"t": 10320, "seconds": 49.6, "status": "FEASIBLE", "levels": [0, 0, 0], "hint": "OPTIMAL", "orders": 24, "phantom_ops": 93}
+{"t": 11760, "seconds": 43.6, "status": "FEASIBLE", "levels": [0, 0, 0, 18], "hint": "OPTIMAL", "orders": 28, "phantom_ops": 38}
+{"t": 11760, "seconds": 68.7, "status": "FEASIBLE", "levels": [4, 0, 0, 26], "hint": "FEASIBLE", "orders": 28, "phantom_ops": 73}
+{"t": 13200, "seconds": 43.1, "status": "FEASIBLE", "levels": [0, 12, 0], "hint": "OPTIMAL", "orders": 32, "phantom_ops": 76}
+{"t": 13200, "seconds": 60.0, "status": "FEASIBLE", "levels": [4, 0, 0, 11], "hint": "OPTIMAL", "orders": 32, "phantom_ops": 67}

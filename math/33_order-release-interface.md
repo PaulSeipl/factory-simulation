@@ -132,9 +132,56 @@ phantoms later, both as compared variants.** Own assessment: more precise in an 
 precision is in a plan that changes with every disturbance, while the aggregate norm (N5) is what workload control
 uses **[uncertain]**, not checked in the library.
 
+**(N6) Phantoms in the plan (implemented 2026-11-26, user decisions of that day; own formulation).** Unlike the
+variant above, phantoms are no feature of the instance format: the planning tool adds them before each complete
+rescheduling and removes them from the plan it hands to the factory, so the DES, the checker and the format are
+unchanged (deviation from the Definition of Done planned above, justified because a phantom never reaches the
+factory). At a rescheduling at $t$ the phantoms are the orders forecast for the next $n^{\mathrm{ph}}$ nesting times
+$\gamma \in \Gamma^{\mathrm{nest}}$, $\gamma > t$: on weekday $w$ of $\gamma$ the sizes $\tilde n_w$ (Fidentis; not the
+real future orders, which the planning tool does not know), accepted at shift start of that day, $A_k = r_k = \gamma$,
+due date $d_k$ the $n^{\mathrm{due}}$-th cutoff after the acceptance. Each phantom day is nested on its own with the
+generator's nesting ([21](21_instance-generator.md) §4a): its own plates and print run, never mixed with real
+carriers (user). To keep the model small (user's choice of levers, 2026-11-26):
+
+1. **No s-batch operations:** every operation of an s-batch step is removed and its successors take its
+   predecessors (the s-batch slots of [12](12_cp-sat.md) §6 grow quadratically; here the first primary step
+   `data_prep_pri` is an s-batch step, so cutting at the first one would remove the primary milling).
+2. **Truncation:** let $S^{\mathrm{al}}_o$, $C^{\mathrm{al}}_k$ be the plan of the phantom day alone (rule SPT + ECT,
+   empty shop, full route) and $t^{\mathrm{cut}}$ the shift start $n^{\mathrm{cut}}$ working days after the day of $t$.
+   A phantom keeps the remaining operations with $S^{\mathrm{al}}_o < t^{\mathrm{cut}}$; a carrier chain keeps its
+   forming operation and at least one more, its last kept operation becomes the separating one (V14); a day whose
+   forming operations start after $t^{\mathrm{cut}}$ is left out.
+   **Variant "loaded"** (user 2026-11-26, to compare with the empty shop): $S^{\mathrm{al}}_o$, $C^{\mathrm{al}}_k$ are
+   read from one rule plan per rescheduling of the real orders from the snapshot together with every phantom day
+   with its full route, so a phantom waits behind the work in progress and the earlier phantoms. The empty shop
+   underestimates this: a phantom day alone ends about 2 days after its nesting, so with
+   $n^{\mathrm{cut}} = 5$ only the last phantom day was cut (user: the floor is blocked by the next phantoms). The
+   rule plan is worse than CP-SAT's, so it cuts rather more and moves due dates rather earlier: phantoms reserve
+   too early rather than too late.
+3. **Rest as due-date shift:** with $C^{\mathrm{kept}}_k$ the latest end of a kept operation of $k$ in the plan alone,
+   the rest $p^{\mathrm{tail}}_k = C^{\mathrm{al}}_k - C^{\mathrm{kept}}_k$ is a lower bound on the time still needed,
+   and the phantom's due date is
+   $$d^{\mathrm{ph}}_k = \min\{c \in \text{cutoffs} : c \ge d_k - p^{\mathrm{tail}}_k\}$$
+   i.e. the rest acts as a time lag after the kept part without being a model element. The rounding (a due date
+   must be a cutoff, V11) is lenient by less than a day: the lag would shift every counted cutoff, the rounding
+   only the first.
+4. **Symmetry:** two carriers of one phantom day with the same operations, durations and due dates, and two
+   phantom orders on the same carriers, are interchangeable; the first operation of the lower-numbered one starts
+   first, $S_a \le S_b$. Plates swapped together with their orders keep the order within each plate, so both
+   kinds of constraint hold in a mirror image of every plan.
+5. **Hint:** the phantoms of the last plan keep their IDs (nesting time and number), so they are hinted as they
+   were; new ones are completed by the hint completion of [12](12_cp-sat.md) §6.
+
 ## 4. Objective function
 
-Not affected.
+Not affected by (N1)–(N5). With phantoms (N6), user 2026-11-26: lexicographically
+$$\Bigl(\sum_{k \in \mathcal{K}^d \setminus \mathcal{K}^{\mathrm{ph}}} T_k,\ \sum_{k \in \mathcal{K}^{\mathrm{ph}}} T_k,\
+  \mathrm{OT},\ \sum_{k \in \mathcal{K}^d \setminus \mathcal{K}^{\mathrm{ph}}} sh_k\Bigr)$$
+with $T_k$ the missed cutoffs ([04](04_workers.md)), for a phantom against $d^{\mathrm{ph}}_k$, OT the overtime
+and $sh_k$ the shortfall of the cutoff buffer ([04](04_workers.md) (O7)). Phantom tardiness ranks above overtime:
+overtime may be booked to keep the forecast orders on time (user). The cutoff buffer replaces the active makespan
+(user: a plan with slack is more robust under disturbances than a compact one); a phantom's buffer is not counted,
+since its end is only estimated.
 
 ## 5. Implementation in code
 
@@ -166,7 +213,10 @@ B2 `Simulation.grow` ([13](13_des.md) §4); B3:
   snapshot)` releases by (N4) with `capacity` $= n^{\mathrm{win}}\overline{\mathrm{cap}} - \text{reserve}$ and
   returns the grown instance (packages numbered as in the static instance). Helpers `average_daily_capacity`
   (user's rule: from shift start to the last start at shift end + max overtime, plus the longest operation, at most
-  until the next shift start, averaged over four weeks) and `default_order_load` (one order of $n^{\mathrm{def}}$
+  until the next shift start, averaged over four weeks; `overtime=False` (2026-11-26, user): last start at shift end,
+  and the caller passes a typical overnight run instead of the longest operation; the norm uses this capacity for
+  every planner, rule, CP-SAT and GA alike, while CP-SAT and GA may still book overtime (user 2026-11-26: the norm
+  is a release decision before the planner; different norms per planner would compare different release volumes)) and `default_order_load` (one order of $n^{\mathrm{def}}$
   parts nested alone: minutes on the gated machines and the longest operation).
 - (N4) with a varying budget: an order is "larger than the whole budget" against the capacity, not today's budget;
   it is bound only while the budget is positive; no starvation guard (the timing override binds every order by its
@@ -184,6 +234,23 @@ B2 `Simulation.grow` ([13](13_des.md) §4); B3:
   690 + 300); `default_order_load` by hand (84, 32); a tight norm holds orders back and every order arrives by its
   due date; four negative tests; hindsight with a norm rejected; `run_one` with a norm (backlog 0 and 1) and
   without a norm with backlog 0.
+
+**Phantoms (N6), 2026-11-26:** `control.phantoms`: `PhantomDay` (orders, carriers, runs and the plan alone of one
+phantom day; `truncated(t_cut)`), `phantom_planner(inner, nesting, forecast, days=4, window=5, truncation="empty" | "loaded")`
+($n^{\mathrm{ph}} = 4$, $n^{\mathrm{cut}} = 5$, own defaults: the last of four phantom days then keeps about one
+working day of its route), `is_phantom` (owner IDs `F<nesting time>_<i>`, `F<t>C<j>`, `F<t>B<j>`, `F<t>R<j>`),
+`phantom_symmetry` (pairs for `solve(symmetry=...)`, `cpsat_planner(symmetry=...)`); `planner.phantoms` holds the
+phantom part of the last plan (for display, e.g. to show the reserved slots; and as the next hint). Runs:
+`notebooks/phantom_runs.py`, notebook `10_phantoms` (proof of concept 5 + 3 days; full run 20 + 5 days).
+`objectives.on_orders(objective, keep, label)` (an objective over a subset of the orders: the others count as without
+due date) and `phantom_objective(buffer, is_phantom)`. Works for any planner with the interface
+`planner(ci, snapshot, current)`; levers 4 and 5 are CP-SAT only. Tests `tests/test_phantoms.py` (13): contraction
+and window end by hand; truncation of a wide and a narrow window (chains, due date a cutoff), no day before the
+forming operations; the symmetric pairs by hand (4 orders of 5: plates 1–2 and 3–4, one blank); CP-SAT with
+phantoms: a feasible plan of the real orders, phantoms not before their nesting time; `on_orders` adds up;
+negative tests (an instance other than the bound orders, an unknown truncation); the loaded shop
+keeps at most the operations of the empty one, with due dates at most as late, and cuts more in total; the rule fallback of `cpsat_planner`; zero-disturbance: with phantoms every operation starts as
+the last plan before its start says, no phantom in the realized schedule, checker clean.
 
 State of the code against the rest of this note:
 
@@ -222,6 +289,14 @@ State of the code against the rest of this note:
 - Rework rounds are not in the routes ([32](32_target-data-model.md) §2), so the model's secondary milling is
   lighter than the real one.
 
+- **Phantoms (N6):** the oven (p-batch) may still batch a phantom plate with a real one; the real plate then runs
+  alone, possibly later than needed (not observed, not forbidden). Phantom workers' shares stay in the model (user:
+  lever "phantoms without workers" not taken). The plan alone uses the rule, not an optimum, so $S^{\mathrm{al}}$ and
+  $p^{\mathrm{tail}}$ are estimates; the removed s-batch operations (3–6 minutes each) are missing from the phantom's
+  chain. In the schöne Welt the forecast is exact, so phantoms there are perfect foresight: an upper bound of their
+  value; only seeded scenarios test a forecast. Open: buffer of the cutoff slack (test 60, 240, 480 minutes, user);
+  $n^{\mathrm{ph}}$ and $n^{\mathrm{cut}}$; the GA with phantoms.
+
 ## 7. Sources
 
 Checked in Zotero (collection MA), 2026-11-16; full references in [references.md](references.md).
@@ -249,3 +324,7 @@ Checked in Zotero (collection MA), 2026-11-16; full references in [references.md
 | 2026-11-17 | uncommitted | Step A: release rule (N4) with timing and balancing, quota per weekday in the arrival generator. |
 | 2026-11-17 | uncommitted | (N4): overtaking allowed, quota in default orders of 4 telescopes, a large order takes the whole budget when alone at the front (user). |
 | 2026-11-19 | uncommitted | First run on the Fidentis case (notebook `08_s_batches_and_forecast`): with a reserve of one default order a day (above the mill's 0.76) and a 2-day window the norm holds orders for days and does not reduce tardiness; next: a reserve below capacity, a longer window (open point). |
+| 2026-11-26 | uncommitted | `average_daily_capacity(..., overtime=False)`: capacity without overtime (user). |
+| 2026-11-26 | uncommitted | The norm uses the capacity without overtime for every planner; CP-SAT and GA may book overtime (user). |
+| 2026-11-26 | uncommitted | (N6) phantoms in the plan: planner wrapper, truncation, due-date shift, symmetry, hint; objective with phantoms (§4); not a format feature (user decisions). |
+| 2026-11-26 | uncommitted | (N6) truncation variant "loaded": the cut from one rule plan of work in progress and all phantom days (user, to compare). |

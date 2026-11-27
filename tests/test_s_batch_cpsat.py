@@ -89,3 +89,50 @@ def test_an_infeasible_hint_falls_back_to_the_full_horizon():
     short = [a.model_copy(update={"end": min(a.end, 70), "start": min(a.start, 69)}) for a in plan()]
     result = solve(CI, time_limit=20, workers=1, hint=short)
     assert (result.status, result.objective) == ("OPTIMAL", 81)
+
+
+def test_hint_with_several_s_batches_per_family_gives_a_solution_at_once():
+    # regression 2026-11-26: the hint put the second s-batch of a family into the slot of its first member's
+    # position, leaving a gap in the used slots (used_j <= used_{j-1}), so the hint was infeasible; from about three
+    # days of the schöne Welt CP-SAT then found no plan at all. Three days (258 operations, several s-batches per
+    # family), one solver worker and a small work limit: the completed hint is the first solution.
+    from pathlib import Path
+
+    from simulation.arrival_generator import ArrivalParams, generate_arrival_instance
+    from simulation.carrier_generator import CarrierGeneratorParams
+    from simulation.io.json_loader import read_model
+    from simulation.objectives import TOTAL_TARDINESS
+    from simulation.planners.dispatching import dispatch_plan, ect
+
+    base = read_model(Path(__file__).parents[1] / "data/generator/fidentis-schoene-welt.json", CarrierGeneratorParams)
+    ci = compile_instance(generate_arrival_instance(ArrivalParams(
+        seed=1, base=base, rates={}, window_days=7, due_working_days=5, backlog=0, days=((5,) * 4,) * 3)))
+    rule = dispatch_plan(ci, spt, ect)
+    result = solve(ci, TOTAL_TARDINESS, time_limit=60, workers=1, deterministic_time=2.0, hint=rule.assignments)
+    assert result.schedule, result.status
+    assert check_schedule(ci, result.schedule, breaks=result.breaks) == []
+    assert TOTAL_TARDINESS.evaluate(ci, result.schedule, result.breaks) <= TOTAL_TARDINESS.evaluate(
+        ci, rule.assignments, rule.breaks)
+
+
+def test_a_lexicographic_level_without_solution_keeps_the_previous_one():
+    # 2026-11-26: a later level found nothing within the limit although the previous solution is hinted, and solve
+    # raised; now it returns that solution as FEASIBLE with the levels solved so far. One day of the schöne Welt,
+    # one worker, a work limit (deterministic) small enough that the third level gets no solution.
+    from pathlib import Path
+
+    from simulation.arrival_generator import ArrivalParams, generate_arrival_instance
+    from simulation.carrier_generator import CarrierGeneratorParams
+    from simulation.io.json_loader import read_model
+    from simulation.objectives import ACTIVE_MAKESPAN, OVERTIME, TOTAL_TARDINESS, lexicographic
+    from simulation.planners.dispatching import dispatch_plan, ect
+
+    base = read_model(Path(__file__).parents[1] / "data/generator/fidentis-schoene-welt.json", CarrierGeneratorParams)
+    ci = compile_instance(generate_arrival_instance(ArrivalParams(
+        seed=1, base=base, rates={}, window_days=7, due_working_days=5, backlog=0, days=((5,) * 4,))))
+    rule = dispatch_plan(ci, spt, ect)
+    objective = lexicographic(TOTAL_TARDINESS, OVERTIME, ACTIVE_MAKESPAN)
+    result = solve(ci, objective, time_limit=60, workers=1, deterministic_time=0.05, hint=rule.assignments)
+    assert result.status == "FEASIBLE" and len(result.levels) == 2
+    assert check_schedule(ci, result.schedule, breaks=result.breaks) == []
+    assert result.bound <= result.objective == objective.evaluate(ci, result.schedule, result.breaks)

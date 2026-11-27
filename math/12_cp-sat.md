@@ -93,6 +93,25 @@ Observations:
 
 **Use in the thesis.** For the GA and the DES the relevant setting will be rescheduling under a time limit, where a previous plan exists. That plan is a natural hint; the warm start is a first step towards that.
 
+**Hint of the s-batch slots and completion of the hint** (2026-11-26, own; found on the schöne Welt, [21](21_instance-generator.md) §6). The hint covers starts, ends, machines, workers and the s-batch slots $y_{o,j}$; the slots of a family are used from the front ($u_j \le u_{j-1}$). Until 2026-11-26 a hinted s-batch went into the slot of its first member's position, which leaves gaps in the used slots as soon as a family has two batches: the hint was infeasible (fixed, the model is INFEASIBLE from one day of orders on), and from about three days of orders (258 operations) CP-SAT found no plan within 30 s, also in the rolling rescheduling. Now the batches of a family (an operation without batch id is one of its own) are ranked by their member with the smallest index and batch $r$ takes slot $r$; since every earlier batch has a smaller first member, $r$ is at most that member's position, so the symmetry $j \le i$ holds. Even a feasible partial hint was not completed within 30 s at five days (430 operations); `solve` therefore first solves the model with the hinted variables fixed (the rest follows at once) and then hints every variable with that solution (a complete hint; the previous level's solution is passed on the same way, §5). An infeasible hint is left as it is. Hint of the breaks and the overtime per worker and day: from the hint's worker time (break at the earliest clear start in its window, overtime from the last share of the day). Result (schöne Welt, total tardiness, 30 s, all threads): 3 days OPTIMAL in 7 s, 5 days OPTIMAL in 25 s, 10 days (860 operations, about 8800 slot literals $y$) still UNKNOWN: the slot model grows quadratically ([08](08_serial-batches.md) §7). Test: `test_hint_with_several_s_batches_per_family_gives_a_solution_at_once` (fails on the code before the fix).
+
+**A lexicographic level without solution** (2026-11-26, own). The levels are solved one after another, each with the previous level's solution as a complete hint (math/06 (O3)). In the rolling run of the schöne Welt (20 s per level) the third level (`active_makespan`) once found no solution within the limit, and `solve` raised. Now it keeps the previous level's solution (it satisfies every constraint of the later model): the model with every variable fixed to that solution is solved for the output, the status is FEASIBLE, `levels` holds the values of the levels solved, and the bound counts nothing for the unsolved level and the ones below. Test: `test_a_lexicographic_level_without_solution_keeps_the_previous_one` (one day, work limit 0.05: the third level gets nothing; fails on the code before).
+
+**Completion with the first level and the rule fallback** (2026-11-26, own; found in the rolling runs with
+phantoms, [33](33_order-release-interface.md) (N6)). The completion of a partial hint (above) had no objective: it
+placed the new orders anywhere, often late. Without phantoms CP-SAT repaired that within the limit, with phantoms
+(about 2.5 times the free operations) it did not, and the planned real tardiness grew from call to call (proof of
+concept, 15 s per level: 0, 0, 11, 26, 49, 71 missed cutoffs). Now the completion minimizes the first level over the
+free variables (the hinted ones fixed), within the same time limit; afterwards the same week gives 0 missed cutoffs
+in the first five calls, and the run without phantoms is OPTIMAL in every call (before: FEASIBLE and two fallbacks
+at 5 s). Its status is reported (`CpSatResult.hint_completion`, `planner.last["hint_completion"]`). If the first
+level still finds no solution, `cpsat_planner` returns the rule plan (SPT + ECT) from the snapshot with status
+FALLBACK instead of raising (with workers and a calendar the interface has no current breaks to fall back on); the
+rolling runs had stopped at that point. Test: `test_cpsat_without_solution_falls_back_to_the_rule_plan` (fails on
+the code before).
+
+**Symmetry pairs** (2026-11-26, for phantoms, [33](33_order-release-interface.md) (N6) lever 4). `solve(symmetry=[(a, b), ...])` adds $S_a \le S_b$ for every pair of free operations (pairs with a frozen operation are skipped); `cpsat_planner(symmetry=f)` computes the pairs from each instance with `f(ci)`. The caller must ensure that every plan has a mirror image meeting the pairs; then the optimum is unchanged. Test: `tests/test_phantoms.py`.
+
 ## 7. Complete rescheduling from a snapshot
 
 For a complete rescheduling at time $t$ ([05](05_rescheduling-frozen-part.md)) the model is built from the snapshot:
@@ -191,3 +210,7 @@ Every interval that would hit frozen work (an overrun past the window) starts af
 | 2026-11-19 | uncommitted | Horizon capped at the hint's end for makespan (fallback to the full horizon); hint of the plan's s-batches into the slots. |
 | 2026-11-18 | uncommitted | s-batch slots with variable length, one share set per slot, units capacity ([08](08_serial-batches.md) step 6); frozen s-batches once (step 4). |
 | 2026-11-12 | uncommitted | Change budget counts only operations of the reference plan: arrived operations (not in the reference) are free ([07](07_order-arrivals.md)). |
+| 2026-11-26 | uncommitted | s-batch hint ranked from the front (was infeasible), hint completed by a fixed solve, breaks and overtime hinted (§6). |
+| 2026-11-26 | uncommitted | A lexicographic level without solution keeps the previous level's solution (FEASIBLE) instead of raising (§6). |
+| 2026-11-26 | uncommitted | Symmetry pairs $S_a \le S_b$ as an argument of `solve` and `cpsat_planner` (§6, phantoms). |
+| 2026-11-26 | uncommitted | Hint completion minimizes the first level; its status reported; no solution: the rule plan from the snapshot (FALLBACK) instead of an error (§6). |

@@ -8,6 +8,411 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-11-27 (128) — Views of the persistent batches and of the plan at every call — uncommitted
+
+- **Decided (user):** graphs and calendar views in which the carriers (persistent batches) are visible, and the plan
+  of every call of the rolling window; for later comparisons repeated runs (mean and spread) rather than one thread
+  with deterministic time, which would be too slow. The smaller cutoff margins with phantoms are wanted (the
+  phantoms need capacity too).
+- **Done:** `simulation.viz`: `carrier_rows`, `plot_carrier_flow` (one row per run and carrier with its life from
+  the first to the last operation; one row per order with the time it is bound to each carrier hatched in the
+  carrier's color; now and window end; phantoms faint below), `assignments_at` (the plan at t from the plan history,
+  with machines, workers and breaks), `plot_days(start=, working_days_only=)`; the squeezed calendar axis of `plot_shifts` as
+  `_squeezed`/`_hour_ticks`, shared. `notebooks/phantom_runs.py`: `keep_history=True`, writes `history.jsonl`;
+  `final_instance(cfg)` rebuilds the instance of all orders from the seed (checked: 0 violations against the stored
+  schedule of the earlier proof of concept). Proof of concept `phantom-loaded` 5 + 3 days rerun with history; the
+  earlier run kept as `notebooks/results/10/nohistory-phantom-loaded-m5-r3-s15-b60/`. Notebook 10 §3. Tests: 2 in
+  `tests/test_viz.py` (carrier binding by hand on `toy-carriers.json`, plan at t).
+- **Found:** the hint completion is INFEASIBLE in 1–4 calls of every phantom run and never without phantoms: the
+  phantoms of the previous plan no longer fit the new cut or due date. The call still ends FEASIBLE or OPTIMAL, but
+  the hint does not help then.
+- **Open:** repeated runs per configuration (mean and spread) before further comparisons; the reversed objective
+  (overtime before phantom tardiness); hint the phantoms only where their cut is unchanged; the points of (127).
+
+## 2026-11-27 (127) — Higher cutoff buffer; phantom fallback; phantom runs with more time — uncommitted
+
+- **Decided (user):** raise the cutoff buffer instead of a compaction level; more time per level for the phantom
+  runs; the rest of the proposal of (126): the phantom fallback plans the real orders alone; abort the runs with the
+  old objective (the laptop was off meanwhile).
+- **Done:** the aborted run `phantom-loaded` 20 + 5 days (21 calls) kept as
+  `notebooks/results/10/aborted-phantom-loaded-m20-r5-s15-b60/`; `phantom_planner`: a FALLBACK of the inner planner
+  gives the rule plan of the real orders alone (test, 14 in `tests/test_phantoms.py`); notebook 10 lists the
+  buffers and times; `notebooks/results/10/compare.py` (one line per stored full run).
+- **Found (full runs without phantoms, 20 + 5 days, 15 s per level, all threads):**
+
+  | buffer | tardy of 80 | missed cutoffs | overtime | margin p10 / median | max mill work open |
+  |---|---|---|---|---|---|
+  | 60 | 24 | 24 | 116 | 60 / 67 | 3733 |
+  | 480 | 0 | 0 | 88 | 32 / 115 | 3106 |
+  | 1380 | 2 | 2 | 0 | 68 / 118 | 2920 |
+
+  A larger buffer pulls work forward and removes most tardiness; the buffer is mostly not reached (the third level
+  stays large), so the margins grow less than the buffer. Mills about 845 minutes a working day in the shift and
+  about 260 outside in all three.
+- **Found (phantom runs, buffer 480, 30 s per level):** empty-shop cut: 0 of 80 tardy, overtime 190, margin p10 /
+  median 53 / 131, max mill work open 2565, mills 868 / 258 minutes a working day (shift / outside), 1798 s;
+  loaded cut: 0 tardy, overtime 25, margin 78 / 136, max mill work 2705, mills 880 / 272, 1830 s; no fallback in
+  either. Against plain (15 s): margins larger and mill work lower; the loaded cut needs far less overtime than the
+  empty one. Not separable yet: the phantoms had twice the time per level; one run each, not reproducible
+  (wall-time limit, all threads).
+- **Found (fair baseline, plain, buffer 480, 30 s per level):** 2 of 80 tardy (2 missed cutoffs), overtime 0,
+  margin p10 / median 110 / 1110, max mill work open 2650, mills 862 / 272, 1250 s. With the same time the phantoms
+  show no clear benefit: they remove the 2 tardy orders but book overtime (25 loaded, 190 empty) and end orders
+  much closer to the cutoff (median 136 / 131 against 1110). Most of the gain over plain at 15 s came from the
+  time per level, not from the phantoms. Single runs, not reproducible (12 threads, wall-time limit); a
+  reproducible variant needs 1 thread and a deterministic limit (user), or several runs per configuration.
+- **Open:** the reversed objective (overtime before phantom tardiness, user); repeated runs or a deterministic
+  limit; buffer 1380 for the phantoms; seeds or a
+  deterministic limit for repeatable comparisons; the GA.
+
+## 2026-11-26 (126) — Phantom truncation from a loaded shop (variant) — uncommitted
+
+- **Decided (user):** the empty shop is not right for the cut, the floor is blocked by the next phantoms; a cut
+  from a loaded shop only as an additional option, to compare with the empty shop. Own recommendation, accepted:
+  one rule plan per call of the work in progress and all phantom days (not the previous CP-SAT plan: no feedback
+  of a weak plan into the next cut, the same cut for the same snapshot, and no second estimate for the newest day).
+- **Done:** `phantom_planner(truncation="empty" | "loaded")`, `plan_times`, `PhantomDay.truncated(window_end,
+  times)`; run mode `phantom-loaded` in `notebooks/phantom_runs.py` and notebook 10; tests (13 in
+  `tests/test_phantoms.py`); [33](33_order-release-interface.md) (N6) lever 2, §5, change log; notation.
+- **Found:** at $t = 0$ (4 bound orders) the loaded cut leaves days 1–2 as they are and cuts days 3 and 4 from 42 to
+  37 and 30 to 25 operations each order group, the due date of day 3 one day earlier (11760 → 10320); later in a run,
+  with more work in progress, the difference should grow (not measured yet). Full run plain 20 + 5 days done
+  (results in `notebooks/results/10/plain-m20-r5-s15-b60/`), the phantom runs queued.
+- **Found (full run plain, 20 + 5 days, lex(tardiness, overtime, cutoff buffer 60), 15 s per level):** 24 of 80
+  measured orders tardy (40 missed cutoffs), all nested from day 14 on; 116 minutes of overtime; the mill work
+  still to do grows from about 1000 (day 0) to 2500 (day 8) and 3700 (day 30): the planner does not keep up
+  with 78 % load. From day 14 every call ends FEASIBLE, the hint completion mostly too. The run (123) with the
+  active makespan as third level held the mill work at about 2000–2400. Likely cause (own, not proven): without a
+  level that rewards early work, plain CP-SAT plans just in time for the known orders, leaves the mills idle and
+  has no room left when the next days' orders arrive (myopic planning); the phantoms are meant to close that gap.
+- **Found (full run phantom, empty-shop cut, same settings):** worse: 46 of 80 tardy (100 missed cutoffs), tardy
+  from nesting day 8 on, 31 minutes of overtime, mill work up to 4000; 10 of 24 calls FALLBACK (from day 16, with
+  about 90 bound orders; the completion found a hint, the first level then nothing within 15 s), and the rule
+  fallback plans the phantoms like real orders. Mills in weeks 2–4 (both runs): about 850 minutes a working day in
+  the shift of 2 · 570 and 210–240 outside it, about 1080 in all against a demand of about 1175: the deficit of
+  about 100 minutes a day matches the growth of the mill work. The mills stand idle about a quarter of the shift
+  while work waits, so the planning, not the capacity, limits (cause between time limit, missing compaction and
+  attended setups not separated).
+- **Open:** the comparison empty against loaded in the proof of concept and the full run; the points of (125).
+
+## 2026-11-26 (125) — Phantom orders in the rolling CP-SAT plan; hint completion with an objective — uncommitted
+
+- **Decided (user):** phantoms for CP-SAT and GA in the rolling window, cut at the window of 5 working days; levers
+  1–4, 7, 8, 9 of the proposal (truncation by the plan alone, rest as earlier due date, no s-batch operations,
+  own plates and print run, 4 phantom days, symmetry, hint from the last plan), not 5 (phantoms without workers)
+  and 6 (one phantom a day); objective (real tardiness, phantom tardiness, overtime, cutoff buffer), so overtime
+  may be booked for forecast orders; the buffer to be tested (60, 240, 480); a measurement window of 20 nesting
+  days with a run-out, the start from the backlog kept (to see whether the norm settles); a notebook, a proof of
+  concept first; and a rule: long runs store their results as they go (added to `CLAUDE.md`).
+- **Decided (own, reported):** phantoms are a planner wrapper, not a format feature (the DES never sees one); the
+  s-batch operations are removed and bridged instead of cutting at the first one, since `data_prep_pri` (an s-batch
+  step) precedes the primary milling.
+- **Done:** `control/phantoms.py` (`PhantomDay`, `phantom_planner`, `phantom_symmetry`, `is_phantom`);
+  `objectives.on_orders`, `phantom_objective`; `solve(symmetry=)`, `cpsat_planner(symmetry=)`; hint completion
+  minimizes the first level and reports its status; `cpsat_planner` falls back to the rule plan (FALLBACK);
+  `notebooks/phantom_runs.py` (one episode, results call by call in `notebooks/results/10/`),
+  `notebooks/build_10_phantoms.py` and `notebooks/10_phantoms.ipynb`; tests `tests/test_phantoms.py` (11); docs
+  [33](33_order-release-interface.md) (N6), §4, §5, §6, [12](12_cp-sat.md) §6, [notation](notation.md), README.
+- **Found:**
+  - Both rolling runs over 25 days (15 s per level, no results stored) stopped with "CP-SAT found no plan" (plain
+    at call 14, phantoms at call 9): the reason for the fallback and the storage rule.
+  - The completion of a partial hint without objective placed the new orders late; with phantoms the planned real
+    tardiness then grew from call to call (0, 0, 11, 26, 49, 71). With the first level in the completion: 0 in
+    the first five calls (4 and 6 missed cutoffs in the run-out), plain OPTIMAL in all seven calls.
+  - Proof of concept (5 + 3 days, 15 s per level, all threads): both planners 0 tardy of 20 measured orders,
+    0 overtime, margin to the cutoff p10 60 / 61 minutes (the buffer is reached exactly), no violations;
+    phantoms 305 s against 95 s, up to 60 s a call. One week builds up no load, so it cannot show a benefit of
+    the phantoms.
+  - A phantom day alone takes about 2 days (end 3300 minutes after nesting), so with a window of 5 working days
+    only the last phantom day is cut.
+  - The hint from the last plan's phantoms (lever 9) was once INFEASIBLE in the completion (cause not found; an
+    isolated retry of the same call was OPTIMAL; runs with all threads under a wall-time limit are not
+    reproducible).
+- **Open:** the full run (20 + 5 days) with and without phantoms; the buffer sweep; the GA with phantoms; seeded
+  scenarios (the schöne Welt forecast is perfect foresight); oven batches mixing phantom and real plates; the
+  quadratic s-batch slots (user question: a window of slot candidates per operation would make them linear).
+
+## 2026-11-26 (124) — Norm capacity per planner; slack level and phantom orders proposed — uncommitted
+
+- **Decided (user):** the norm uses the mill capacity without overtime for every planner (rule, CP-SAT, GA); CP-SAT
+  and GA may still book overtime as their reserve. Reason (own, accepted): the norm is a release decision before the
+  planner, and different norms per planner would compare different release volumes. The third lexicographic level
+  becomes the cutoff slack instead of the active makespan (user); phantom (forecast) orders are to be tried for
+  CP-SAT and GA in the rolling window, with only part of their route (user).
+- **Done:** recorded in [33](33_order-release-interface.md) §5 and its change log. No code changed.
+- **Found:** design questions for the phantoms, put to the user before any code: a truncated phantom has no final
+  operation, hence no tardiness; it needs a time target of its own and a level in the objective, or CP-SAT places it
+  anywhere. `cutoff_slack` needs `buffer < 1440`, so it never rewards finishing days early.
+- **Found (diagnosis of O57–O60 in (123)):** a rerun of the rolling CP-SAT (total tardiness, 30 s, all threads)
+  gives 0 tardy orders; the one call that plans O57–O60 (t = 26160) ends OPTIMAL with them ending at or 9 min before
+  their due date 34800. The 4 tardy orders of (123) came from that call ending FEASIBLE within the wall-time limit:
+  the parallel search is not reproducible under a wall-time limit. The run is not steady state: arrivals stop after
+  the last nesting day, and the run ends when all work is done. The orders of the last days therefore see an emptying
+  shop. Warm-up before and run-out after a measured window, with arrivals going on, is the user's intent (open).
+- **Open:** buffer of the slack level; level and truncation rule of the phantoms; phantoms after the last real
+  nesting day; the late orders O57–O60 of (123).
+
+## 2026-11-26 (123) — Rolling CP-SAT on the schöne Welt: hint fixes — uncommitted
+
+**Decided.** User: rolling window for CP-SAT (days $n$ to $n + 6$, not the whole horizon at once). Own: the
+rolling window is `execute` with `cpsat_planner` (each call plans the orders bound so far); fix the hint instead of
+a new horizon mechanism.
+
+**Done.** `src/simulation/planners/cpsat.py`: (1) the s-batch hint ranks the batches of a family from the front
+(was the slot of the first member's position, leaving gaps against $u_j \le u_{j-1}$); (2) a partial hint is
+completed by a solve with the hinted variables fixed, then every variable is hinted; (3) overtime and breaks per
+worker and day are hinted from the hint's worker time; (4) a lexicographic level without solution keeps the
+previous level's solution (FEASIBLE) instead of raising, the bound counting nothing for it. Tests in
+`tests/test_s_batch_cpsat.py`: `test_hint_with_several_s_batches_per_family_gives_a_solution_at_once`,
+`test_a_lexicographic_level_without_solution_keeps_the_previous_one` (both fail on the code before). CP-SAT,
+s-batch and rescheduling tests: 241 green before (4). [12](12_cp-sat.md) §6, change log. Probes (scratchpad):
+`size.py`, `hintdiag.py`, `hintgroups.py`, `schoene.py`.
+
+**Found.**
+- The rule hint was infeasible in the CP-SAT model from one day of orders on (fixed: INFEASIBLE); fixing the hint
+  group by group isolated the s-batch slots $y$. One and two days were still solved from scratch (OPTIMAL), from
+  three days (258 operations) not: UNKNOWN within 30 s, statically and in the rolling run.
+- After (1) and (2), static, total tardiness, 30 s, all threads: 3 days OPTIMAL in 7 s, 5 days (430 operations)
+  OPTIMAL in 25 s, 10 days still UNKNOWN (about 8800 slot literals: the s-batch model grows quadratically,
+  [08](08_serial-batches.md) §7).
+- Rolling run, 3 weeks, bind all, no disturbances ($f = 0.23$):
+
+  | planner | tardy | max late | overtime | mill WIP day 7 / 18 | mill night per day |
+  |---|---|---|---|---|---|
+  | rule SPT/ECT | 6 of 60 | 240 | 0 | 1198 / 2086 (rising) | 40 |
+  | CP-SAT total tardiness, 30 s | 4 | 1419 | 1387 | 1925 / 2370 | 200 |
+  | CP-SAT lex(tardiness, overtime, active makespan), 20 s per level, 574 s | 4 | 1405 | 5 | 1949 / 2397 (about 2000–2400 from day 7) | 51 |
+
+  With tardiness alone CP-SAT books overtime freely (the objective does not price it). Both CP-SAT runs are late
+  on the same four orders, the last day's (O57–O60, nested Friday of week 3), by about 23 hours; the rule has them
+  on time. Neither planner uses the mill nights: none of the objectives rewards finishing earlier than the due date.
+
+**Open.** Why CP-SAT misses O57–O60 (probably the last call within its limit, not checked); the norm with or
+without overtime per planner (user: only the rules need the capacity without overtime). Full suite after (4): 2022 green.
+
+---
+
+## 2026-11-26 (122) — Minimum worker time 5; schöne Welt with the rule at f = 0.23 — uncommitted
+
+**Decided.** User: every worker share at least 5 minutes, adopted directly if the workers stay below 77 %; then the
+rolling window for CP-SAT. User: only the rules need the capacity without overtime, CP-SAT and the GA may book
+overtime (discussed, see Open).
+
+**Done.** Scaling (`scale.py`, scratchpad) raises fixed whole-worker durations, whole-worker bases, attended mill
+setups and removals and the print removal so that every share of a default order is at least 5; s-batch setups equal
+the new bases, cleaning and blasting keep theirs ([V23]). Schöne-Welt files rewritten (f = 0.23), line endings LF.
+[21](21_instance-generator.md) §6, change log. Tests (carrier, arrival, nesting): 126 green. Probe: 3 weeks, bind
+all, rule SPT/ECT, no disturbances (scratchpad `schoene.py`); the same run with `cpsat_planner` (total tardiness,
+30 s per call) started.
+
+**Found.**
+- No share below 5 left; workers 878 of 1530 (57 %), mills 1175 of 1500 (78 %) without overtime, the mills stay the
+  bottleneck.
+- Rule run: 6 of 60 orders tardy (at most 240 minutes), no overtime, lead time median 5.09 calendar days, in working
+  days {1: 2, 2: 12, 3: 24, 4: 22}. Mill WIP at the nesting times still grows, 1018 (day 0) to 2086 (day 18), far
+  slower than at $f = 0.27$ (to 4710). The mills work 1046 minutes a day between 08:00 and 19:00 and only 40 at
+  night, 1086 against 1175 arriving: the rule hardly ever starts a long run last.
+- `execute` with `cpsat_planner` already is the rolling window: each call plans only the orders bound so far, with
+  the started part frozen; no new code needed for it.
+
+**Open.** Result of the CP-SAT run; whether the norm of the rule experiments uses the capacity without overtime
+while CP-SAT and the GA may plan overtime (then the planners are compared under different releases).
+
+---
+
+## 2026-11-26 (121) — Mill capacity with and without overtime; schöne Welt at f = 0.23 — uncommitted
+
+**Decided.** User: the mills, like the workers, have two capacities, with and without overtime; the schöne Welt
+needs 75–80 % without overtime; next the rolling window for CP-SAT (usable by the GA too).
+
+**Done.** `average_daily_capacity(..., overtime=False)` (`src/simulation/control/nesting.py`): last start at shift
+end; the caller passes the overnight run (a typical run without overtime, the longest operation with). Hand values
+in `test_average_daily_capacity_by_hand` ($570 + 300$; $2 \cdot (570 + 195)$). Schöne-Welt files rescaled with
+$f = 0.23$ (`scale.py`, calibration `calib.py`, scratchpad). [21](21_instance-generator.md) §6, change log;
+[33](33_order-release-interface.md) §5, change log. Tests (carrier, arrival, nesting, math notes): 177 green.
+
+**Found.** One regular day (4 × 5, no backlog), night run $(\text{rework} + \text{blank milling})/2$: mills
+$f = 0.22$: 75 %, $0.23$: 77 % ($1156 / 1500$), $0.235$: 78 %, $0.24$: 80 % without overtime; with overtime
+(last start 19:30, longest run 200) 65 % at $0.23$. Workers at $0.23$: 828 of 1530, 54 %; the worker minutes jump
+with the rounding of the small shares (62 % at $0.235$).
+
+**Open.** Rolling window for CP-SAT (next step); the 3-week stationarity run at $f = 0.23$; notebooks 08, 09 not
+rerun; the release norm of an experiment must pass `overtime=False` and the typical night run explicitly.
+
+---
+
+## 2026-11-26 (120) — Schöne Welt at f = 0.24, plates of 10 by due date — uncommitted
+
+**Decided.** User: $f = 0.24$; plates of 10 telescopes, filled greedily within one due date, separated otherwise;
+note that notebooks 08, 09 and the results of [14](14_genetic-algorithm.md) use the old milling times.
+
+**Done.** `CarrierGeneratorParams.carrier_by_due_date` (default off, left out of the serialized form at its default,
+so earlier instances and hashes stay) and `nest` (`src/simulation/carrier_generator.py`): a new carrier for each due
+date. Hand test `test_carriers_by_due_date_by_hand` (3 cases). `data/generator/fidentis-schoene-welt.json` and
+`data/routes/fidentis-schoene-welt.json` rescaled from the corrected Fidentis case with $f = 0.24$,
+`carrier_capacity` 10, `carrier_by_due_date` true (scratchpad script `scale.py`, not in the repository).
+[21](21_instance-generator.md) §4a, §6, change log; [14](14_genetic-algorithm.md) §5a note "Outdated data", change
+log.
+
+**Found.** One regular day (4 × 5, no backlog): mill work 1220 (`mill_blank` 220, rework 4 × 170, `mill_flipped`
+140, `mill_carrier` 2 × 70); capacity without overtime $2 \cdot 570 + 2 \cdot (170 + 220)/2 = 1530$, 80 %; workers
+$4 \cdot 291 = 1164$ of 1530, 76 %. Backlog orders get spread due dates (`backlog_earliest_cutoff`), so with
+`carrier_by_due_date` the backlog day nests into more, less full plates (one probe: 3 plates instead of 2).
+
+**Open.** Notebooks 08, 09 and [14](14_genetic-algorithm.md) §5a–§5e not rerun with 45 and 30.
+`average_daily_capacity` still has the overtime rule (last start 19:00, longest run every night); the stationarity
+run of (116) at $f = 0.24$; then the window $n^{\mathrm{win}}$ and the utilization metric.
+
+---
+
+## 2026-11-26 (119) — Blank milling times corrected — uncommitted
+
+**Decided.** User: the shares of `mill_blank` and `mill_flipped` were right, the time per part was too long already in
+the original: 45 and 30 instead of 62 and 60.
+
+**Done.** `data/generator/fidentis.json` (`per_carrier.mill_blank.unit_time` 45, `mill_flipped` 30);
+`data/generator/fidentis-schoene-welt.json` 12 and 8 (× 0.27, rounded); hand test
+`test_fidentis_mill_minutes_by_hand` (primary lane 205 + 135 = 340 instead of 528);
+[21](21_instance-generator.md) table, hand values, change log. Tests (carrier, arrival generators, math notes): 159
+green.
+
+**Found.** Schöne Welt, one day, plates of 10: mill work 1361 instead of 1621 (`mill_blank` 240, `mill_flipped`
+160). Typical overnight run $(190 + 240)/2 = 215$, capacity without overtime $1140 + 430 = 1570$: 87 % at
+$f = 0.27$; 78 % needs $f \approx 0.27 \cdot 0.78 \cdot 1570 / 1361 \approx 0.24$ (computed, not run). Workers at
+$f = 0.27$: $4 \cdot 320 = 1280$ of $3 \cdot 510 = 1530$, 84 %, now close to the mills.
+
+**Open.** Notebooks 08 and 09 and the results in [14](14_genetic-algorithm.md) were computed with 62 and 60; they
+are not rerun. The 2 per part of the mount removal: assumed inside the 45 (as before inside the 62). The factor.
+
+---
+
+## 2026-11-26 (118) — Schöne Welt: lead time alone, typical overnight run — uncommitted
+
+**Decided.** User: the overnight run of the capacity is a typical schöne-Welt run, the mean of a rework run and the
+other run that usually runs into the night, with plates of 2 orders × 5 telescopes.
+
+**Done.** Probes (scratchpad, not in the repository; plates of 10 by overriding `carrier_capacity`, nesting Monday
+12:00): mill operations of one day; lead time of 1, 2 and 4 orders alone in the empty shop, rule SPT/ECT and CP-SAT
+(makespan, 60 s), all plans checked.
+
+**Found.**
+- Mill operations per day with plates of 10 (sum unchanged 1621): `mill_blank` 340, `mill_flipped` 320, rework runs
+  4 × 190 (one per plate and round), `mill_carrier` 2 × 80, setups and removals 1–5. Typical overnight run
+  $(190 + 340)/2 = 265$ (with `mill_flipped`: 255); capacity without overtime $2 \cdot 570 + 2 \cdot 265 = 1670$,
+  utilization at $f = 0.27$: 97 %; 78 % needs $f \approx 0.27 \cdot 0.78 \cdot 1670 / 1621 \approx 0.22$ (computed,
+  not run).
+- Lead time alone (nesting Monday 12:00, due Friday 12:00): 1 order rule Tuesday 14:25, CP-SAT Tuesday 11:29
+  (optimal); 2 orders rule Wednesday 10:20, CP-SAT Tuesday 17:47 (optimal); 4 orders (one day) rule Thursday 09:12,
+  CP-SAT Wednesday 09:32 (feasible). So the technical lead time of a day's orders is about 2 working days, the
+  rest of the 5 days is room for queues and the pool.
+- Print and blank milling already cannot start before 12:00 of their nesting day (the arrival is the release).
+
+**Open.** As (117); norm flow time between the technical lead time (about 2 days) and the 5 days.
+
+---
+
+## 2026-11-26 (117) — "Schöne Welt": rename, mill capacity without overtime, timing rule of the release — uncommitted
+
+**Decided.** User: "heile Welt" is renamed "schöne Welt"; the due date is the 5th cutoff after acceptance (Monday
+08:00 → Friday 12:00), nesting still bundled at 12:00; plates hold at most 10 telescopes, filled greedily among
+orders of the same due date, separated by due date otherwise (not implemented yet); the schöne Welt must be reachable
+without overtime; the factor stays until the open questions are settled.
+
+**Done.** Files renamed to `data/generator/fidentis-schoene-welt.json` and `data/routes/fidentis-schoene-welt.json`
+(name field and route reference too); the term replaced in [07](07_order-arrivals.md), [21](21_instance-generator.md)
+and this protocol. Mill runs of one schöne-Welt week measured (scratchpad, not in the repository).
+
+**Found.**
+- Mill work per day 1621 minutes, of which four long runs (340, 320, 285, 285) make 1230. Without overtime a worker
+  sets up a mill until 17:30, so a mill works 08:00–17:30 (570) plus at most one run overnight: at most
+  $2 \cdot 570 + 340 + 320 = 1800$, a utilization of at least 90 %, not the 79 % of `average_daily_capacity`, which
+  lets the last start lie at 19:00 and counts the longest run (340) on both mills every night. Within the shift
+  alone: 1140, 142 %.
+- A delayed (timer) start adds no capacity: setup and removal need the worker and the machine, so a mill still gets
+  one unattended run per night.
+- The timing rule of (N4) ([33](33_order-release-interface.md)) binds an order only when it would otherwise arrive
+  at its due date, i.e. when it is already lost. Workload control instead sorts and forces by the planned release
+  date, due date minus a norm flow time (Land & Gaalman 1996, `ZNV6S3HF`, PDF p.4 (Bechte), p.7); with a norm flow
+  time close to the 5 days an order can hardly wait in the pool at all (PDF p.11: lead-time requirements restrict
+  the pool).
+- The CP-SAT probe of (116) solved the whole 2-week hindsight instance in one model; a rolling call per nesting
+  (the bound orders only, as in `execute`) is the comparison the user asks for.
+
+**Open.** Mill capacity definition (shift window only, or shift window plus one overnight run per mill) and then the
+factor; planned release date in (N4) instead of the due date; the plate rule (10 telescopes, by due date) in the
+nesting emulation ([21](21_instance-generator.md) §4a, `carrier_capacity` is 16 now); CP-SAT as the planner in the
+rolling run.
+
+---
+
+## 2026-11-25 (116) — Scripted arrivals and day variants; schöne Welt not stationary under the rule — uncommitted
+
+**Decided.** User: build the day-variant generator next, then the utilization metric; Poisson may be used but the
+variants must average exactly to the schöne Welt; factor 0.27 accepted for now. Own: correct the totals one unit at a
+time on random days and orders (not by fixing the last day); a backlog with `days` takes the first orders of the first
+day (a run needs orders at t = 0; warm-up only).
+
+**Done.** `ArrivalParams.days` (per working day the sizes of the orders accepted at shift start; replaces the rates;
+validation: rates, backlog, window, sizes), `arrival_generator.day_variants`, `CarrierGeneratorParams.sizes` (omitted
+at its default, so configuration hashes stay). Tests: 7 in `tests/test_arrival_generator.py` (by hand, weekend,
+backlog, exact means, four negative), 3 in `tests/test_carrier_generator.py`; 180 tests of the arrival, generator,
+experiment and nesting files pass. Docs: [07](07_order-arrivals.md) §3b, change log; [notation](notation.md)
+$n^{\mathrm{var}}$, $\bar N$, $\bar n$. Probe (scratchpad scripts, not in the repository): schöne Welt, 3 weeks of
+4 × 5 a day, bind all, SPT/ECT at every nesting, no disturbances; CP-SAT on the 2-week hindsight instance.
+
+**Found.**
+- The schöne Welt is **not stationary** under the rule: mill WIP at the nesting times grows from 1465 (day 0) over
+  2318 (day 7) to 4710 minutes (day 18); 38 of 60 orders tardy, up to 7155 minutes; lead times up to 7 working days.
+- Cause: the mills are busy 1168 minutes a working day between 08:00 and 19:00 (of 1320) but only 197 at night, in
+  all 1365 against 1621 arriving. The calibration ((115), `average_daily_capacity`) assumes each mill runs its
+  longest operation (340) over every night; the rule rarely starts a long one last. Effective utilization under the
+  rule about 119 %, not 79 %.
+- CP-SAT (total tardiness, 300 s, rule hint) returns UNKNOWN on the 2-week hindsight instance (40 orders): no answer
+  whether a plan without tardiness exists. Rule on the same instance: 22 tardy days.
+
+**Open.** Choose between a smaller factor calibrated to the day window (about 0.20, own estimate, not run) and 0.27
+with the night use as planner quality (GA in the run); the window $n^{\mathrm{win}}$ cannot be measured until the schöne
+Welt is stationary; utilization metric (next); due rule: the 5th cutoff after an acceptance at Monday 08:00 is Friday
+12:00 (4 days after the nesting), to confirm.
+
+---
+
+## 2026-11-25 (115) — "Schöne Welt": Fidentis times shortened for the capacity and forecast experiments — uncommitted
+
+**Decided.** User (supervisor's vision): an average day of 4 orders of 5 telescopes, 3 workers, 2 mills, 1 printer,
+every order finished within 5 working days, which start when the order is ready for nesting (an order not bound
+that day has one day less); the bottleneck at 75–80 % (assumed, not measured); proportions only approximately kept;
+"just shorten, I will give feedback". The 5-day due rule applies to this case. Test scenarios built by hand (not the
+Poisson arrivals of the generator), so that the deviating days average exactly to the schöne Welt; measurement after a
+warm-up week; disturbances: longer rather than shorter durations and start deviations, capped by a total load. Own:
+one factor $f$ for all times, chosen so that the mills reach about 78 %; new files instead of changing
+`fidentis.json` (its tests and hand values pin it).
+
+**Done.** `data/routes/fidentis-schoene-welt.json` and `data/generator/fidentis-schoene-welt.json`: all times
+(durations, setups, removals, unit times, base and estimator, s-batch setups, worker shares) × 0.27, rounded, at
+least 1; machines `print` 1, `mill` 2, `oven` 1; workers A–C. Generated by a one-off script from the original files
+(not in the repository; the rule is in [21](21_instance-generator.md) §6). Load check of one day (4 × 5 nested
+together) and a rule plan with the checker. Docs: [21](21_instance-generator.md) §6 "Schöne Welt" variant, change log.
+
+**Found.**
+- MES times, the new resources: mills 194 %, workers 254 % of the regular shift (206 % with overtime), printer 90 %.
+  The schöne Welt is out of reach by a factor of about 2.5; rework (2 rounds × 70 per telescope) alone is 2880 of the
+  6000 mill minutes.
+- The capacity is not linear in $f$: shorter runs shorten the run over night (`average_daily_capacity` with the
+  longest operation), so $f = 0.4$ gives 100 % on the mills, not 78 %.
+- With $f = 0.27$: mills 79 % (bottleneck), workers 68 % (shift) / 55 % (with overtime), printer 36 %, oven 16 %;
+  lead-time bound 496 instead of 1837 minutes; SPT/ECT plans the day without violations and overtime (makespan 3429).
+- Machine utilization is not a metric yet ([23](23_metrics.md): only M9 around the clock); the norm takes a capacity
+  as input, it does not measure one.
+
+**Open.** User feedback on the factor; the hand-built arrival scenarios (schöne Welt, deviating days, sequence of the
+deviating days) need a new arrival input next to the Poisson rates; a utilization metric with the same denominator as
+the calibration (per machine and per worker); the norm gates only machines, while with $f = 0.27$ workers are close
+behind; disturbances capped by total load (definition open); the forecast as phantom orders in the plan (for the
+completion-date prediction, [33](33_order-release-interface.md), open since 2026-11-18).
+
+---
+
 ## 2026-11-25 (114) — Merge of main into the stochastic branch
 
 **Decided.** User: merge this branch into main, others are waiting.

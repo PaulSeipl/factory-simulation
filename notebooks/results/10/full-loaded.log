@@ -1,0 +1,21 @@
+call {'t': 1680, 'seconds': 14.1, 'status': 'OPTIMAL', 'levels': [0, 0, 0, 0], 'hint': 'OPTIMAL', 'orders': 8, 'phantom_ops': 110}
+call {'t': 3120, 'seconds': 25.5, 'status': 'OPTIMAL', 'levels': [0, 0, 0, 0], 'hint': 'INFEASIBLE', 'orders': 12, 'phantom_ops': 106}
+call {'t': 4560, 'seconds': 27.3, 'status': 'OPTIMAL', 'levels': [0, 0, 0, 0], 'hint': 'OPTIMAL', 'orders': 16, 'phantom_ops': 95}
+call {'t': 6000, 'seconds': 40.9, 'status': 'OPTIMAL', 'levels': [0, 0, 0, 0], 'hint': 'OPTIMAL', 'orders': 20, 'phantom_ops': 91}
+call {'t': 10320, 'seconds': 67.7, 'status': 'FEASIBLE', 'levels': [4, 0, 0, 0], 'hint': 'FEASIBLE', 'orders': 24, 'phantom_ops': 93}
+call {'t': 11760, 'seconds': 46.4, 'status': 'FEASIBLE', 'levels': [4, 0, 0, 0], 'hint': 'OPTIMAL', 'orders': 28, 'phantom_ops': 81}
+call {'t': 13200, 'seconds': 46.7, 'status': 'FEASIBLE', 'levels': [4, 0, 0, 65], 'hint': 'OPTIMAL', 'orders': 32, 'phantom_ops': 38}
+call {'t': 14640, 'seconds': 72.2, 'status': 'FEASIBLE', 'levels': [2, 0, 84, 0], 'hint': 'OPTIMAL', 'orders': 36, 'phantom_ops': 90}
+call {'t': 16080, 'seconds': 50.5, 'status': 'FEASIBLE', 'levels': [2, 0, 84, 1], 'hint': 'OPTIMAL', 'orders': 40, 'phantom_ops': 90}
+call {'t': 20400, 'seconds': 61.9, 'status': 'FEASIBLE', 'levels': [6, 2, 84, 0], 'hint': 'FEASIBLE', 'orders': 44, 'phantom_ops': 81}
+call {'t': 21840, 'seconds': 74.2, 'status': 'FEASIBLE', 'levels': [10, 0, 84, 2], 'hint': 'FEASIBLE', 'orders': 48, 'phantom_ops': 90}
+call {'t': 23280, 'seconds': 65.5, 'status': 'FEASIBLE', 'levels': [4, 0, 93, 0], 'hint': 'OPTIMAL', 'orders': 52, 'phantom_ops': 62}
+call {'t': 24720, 'seconds': 64.7, 'status': 'FEASIBLE', 'levels': [4, 2, 84, 0], 'hint': 'FEASIBLE', 'orders': 56, 'phantom_ops': 63}
+call {'t': 26160, 'seconds': 47.2, 'status': 'OPTIMAL', 'levels': [4, 0, 84, 0], 'hint': 'OPTIMAL', 'orders': 60, 'phantom_ops': 88}
+call {'t': 30480, 'seconds': 27.0, 'status': 'OPTIMAL', 'levels': [4, 0, 84, 0], 'hint': 'OPTIMAL', 'orders': 64, 'phantom_ops': 38}
+call {'t': 31920, 'seconds': 35.5, 'status': 'OPTIMAL', 'levels': [4, 0, 84, 0], 'hint': 'OPTIMAL', 'orders': 68, 'phantom_ops': 60}
+call {'t': 33360, 'seconds': 48.0, 'status': 'OPTIMAL', 'levels': [4, 0, 84, 0], 'hint': 'OPTIMAL', 'orders': 72, 'phantom_ops': 61}
+call {'t': 34800, 'seconds': 82.1, 'status': 'FALLBACK', 'levels': [], 'hint': 'FEASIBLE', 'orders': 76, 'phantom_ops': 87}
+call {'t': 36240, 'seconds': 36.2, 'status': 'FALLBACK', 'levels': [], 'hint': 'FEASIBLE', 'orders': 80, 'phantom_ops': 60}
+call {'t': 40560, 'seconds': 62.2, 'status': 'FEASIBLE', 'levels': [28, 0, 84, 34], 'hint': 'FEASIBLE', 'orders': 84, 'phantom_ops': 33}
+call {'t': 42000, 'seconds': 65.6, 'status': 'FEASIBLE', 'levels': [21, 0, 284, 227], 'hint': 'OPTIMAL', 'orders': 88, 'phantom_ops': 58}

@@ -82,6 +82,29 @@ Used to generate experiment instances; no source in the library for any of the t
   backlog order starts from scratch at 0 (its route begins with design), so it would be late by construction; in
   the end-to-end run of 2026-11-12 (spread from 1) the start plan already had tardiness 2.
 
+## 3b. Scripted arrivals: day variants (2026-11-25)
+
+For the capacity and forecast experiments of the "schöne Welt" ([21](21_instance-generator.md) §6) the arrivals are
+given, not drawn per run (user 2026-11-25): a list of working days from $t = 0$, each with the sizes $n_k$ of the
+orders accepted that day. Every such order is accepted at the day's shift start $h^{\mathrm{S}}$, so it is in the
+pool of that day's nesting, and arrives as in §3a. The first orders of the first day may form the backlog
+(bound at $t = 0$, due dates as in §3a): a run needs orders at its start; the backlog belongs to the warm-up, which is
+not measured. With a list the rates $\mu$ are not used.
+
+**Day variants** (user: the deviating days must average exactly to the schöne Welt, with outliers; own procedure):
+for $n^{\mathrm{var}}$ days with a mean of $\bar N$ orders a day and $\bar n$ telescopes an order, the order counts are drawn
+Poisson($\bar N$) and the sizes log-normal (median $\bar n$, given $\xi$, rounded and clipped to the size range, as
+in [21](21_instance-generator.md) §4a); then the totals are moved to exactly $n^{\mathrm{var}} \bar N$ orders and
+$n^{\mathrm{var}} \bar N \bar n$ telescopes by one unit at a time on uniformly drawn days (never below 0) and orders
+(within the size range). The draws stay almost unchanged, so spread and outliers stay, and the means are exact. Not
+chosen: drawing $n^{\mathrm{var}} - 1$ days
+and fixing the last one, which puts the whole deviation on one day (it can become extreme or negative). Poisson fixes
+the variance of the count at its mean; if the spread to be determined from the MES is smaller, another count
+distribution is needed. Code: `ArrivalParams.days`, `arrival_generator.day_variants` (stream `days-{seed}`),
+`CarrierGeneratorParams.sizes` (given sizes replace the draw after it, so the stream of the durations stays);
+tests in `tests/test_arrival_generator.py` (by hand: days with 2, 0 and 1 orders; weekend; backlog; exact means;
+four negative tests) and `tests/test_carrier_generator.py` (sizes, two negative tests).
+
 ## 4. Objective function
 
 Not affected.
@@ -226,6 +249,7 @@ file. The commit is not part of "done": after a code change, rerun with `--resta
 | 2026-11-22 | uncommitted | Planner `"ga"` in `PolicyConfig` with `generations`; hash unchanged for older configurations. |
 | 2026-11-19 | uncommitted | `run` continues the runs this host has not done (`--restart`), `list --missing`, `--policy`/`--seed`. |
 | 2026-11-18 | uncommitted | §3a: with a norm the arrival comes from the run ([33](33_order-release-interface.md) step B3). |
+| 2026-11-25 | uncommitted | §3b: scripted arrivals (`days`) and day variants with exact means. |
 | 2026-11-17 | uncommitted | §3a: with a release quota the arrival is the first nesting time the rule binds the order ([33](33_order-release-interface.md) (N4)). |
 | 2026-11-12 | c72a018 | Step 4: arrival process (§3a) and `arrival_generator`. |
 | 2026-11-12 | uncommitted | Step 3: arrival trigger in `execute` / `adapt_plan`, budget over old operations, `inserted`; hand-computed mini instance. |

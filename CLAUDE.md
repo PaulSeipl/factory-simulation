@@ -27,6 +27,7 @@ Master's thesis (LMU, Computer Science): adaptive, event-driven scheduling for a
 - **One feasibility checker** validates every plan, whether it comes from a rule, CP-SAT, the GA, or is a realized schedule from the DES. It is written **independently** of the CP-SAT model and returns a list of concrete violations.
 - **DES:** custom event loop (heapq), no SimPy. State must be copyable. The planner only sees the snapshot, never the sampled disturbances (no information leakage).
 - **Data storage:** instances and scenarios as JSON, Brandimarte benchmarks as original `.fjs` files, results as CSV, event logs as JSON Lines. **No pickle.**
+- **Never lose computation time.** Every run longer than a few minutes writes its results to a durable place in the project (`notebooks/results/<nn>/` or `results/`, not the scratchpad) as it goes, e.g. one CSV row per planner call or order, so an abort keeps what was computed. Prefer a notebook build script with cached results over a throwaway script (user 2026-11-26).
 
 ## Thesis (`../seipl27`)
 
