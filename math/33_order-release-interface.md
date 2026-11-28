@@ -335,3 +335,4 @@ Checked in Zotero (collection MA), 2026-11-16; full references in [references.md
 | 2026-11-26 | uncommitted | (N6) phantoms in the plan: planner wrapper, truncation, due-date shift, symmetry, hint; objective with phantoms (§4); not a format feature (user decisions). |
 | 2026-11-26 | uncommitted | (N6) truncation variant "loaded": the cut from one rule plan of work in progress and all phantom days (user, to compare). |
 | 2026-11-27 | uncommitted | The GA as inner planner of the phantom wrapper; run modes with the GA (user). |
+| 2026-11-28 | uncommitted | Promises ([05](05_rescheduling-frozen-part.md) (O8)) are read from the plan with phantoms; `phantom_objective(..., promises)` puts their level right below the real tardiness (user). |

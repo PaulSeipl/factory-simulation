@@ -12,7 +12,9 @@ or without a summary (aborted) is never overwritten (move it away first). Run fr
 
 Modes: plain, phantom, phantom-loaded (CP-SAT, `sec` seconds per level, all threads); plain-ga, phantom-ga,
 phantom-loaded-ga (the BRKGA of math/14 with the same objective, one core, LEVELS * `sec` seconds per call: the
-bound of CP-SAT without its hint completion; user 2026-11-27).
+bound of CP-SAT without its hint completion; user 2026-11-27). Suffix -stable (any mode): the stability rule of
+math/05 §6 (user 2026-11-28): a frozen horizon of one working day (p-batches open) and promised shipping cutoffs as
+an objective level below the real tardiness (`control.stability`); the GA then gets one level more of time.
 """
 
 import csv
@@ -28,12 +30,14 @@ from simulation.carrier_generator import CarrierGeneratorParams
 from simulation.check.feasibility import check_schedule
 from simulation.control.nesting import Nesting
 from simulation.control.phantoms import is_phantom, phantom_planner, phantom_symmetry
+from simulation.control.stability import stable_planner
 from simulation.control.rescheduling import ReschedulingPolicy, execute
 from simulation.io.json_loader import read_model
 from simulation.metrics import plan_metrics
 from simulation.model.compiled import compile_instance
 from simulation.model.schedule import Schedule
-from simulation.objectives import OVERTIME, TOTAL_TARDINESS, cutoff_slack, lexicographic, phantom_objective
+from simulation.objectives import (OVERTIME, TOTAL_TARDINESS, cutoff_slack, lexicographic, phantom_objective,
+                                   promise_tardiness)
 from simulation.planners.cpsat import cpsat_planner
 from simulation.planners.dispatching import dispatch_plan, ect, spt
 from simulation.planners.ga import GaParams, ga_planner
@@ -43,8 +47,9 @@ ROOT = Path(__file__).parents[1]
 RESULTS = ROOT / "notebooks/results/10"
 BASE = ROOT / "data/generator/fidentis-schoene-welt.json"
 FORECAST = dict.fromkeys(range(5), (5, 5, 5, 5))  # exact in the schöne Welt: perfect foresight
-MODES = ("plain", "phantom", "phantom-loaded", "plain-ga", "phantom-ga", "phantom-loaded-ga")
-LEVELS = 4  # levels of the phantom objective; the GA gets as many times `sec` per call
+MODES = tuple(m + s for m in ("plain", "phantom", "phantom-loaded", "plain-ga", "phantom-ga", "phantom-loaded-ga")
+              for s in ("", "-stable"))
+LEVELS = 4  # levels of the phantom objective (5 with promises); the GA gets as many times `sec` per call
 
 
 def config(mode: str, measure: int, runout: int, sec: float, buffer: int) -> dict:
@@ -84,17 +89,23 @@ def episode(cfg: dict) -> Path:
     p = ArrivalParams(seed=cfg["seed"], base=base, rates={}, window_days=7 * (days // 5 + 2), due_working_days=5,
                       backlog=4, days=((5,) * 4,) * days)
     nesting = Nesting(p)
-    mode, ga = cfg["mode"].removesuffix("-ga"), cfg["mode"].endswith("-ga")
-    objective = (phantom_objective(cfg["buffer"], is_phantom) if mode != "plain"
-                 else lexicographic(TOTAL_TARDINESS, OVERTIME, cutoff_slack(cfg["buffer"])))
+    stable = cfg["mode"].endswith("-stable")
+    mode = cfg["mode"].removesuffix("-stable")
+    mode, ga = mode.removesuffix("-ga"), mode.endswith("-ga")
+    promises: dict[str, int] = {}
+    promise = (promise_tardiness(promises),) if stable else ()
+    objective = (phantom_objective(cfg["buffer"], is_phantom, promises if stable else None) if mode != "plain"
+                 else lexicographic(TOTAL_TARDINESS, *promise, OVERTIME, cutoff_slack(cfg["buffer"])))
     if ga:
-        planner = ga_planner(objective, GaParams(time_limit=LEVELS * cfg["sec"], seed=cfg["seed"]))
+        planner = ga_planner(objective, GaParams(time_limit=(LEVELS + stable) * cfg["sec"], seed=cfg["seed"]))
     else:
         planner = cpsat_planner(time_limit=cfg["sec"], workers=cfg["workers"], objective=objective,
                                 symmetry=phantom_symmetry if mode != "plain" else None)
     if mode != "plain":  # phantom-loaded: truncation from the loaded rule plan
         planner = phantom_planner(planner, nesting, FORECAST, days=cfg["phantom_days"], window=cfg["window"],
                                   truncation="loaded" if mode == "phantom-loaded" else "empty")
+    if stable:  # outermost: promises from the plan with the phantoms, the horizon on the real plan
+        planner = stable_planner(planner, promises)
 
     def logged(ci, snap, cur):
         t = time.time()
@@ -103,7 +114,8 @@ def episode(cfg: dict) -> Path:
         phantoms = getattr(planner, "phantoms", [])
         row = {"t": snap.t, "seconds": round(time.time() - t, 1), "status": last.get("status"),
                "levels": last.get("levels"), "hint": last.get("hint_completion"), "orders": len(ci.order_ids),
-               "phantom_ops": len(phantoms), "generations": last.get("generations"), "value": last.get("value")}
+               "phantom_ops": len(phantoms), "generations": last.get("generations"), "value": last.get("value"),
+               "frozen": getattr(planner, "frozen", None), "broken": getattr(planner, "broken", None)}
         with open(out / "calls.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps(row) + "\n")
         with open(out / "phantoms.jsonl", "a", encoding="utf-8") as f:
@@ -132,11 +144,12 @@ def episode(cfg: dict) -> Path:
             done[ci.order_ids[k]] = max(done.get(ci.order_ids[k], 0), a.end)
     with open(out / "orders.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["order", "nested", "due", "end", "measured", "days_late", "margin"])
+        w.writerow(["order", "nested", "due", "end", "measured", "days_late", "margin", "promise"])
         for o in final.orders:
             end = done[o.id]
             w.writerow([o.id, o.arrival, o.due_date, end, int(o.arrival <= last_measured),
-                        days_late(cal, o.due_date, end), max(o.due_date, next_cutoff(cal, end)) - end])
+                        days_late(cal, o.due_date, end), max(o.due_date, next_cutoff(cal, end)) - end,
+                        promises.get(o.id, "")])
     mills = {i for i, m in enumerate(ci.machine_ids) if m.startswith("mill")}
     nested = {o.id: o.arrival for o in final.orders}
     for c in final.carriers:

@@ -123,7 +123,36 @@ Overrun without other events (tests `test_overrun_is_seen_every_minute_after_the
 $$\chi \le \kappa$$
 If the plan is rejected, the repaired plan stays and is the reference; otherwise the new plan replaces it. The projected makespan of the new plan is recorded but is deliberately no acceptance criterion: the makespan is not the only relevant objective (see the observation in section 5).
 
+**Stability in the rolling plan** (user 2026-11-28; outside the planner, so the same for CP-SAT, the GA and the
+rules). The next working day should not be thrown over, and a real order's delivery date may move earlier, not
+later. Two parts:
+
+*Frozen horizon.* Let $t^{\mathrm{fr}}$ be the same minute of the day as $t$ on the next working day. The fixed
+set $O^{\mathrm{fr}}_t$ is the largest set of operations not started with $\bar S'_o < t^{\mathrm{fr}}$ such that
+no operation of a p-batch step is in it (further carriers may join an oven run), every predecessor of a member is
+started or a member (the dispatcher, and so the GA, plans forward and cannot keep a fixed successor of an operation
+it still plans), and an s-batch is in it with all its members or not at all (a further member would lengthen it and
+move what follows).
+
+(C7$^h$) An operation of the horizon keeps its machine, times and workers from the repaired plan:
+$$x_{o,m} = \bar x'_{o,m},\quad S_o = \bar S'_o,\quad C_o = \bar C'_o,\quad \text{workers of } o \text{ unchanged} \qquad \forall o \in O^{\mathrm{fr}}_t$$
+
+*Promises.* The first plan that holds order $k$ promises it the shipping cutoff it ends before,
+$$d^{\mathrm{pr}}_k = \min\{c \in \Gamma : c \ge \bar C_k\},$$
+read from the plan the planner returned (with phantoms, [33](33_order-release-interface.md) (N6): a plan that holds
+the forecast load, user 2026-11-28); later plans keep $d^{\mathrm{pr}}_k$ fixed. Missing it is the objective level
+(O8).
+
 ## 4. Objective function
+
+(O8) Promise tardiness (user 2026-11-28): missed cutoffs after the promise,
+$$T^{\mathrm{pr}} = \sum_{k \in \mathcal{K}^{\mathrm{pr}}} \left|\{c \in \Gamma : c \ge d^{\mathrm{pr}}_k,\ C_k > c\}\right|,$$
+over the orders with a promise $\mathcal{K}^{\mathrm{pr}}$; the tardiness of [04](04_workers.md) with $d^{\mathrm{pr}}_k$
+for $d_k$. Ending earlier costs nothing. It is the level right below the real tardiness:
+$\operatorname{lex}(T, T^{\mathrm{pr}}, [T^{\mathrm{ph}}], OT, \text{slack})$; above it, keeping an old promise
+could make a new order late. Without disturbances the plan of the last call keeps every promise, so the level is
+0 at the optimum; with disturbances it is soft. Sources: stability as an objective term, Dauzère-Pérès et al.
+(2024, p. 415); a promise on the shipping cutoff instead of start times: own modeling.
 
 Not affected by the repair. Complete rescheduling will use the objective of [01](01_basic-fjsp.md) §4; stability is to enter as an objective term later (section 6).
 
@@ -189,6 +218,19 @@ With the OVERDUE event the means are unchanged on mk01 (overruns are seen throug
   rescheduling); dropping the "planned before $t$" condition fails it. Effect small under disturbance (dental
   example, $\sigma = 0.45$: 27 s → 26 s per run): almost every time point brings a deviation.
 
+- **Stability in the rolling plan (2026-11-28):** `simulation.control.stability`: `stable_planner(inner, promises,
+  days=1)` (frozen horizon and promises around any planner; `planner.frozen`, `planner.broken` per call),
+  `frozen_keys` ($O^{\mathrm{fr}}_t$), `same_time_working_days_later` ($t^{\mathrm{fr}}$), `order_ends`;
+  `simulation.sim.snapshot.with_frozen_horizon(snapshot, current, until, open_ops)` fixes the set as running
+  operations (moved from the MES bridge, its decision 19; the bridge calls it). `objectives.promise_tardiness(promises)`
+  (O8), `phantom_objective(..., promises)`. CP-SAT and the rules need no change for (C7$^h$): the frozen part is C7.
+  Fix in `dispatching._dispatch`: a frozen operation is never made ready when its last predecessor is placed (before,
+  a frozen s-batch member after an open predecessor was planned twice; from a DES snapshot every predecessor of a
+  frozen operation is frozen, so this never occurred). Run modes `-stable` in `notebooks/phantom_runs.py`. Tests
+  `tests/test_stability.py` (8): $t^{\mathrm{fr}}$ by hand, (O8) by hand, the horizon keeps what starts before it
+  except the p-batches, closed under predecessors, an s-batch only whole, a later plan keeps the first promise,
+  CP-SAT keeps the promises of its hint, zero-disturbance with the rule, phantoms and promises.
+
 ## 6. Assumptions and open points
 
 - The reference is always the plan last sent to the MES, i.e. after every repair the repaired plan, after an accepted rescheduling the new plan.
@@ -200,7 +242,8 @@ With the OVERDUE event the means are unchanged on mk01 (overruns are seen throug
 - **Ablation of the start-shift trigger (open):** max ($\delta_S$) vs. mean ($\delta_{S,\mathrm{mean}}$) vs. both vs. neither on mk01 (notebook `04_rescheduling`); the mean is implemented (2026-11-04), not yet evaluated.
 - **Dynamic threshold (later):** a threshold that depends on the state, e.g. relative to the remaining work, $\lvert \Delta C \rvert > \delta \cdot (\max_o \bar C^A_o - t)$. Own idea, no source yet **[uncertain]**; to be checked in the literature before use.
 - **Stability:** a new plan with too many changed machine (later worker) assignments is not wanted. Implemented for dispatching rules: a plan exceeding the budget $\kappa$ is rejected and the repaired plan kept. Implemented for CP-SAT: the budget as a constraint (ε-constraint, Dauzère-Pérès et al., 2024, p. 416), so that the planner finds the best plan within it ([12](12_cp-sat.md) §7). Implemented for the GA: plans rank first by their changes beyond the budget, and the warm start from the current plan keeps every machine, so the GA's plan stays within it ([14](14_genetic-algorithm.md) §3b). Later stability as an objective term (Dauzère-Pérès et al., 2024, p. 415).
-- **Frozen horizon (later):** operations of the plan in force that start within $[t, t+F]$ are also kept at a complete rescheduling; new orders and the rest are planned around them. Open: keep start times, or only machine and sequence. Literature check (2026-10-30):
+- **Frozen horizon (implemented 2026-11-28 as (C7$^h$), one working day, p-batches open; still open: the length,
+  and joining further carriers to a fixed oven run instead of leaving it open):** operations of the plan in force that start within $[t, t+F]$ are also kept at a complete rescheduling; new orders and the rest are planned around them. Open: keep start times, or only machine and sequence. Literature check (2026-10-30):
   - Zotero (collection MA), check before Shiau et al. (2026) was added: no source used the term. Closest: Pinedo (2022, `5Y6PACF8`, ch. 17, PDF p. 483, 487, exercise 17.7 on PDF p. 493; printed pages not checked) describes interactive systems in which a user freezes single jobs and reoptimizes the rest around them, optionally with tolerances so that frozen jobs may still move a little.
   - Not in the library, found by web search, metadata checked, full text not read **[uncertain]**: Sridharan, V., Berry, W. L., & Udayabhanu, V. (1987). Freezing the master production schedule under rolling planning horizons. *Management Science*, 33(9), 1137–1149. https://doi.org/10.1287/mnsc.33.9.1137 (freezing method, freeze interval length, planning horizon length as decision variables; order-based freezing better than period-based); Blackburn, J. D., Kropp, D. H., & Millen, R. A. (1986). A comparison of strategies to dampen nervousness in MRP systems. *Management Science*, 32(4), 413–429. https://doi.org/10.1287/mnsc.32.4.413 (freezing and change costs dominant). Both are MPS/MRP level, not shop-floor scheduling; to be added to Zotero and read before citing.
   - Industry (no scientific source): an MES/APS vendor documentation describes a "frozen period" in which the replanning tries to keep resource assignments and sequences, not start times, and replans normally if it becomes infeasible (Critical Manufacturing help, Replanning).
@@ -257,3 +300,4 @@ With the OVERDUE event the means are unchanged on mk01 (overruns are seen throug
 | 2026-11-11 | uncommitted | Pending removals booked as C7$^o$ orders them (`forced_removals`: earliest possible start, due date, index), not in snapshot order (user decision on C7$^o$, [04](04_workers.md)). |
 | 2026-11-09 | uncommitted | Shift repair with workers (phase 4, task 1): share blockers $\operatorname{bl}(\eta)$ in $\beta_o$, $\beta'_o$, no overlap with the frozen part, pending removal at the C7$^o$ end (forced worker change), fixpoint iteration for cross-worker cycles; machine-less operations. |
 | 2026-11-04 | 31b7574–91ebc7c | Mean start deviation $\Delta S_{\mathrm{mean}}$ as a third trigger (`max_mean_shift`), max kept for the ablation; sources for deviation triggers; open: direction of the triggers. Tardiness-trigger examples in notebook `04_rescheduling`. |
+| 2026-11-28 | uncommitted | Stability in the rolling plan: frozen horizon (C7$^h$) with p-batches open, closed under predecessors, s-batches whole; promises $d^{\mathrm{pr}}_k$ and (O8) below the real tardiness (user). Dispatcher fix: frozen operations never made ready. |

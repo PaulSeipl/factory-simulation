@@ -359,6 +359,9 @@ def _dispatch(ci, sequencing, assignment, snapshot, delay, overtime, join, choos
         ot = ot_of(o) if ot is None else ot
         return tuple(pick(o, sh, t + off, n, ot) for sh, off, n in _spans(ci.shares[o], p))
 
+    # never made ready: with a frozen horizon (math/05 §6) a frozen operation may follow one still to plan (an open
+    # p-batch); from a DES snapshot alone every predecessor of a frozen operation is frozen as well
+    pinned = frozenset(ci.op_index[f.order_id, f.op_id] for f in snapshot.frozen) if snapshot else frozenset()
     if resume is None:  # the setup: the frozen part, started breaks, pending removals, started runs
         frozen = {ci.op_index[f.order_id, f.op_id]: f for f in snapshot.frozen} if snapshot else {}
         # worker time of the frozen part: the started shares as in the snapshot (C7), a batch's shares once; then a
@@ -546,7 +549,7 @@ def _dispatch(ci, sequencing, assignment, snapshot, delay, overtime, join, choos
                     continue  # placed in this loop
                 state.ready_at[s] = max(state.ready_at[s], end)
                 open_preds[s] -= 1
-                if open_preds[s] == 0:
+                if open_preds[s] == 0 and s not in pinned:
                     make_ready(s)
             start = end
         if group:

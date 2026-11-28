@@ -154,6 +154,17 @@ def test_existing_configurations_keep_their_hash():
     explicit = config(policies={"p": {"planner": "rule", "start": "cpsat"}})
     assert plain.digest() == explicit.digest() != config(policies={"p": {"planner": "rule", "start": "ga",
                                                                          "generations": 1}}).digest()
+    assert config(workers=1).digest() == config().digest() != config(workers=8).digest()
+
+
+def test_cpsat_with_several_workers_runs(tmp_path):
+    row = run_one(config(workers=2), "cpsat", 1, tmp_path)
+    assert row["policy"] == "cpsat" and row["config_hash"] == config(workers=2).digest()
+
+
+def test_zero_workers_rejected():
+    with pytest.raises(ValidationError):
+        config(workers=0)
 
 
 def test_expected_ga_start_and_rescheduling_run_and_repeat(tmp_path):

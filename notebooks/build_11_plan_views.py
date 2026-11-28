@@ -19,7 +19,9 @@ The proof-of-concept episodes of notebook 10 (schöne Welt, 5 nesting days + 3 r
 the plan of every call is stored: **plain** CP-SAT and **phantom-loaded** (phantoms for the next 4 nesting days,
 cut at 5 working days, [33](../math/33_order-release-interface.md) (N6)), and the same two with the GA as planner
 (`-ga`, [14](../math/14_genetic-algorithm.md); one core, 60 s per call against CP-SAT's 15 s per level on all
-threads), where computed. The views:
+threads), each also with the stability rule (`-stable`, [05](../math/05_rescheduling-frozen-part.md) §6: frozen
+horizon of one working day with p-batches open, promised shipping cutoffs as an objective level), where computed.
+The small multiples show the phantom-loaded runs only. The views:
 
 1. the plan at every call side by side on the machines (small multiples), phantoms hatched;
 2. phantom against reality: where the phantom of a day was planned and where its real carriers then went;
@@ -47,7 +49,8 @@ from simulation.model.compiled import compile_instance
 from simulation.model.schedule import Schedule
 from simulation.viz import _calendar_background, _hour_ticks, _squeezed, assignments_at
 
-RUNS = {m: cfg for m in ("plain", "phantom-loaded", "plain-ga", "phantom-loaded-ga")
+RUNS = {m: cfg for m in (b + st for b in ("plain", "phantom-loaded", "plain-ga", "phantom-loaded-ga")
+                         for st in ("", "-stable"))
         if (RESULTS / name(cfg := config(m, 5, 3, 15, 60)) / "history.jsonl").exists()}
 inst = final_instance(RUNS["plain"])  # the same orders in both: arrivals and nesting do not depend on the planner
 ci = compile_instance(inst)
@@ -77,6 +80,7 @@ def load(cfg):
 
 runs = {k: load(cfg) for k, cfg in RUNS.items()}
 WITH_PHANTOMS = [k for k in runs if k.startswith("phantom")]
+MULTIPLES = [k for k in runs if k.startswith("phantom-loaded")]  # the small multiples: one column each
 print("runs:", list(runs))
 times = sorted({cohort(k) for k in nested} | {cohort(p[0]) for r in runs.values() for ops in r["phantoms"].values()
                                                 for p in ops})
@@ -129,11 +133,11 @@ days off squeezed to an hour). Solid bars: the real plan the factory got, faded 
 the phantoms of that call. Read down a column to see the plan develop; a hatched block of one color is replaced
 one call later by solid bars of the same color when its day is nested."""),
 ("code", """calls = runs["plain"]["calls"]  # the same nesting times in every run
-fig, axes = plt.subplots(len(calls), len(runs), figsize=(8 * len(runs), 1.05 * len(calls) + 1), sharex=True,
-                         sharey=True, layout="constrained", squeeze=False)
+fig, axes = plt.subplots(len(calls), len(MULTIPLES), figsize=(8 * len(MULTIPLES), 1.05 * len(calls) + 1),
+                         sharex=True, sharey=True, layout="constrained", squeeze=False)
 for i, t in enumerate(calls):
-    for j, (k, run) in enumerate(runs.items()):
-        real, ph = plan(run, t)
+    for j, k in enumerate(MULTIPLES):
+        real, ph = plan(runs[k], t)
         machine_panel(axes[i, j], real, ph, t, labels=j == 0)
         axes[i, j].set_title(f"{k}: call t = {t} (day {t // DAY})", fontsize=8, loc="left")
 cohort_legend(fig, loc="outside lower center")

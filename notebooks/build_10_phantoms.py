@@ -49,12 +49,15 @@ from phantom_runs import RESULTS, config, episode, name
 
 POC = [config(mode, 5, 3, 15, 60) for mode in ("plain", "phantom", "phantom-loaded")]
 POC_GA = [config(mode, 5, 3, 15, 60) for mode in ("plain-ga", "phantom-ga", "phantom-loaded-ga")]  # GA, 60 s per call
+POC_STABLE = [config(mode + "-stable", 5, 3, 15, 60)
+              for mode in ("plain", "phantom-loaded", "plain-ga", "phantom-loaded-ga")]
 # the full runs computed so far: the buffer raised (user 2026-11-27), the phantoms with more time per level
 FULL = [config("plain", 20, 5, 15, b) for b in (60, 480, 1380)] + [
     config(mode, 20, 5, sec, b) for mode in ("phantom", "phantom-loaded")
     for sec, b in ((15, 60), (30, 480), (30, 1380))]
 COLORS = {"plain": "#2a78d6", "phantom": "#eb6834", "phantom-loaded": "#1baf7a"}
 COLORS |= {f"{k}-ga": c for k, c in COLORS.items()}  # GA runs: the same color, dashed
+COLORS |= {f"{k}-stable": c for k, c in COLORS.items()}  # with the stability rule: the same color
 STYLE = {60: ":", 480: "--", 1380: "-"}  # line style per buffer
 
 
@@ -93,8 +96,9 @@ def plot_wip(runs, title):
     fig, ax = plt.subplots(figsize=(9, 3.2))
     for cfg, r in runs:
         t, w = zip(*r["summary"]["mill_wip"], strict=True)
-        ax.plot([x / DAY for x in t], w, marker="o", ms=3, label=label(cfg), color=COLORS[cfg["mode"]],
-                ls="--" if cfg["mode"].endswith("-ga") else STYLE.get(cfg["buffer"], "-"))
+        ax.plot([x / DAY for x in t], w, ms=3, label=label(cfg), color=COLORS[cfg["mode"]],
+                ls="--" if "-ga" in cfg["mode"] else STYLE.get(cfg["buffer"], "-"),
+                marker="s" if cfg["mode"].endswith("-stable") else "o")
     ax.set_xlabel("day (nesting time)")
     ax.set_ylabel("mill minutes to do")
     ax.set_title(title)
@@ -132,6 +136,20 @@ on all threads. Loaded only if computed: `uv run python notebooks/phantom_runs.p
 if poc_ga:
     report(poc + poc_ga)
     plot_wip(poc + poc_ga, "Mill work still to do at each nesting time: CP-SAT (solid) and GA (dashed)")
+else:
+    print("not computed yet")"""),
+("md", """### The same week with the stability rule
+
+[05](../math/05_rescheduling-frozen-part.md) §6 (user 2026-11-28), the same for every planner: a frozen horizon of
+one working day (what the current plan starts before the same time next working day keeps machine, times and
+workers; p-batches and what follows them stay open; an s-batch only whole) and promises (the first plan holding an
+order promises the cutoff it ends before; missing it is a level below the real tardiness). Per call: operations the
+horizon fixed and orders ending after their promise."""),
+("code", """poc_stable = [(cfg, r) for cfg in POC_STABLE if (r := load(cfg, compute=False)) is not None]
+if poc_stable:
+    report(poc + poc_ga + poc_stable)
+    for cfg, r in poc_stable:
+        print(f"{cfg['mode']:26} frozen {[c['frozen'] for c in r['calls']]}  broken {[c['broken'] for c in r['calls']]}")
 else:
     print("not computed yet")"""),
 ("md", """## 2. Full run: four weeks

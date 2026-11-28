@@ -315,7 +315,9 @@ def test_unset_options_leave_instances_unchanged(path):
 def test_unset_options_leave_experiment_hashes_unchanged(name):
     from simulation.experiment import ExperimentConfig
 
-    assert read_model(ROOT / "experiments" / f"{name}.json", ExperimentConfig).digest() == CONFIG_HASHES_BEFORE[name]
+    config = read_model(ROOT / "experiments" / f"{name}.json", ExperimentConfig)
+    # workers (CP-SAT threads, 8 since 2026-11-28) changes the hash on purpose; the generator options must not
+    assert config.model_copy(update={"workers": 1}).digest() == CONFIG_HASHES_BEFORE[name]
 
 
 def test_run_capacity_closes_runs_by_size_by_hand():

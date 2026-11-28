@@ -8,6 +8,57 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-11-28 (138) — Several CP-SAT threads in the experiments, for the Slurm runs — uncommitted
+
+- **Decided (user):** CP-SAT runs with several threads in the experiments so that it finds useful plans in a
+  realistic time; the tables average over more seeds instead of repeating a seed. 8 threads (recommended: the
+  smallest count that starts the full parallel portfolio according to the OR-Tools documentation; on `abakus21/22`,
+  16 physical cores each, two runs per node).
+- **Done:** `ExperimentConfig.workers` (default 1, left out of the hash while 1) passed to the three CP-SAT calls of
+  `experiment.run_one`; `"workers": 8` in all eight `experiments/*.json` (new hashes, so new result rows);
+  [07](07_order-arrivals.md) §5 and change log. Tests: `tests/test_experiment.py` (hash, a run with 2 workers,
+  0 rejected); `tests/test_carrier_generator.py` compares the stored configuration hashes with `workers` reset to 1.
+  Full suite: 2058 passed.
+- **Found:** Slurm nodes: `abakus11/12` 4 cores (8 threads), `abakus21/22` 16 cores (32 threads); Slurm reports
+  1 MB memory per node, so `--mem` in `scripts/slurm-array.sh` is probably refused. A weekly reservation of other
+  users blocks all four nodes from Sunday 06:00 to Tuesday 06:00.
+- **Open:** (1) which limit decides with 8 threads: the deterministic limit 5.0 stays set, but with several threads
+  the result is not reproducible anyway, and whether `wall_limited` (deterministic time used below the limit) still
+  means "the wall clock stopped it" is **[uncertain]**; a realistic wall-clock limit per call is to be chosen.
+  (2) number of seeds per configuration. (3) `scripts/slurm-array.sh`: only `abakus21/22`, no `--mem`,
+  `--cpus-per-task=8 --hint=nomultithread`, several runs per task; `slurm.md` (`quota` does not exist there).
+  (4) `notebooks/phantom_runs.py` takes `os.cpu_count()` threads, on a Slurm node all CPUs of the node.
+
+## 2026-11-28 (137) — Stability rule for every planner: frozen horizon and promises — uncommitted
+
+- **Decided (user):** a stability rule before the experiment, the same for CP-SAT and the GA. Not the start-time
+  deviation as a level (later operations may change); instead a soft frozen horizon (the next orders not thrown
+  over; p-batches may still get further carriers, s-batches not, since a member would lengthen them) and stability
+  of the delivery dates: a real order's date may move earlier, not later; the promise must come from a plan with
+  the loaded phantoms. Own, accepted: one working day; the promise level right below the real tardiness. Own,
+  confirmed by the user: the promise is set by the first plan holding the order and then kept fixed (a later
+  earlier plan does not tighten it).
+- **Done:** [05](05_rescheduling-frozen-part.md) §3 (C7$^h$), §4 (O8), §5, §6, change log; notation
+  ($t^{\mathrm{fr}}$, $O^{\mathrm{fr}}_t$, $d^{\mathrm{pr}}_k$, $\mathcal{K}^{\mathrm{pr}}$, $T^{\mathrm{pr}}$);
+  [33](33_order-release-interface.md) change log; README. Code: `control/stability.py`,
+  `sim.snapshot.with_frozen_horizon` (moved from the MES bridge, which now calls it), `objectives.promise_tardiness`,
+  `phantom_objective(promises=)`, run modes `-stable`, notebooks 10 and 11. Tests: `tests/test_stability.py` (8);
+  bridge 224.
+- **Found:** (1) leaving the oven open while its successors stay fixed does not work for the dispatcher and the GA:
+  they plan forward, so an open oven run may end after its fixed successor (checker C3). The horizon is therefore
+  closed under predecessors: what follows an open oven run stays open too. CP-SAT could keep such a deadline; the
+  rule is the same for all to keep the comparison fair. (2) A bug in the dispatcher: a frozen operation whose last
+  predecessor was planned in the same call was made ready and planned a second time (103 assignments for 100
+  operations). A DES snapshot never has this case; fixed, the existing tests pass.
+- **Found (PoC, 5 + 3 days, one run each):** no promise broken in any call of the four `-stable` runs (as expected
+  without disturbances); no tardiness, no violations. Share of the open operations a call moves (per call):
+  CP-SAT plain 0.01–0.21 → 0.00–0.11, phantom-loaded 0.03–1.00 → 0.00–0.16; GA plain 0.34–0.98 → 0.00–0.55,
+  phantom-loaded-ga 0.43–0.99 → 0.37–0.43 (beyond the horizon the GA still reshuffles, which the rule allows as
+  long as no promise is missed). Overtime of phantom-loaded 171 → 13 minutes. The horizon fixes 8–90 operations
+  per call. 2058 tests pass, bridge 224.
+- **Open:** joining further carriers to a fixed oven run (needs CP-SAT and the decoder
+  to open a fixed p-batch); the length of the horizon; then the experiment design.
+
 ## 2026-11-28 (136) — Merge of origin/main (planner API, MES bridge) — uncommitted
 
 **Decided.** User: commit everything, bring the local main up to date with origin/main (70 commits behind).

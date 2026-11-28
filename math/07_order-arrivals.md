@@ -161,7 +161,7 @@ negative tests (incl. the shortest offsets: daily 2, weekly 6).
 thresholds)`), `run_one` (one episode: instance and scenario per seed, start plan, `execute` with the plan history,
 CSV row with configuration hash and commit), `run` (all configurations, policies and seeds in a process pool; one CSV
 per configuration in `experiments/results/`, plan histories in `experiments/results/<config>/plans/`, not in git).
-CP-SAT: worker objective with cutoff slack, one thread, fixed seed, deterministic limit (`cpsat_planner(...,
+CP-SAT: worker objective with cutoff slack, one thread (until 2026-11-28, see below), fixed seed, deterministic limit (`cpsat_planner(...,
 deterministic_time=)`), so runs are reproducible. GA (planner `"ga"`, 2026-11-22): `ga_planner` with the same objective, a
 generation limit per complete rescheduling (`PolicyConfig.generations`, required for the GA and only there) as the
 limit that decides the result, the configuration's `time_limit` as the wall-clock safety net (a run it cuts counts as
@@ -197,6 +197,17 @@ rescheduling took 22 s on average against the 30 s wall limit, which prompted th
 seed 1, commit `ca7081a`) gave $N_C^{\mathrm{wall}} = 22$ of $N_C = 189$; the wall limit is therefore 120 s
 (2026-11-16, user), the deterministic limit stays 5.0. The git commit of a row is
 read at the start of the run (before: at its end, so edits during a run marked it `+dirty`).
+
+**Several CP-SAT threads** (2026-11-28, user): `ExperimentConfig.workers` (default 1) sets the CP-SAT threads of
+every call, the start plan, hindsight and rescheduling alike; all eight configurations set 8. With one thread
+CP-SAT is far from its parallel portfolio, so in a realistic time per call it finds worse plans than the factory
+would use. According to the OR-Tools documentation, 8 workers is the minimum that starts the full parallel portfolio
+(LNS, feasibility jump, several linear relaxations); 16 mainly adds subsolvers for the lower bound (Google OR-Tools,
+`ortools/sat/docs/troubleshooting.md`, branch `stable`, read 2026-11-28 via Context7; software documentation, not in
+the Zotero library). Above one thread a run is not reproducible: thread timing decides, so the machine and its load
+enter the plans. The tables therefore average over more seeds (user: more seeds, not repeats of a seed) and take
+every row from one machine type (Slurm nodes `abakus21/22`, `scripts/README.md` rule 3). The hash leaves `workers`
+out while it is 1, so rows from one thread keep theirs.
 
 **Command line** (2026-11-13, user): `uv run experiment list | run | task | merge [names]` (names of files in
 `experiments/` or paths, no name: all). Every run has an index (configurations sorted by name, then policies, then
@@ -249,6 +260,7 @@ file. The commit is not part of "done": after a code change, rerun with `--resta
 | 2026-11-22 | uncommitted | Planner `"ga"` in `PolicyConfig` with `generations`; hash unchanged for older configurations. |
 | 2026-11-19 | uncommitted | `run` continues the runs this host has not done (`--restart`), `list --missing`, `--policy`/`--seed`. |
 | 2026-11-18 | uncommitted | §3a: with a norm the arrival comes from the run ([33](33_order-release-interface.md) step B3). |
+| 2026-11-28 | uncommitted | §5: `ExperimentConfig.workers` (CP-SAT threads per call), 8 in every configuration. |
 | 2026-11-25 | uncommitted | §3b: scripted arrivals (`days`) and day variants with exact means. |
 | 2026-11-17 | uncommitted | §3a: with a release quota the arrival is the first nesting time the rule binds the order ([33](33_order-release-interface.md) (N4)). |
 | 2026-11-12 | c72a018 | Step 4: arrival process (§3a) and `arrival_generator`. |

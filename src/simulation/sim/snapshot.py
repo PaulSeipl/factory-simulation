@@ -106,3 +106,20 @@ def snapshot(ci: CompiledInstance, plan: Sequence[Assignment], state: SimState,
     taken = tuple(Break(worker=b.worker, start=s) for b, s in zip(breaks, state.break_start, strict=True)
                   if s is not None)
     return Snapshot(instance=ci.name, t=state.t, frozen=tuple(frozen), breaks=taken)
+
+
+def with_frozen_horizon(snapshot: Snapshot, current: Sequence[Assignment], until: int,
+                        open_ops: frozenset[tuple[str, str]] = frozenset()) -> Snapshot:
+    """The snapshot with a frozen horizon (math/05 §6, user 2026-11-28): every operation of the current plan that
+    has not started and is planned to start before `until` is fixed with its planned machine, times and workers, as
+    if it ran (Shiau, Chen & Fan 2026, Zotero F5VQRD7Z: machine and start time kept); the planner plans the rest
+    around them. Operations in `open_ops` stay free (p-batches: further carriers may join a run). Moved here from
+    the MES bridge (its decision 19)."""
+    done = {(f.order_id, f.op_id) for f in snapshot.frozen}
+    extra = tuple(
+        FrozenOperation(order_id=a.order_id, op_id=a.op_id, machine=a.machine, start=a.start, end=a.end, running=True,
+                        workers=a.workers, share_lengths=a.share_lengths, batch=a.batch)
+        for a in current
+        if (key := (a.order_id, a.op_id)) not in done and key not in open_ops and a.start < until
+    )
+    return snapshot.model_copy(update={"frozen": snapshot.frozen + extra}) if extra else snapshot

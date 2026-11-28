@@ -111,6 +111,9 @@ class ExperimentConfig(BaseModel):
     deterministic_time: PositiveFloat = 5.0  # per CP-SAT call (work-based: decides the result)
     hindsight_time_limit: PositiveFloat = 600.0  # the start plan of the full instance
     hindsight_deterministic_time: PositiveFloat = 120.0
+    # CP-SAT threads per call (start plan and rescheduling). Above 1 the result is not reproducible: it depends on
+    # thread timing, so the machine and its load enter the plans (one machine type per table, scripts/README.md)
+    workers: PositiveInt = 1
     policies: dict[str, PolicyConfig] = Field(min_length=1)
 
     @model_validator(mode="after")
@@ -126,6 +129,8 @@ class ExperimentConfig(BaseModel):
         unset = {"policies": {k: {f for f in ("generations", "iterations", "robust", "n_scenarios", "alpha", "patience")
                                   if getattr(p, f) is None} | ({"start"} if p.start == "cpsat" else set())
                               for k, p in self.policies.items()}}  # start, robust, ... added 2026-11-23
+        if self.workers == 1:  # added 2026-11-28
+            unset["workers"] = True
         return hashlib.sha256(self.model_dump_json(exclude=unset).encode()).hexdigest()[:12]
 
 
@@ -161,16 +166,17 @@ def run_one(config: ExperimentConfig, policy_name: str, seed: int, out: Path) ->
     if not at(0).n_ops:  # nothing known at 0 (no backlog): the first plan comes with the first arrival
         start = CpSatResult(status="EMPTY", schedule=[], objective=None, bound=None, wall_time=0.0)
     elif pc.hindsight:
-        start = solve(ci, objective, config.hindsight_time_limit, 1, seed,
+        start = solve(ci, objective, config.hindsight_time_limit, config.workers, seed,
                       deterministic_time=config.hindsight_deterministic_time)
     elif pc.start == "ga":
         start = _ga_start(ci if pc.hindsight else at(0), pc, planner_objective, config, seed)
     else:
-        start = solve(at(0), objective, config.time_limit, 1, seed, deterministic_time=config.deterministic_time)
+        start = solve(at(0), objective, config.time_limit, config.workers, seed,
+                      deterministic_time=config.deterministic_time)
     if not start.schedule and start.status != "EMPTY":
         raise RuntimeError(f"{config.name}/{policy_name}/{seed}: no start plan ({start.status})")
     planner = {
-        "cpsat": lambda: cpsat_planner(config.time_limit, 1, seed, objective=objective,
+        "cpsat": lambda: cpsat_planner(config.time_limit, config.workers, seed, objective=objective,
                                        deterministic_time=config.deterministic_time),
         "rule": lambda: dispatch_planner(spt, ect),
         "ga": lambda: ga_planner(planner_objective, GaParams(generations=pc.generations, time_limit=config.time_limit,

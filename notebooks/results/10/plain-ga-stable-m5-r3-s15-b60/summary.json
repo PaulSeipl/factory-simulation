@@ -1,0 +1,67 @@
+{
+ "config": {
+  "mode": "plain-ga-stable",
+  "measure": 5,
+  "runout": 3,
+  "sec": 15.0,
+  "buffer": 60,
+  "seed": 1,
+  "phantom_days": 4,
+  "window": 5,
+  "workers": 12
+ },
+ "seconds": 531,
+ "violations": 0,
+ "metrics": {
+  "makespan": 20635,
+  "total_tardiness": 0,
+  "tardy_days": 0,
+  "overtime": 0
+ },
+ "mill_wip": [
+  [
+   240,
+   1018
+  ],
+  [
+   1680,
+   293
+  ],
+  [
+   3120,
+   790
+  ],
+  [
+   4560,
+   1430
+  ],
+  [
+   6000,
+   1628
+  ],
+  [
+   10320,
+   1949
+  ],
+  [
+   11760,
+   1913
+  ],
+  [
+   13200,
+   2048
+  ],
+  [
+   14640,
+   2033
+  ],
+  [
+   16080,
+   745
+  ],
+  [
+   20400,
+   213
+  ]
+ ]
+}

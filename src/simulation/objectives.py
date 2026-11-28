@@ -545,11 +545,40 @@ def on_orders(objective: Objective, keep: Callable[[str], bool], label: str) -> 
     )
 
 
-def phantom_objective(buffer: int, is_phantom: Callable[[str], bool]) -> Objective:
+def promise_tardiness(promises: dict[str, int]) -> Objective:
+    """Tardiness against the promised shipping cutoff d^pr_k instead of the due date (math/05 §6, user 2026-11-28:
+    a real order's delivery date may move earlier, not later): missed cutoffs after the promise, over the orders in
+    `promises`; the others count as without due date. `promises` is read at every evaluation, so the caller may add
+    promises between planner calls (`control.stability.stable_planner`)."""
+    last: list = [None, None, None]  # (instance, due dates, view), by identity as in `_over`
+
+    def view(ci: CompiledInstance) -> CompiledInstance | None:
+        due = tuple(promises.get(k) for k in ci.order_ids)
+        if last[0] is not ci or last[1] != due:
+            last[:] = [ci, due, replace(ci, due_date=due) if any(d is not None for d in due) else None]
+        return last[2]
+
+    return Objective(
+        name="promise_tardiness",
+        evaluate=lambda ci, s, breaks=(): 0 if (v := view(ci)) is None else TOTAL_TARDINESS.evaluate(v, s, breaks),
+        cpsat=lambda model, ci, starts, ends, horizon, cal=None: (
+            0 if (v := view(ci)) is None else TOTAL_TARDINESS.cpsat(model, v, starts, ends, horizon, cal)),
+        # over all orders, not only the promised ones: the weights of `lexicographic` are cached per instance, while
+        # promises are added between calls
+        spread=lambda ci: len(ci.order_ids) * (horizon_bound(ci) // DAY + 1 if ci.calendar else horizon_bound(ci)),
+    )
+
+
+def phantom_objective(buffer: int, is_phantom: Callable[[str], bool],
+                      promises: dict[str, int] | None = None) -> Objective:
     """Tardiness of the real orders, then of the phantoms, then overtime, then the cutoff buffer of the real orders
-    (user 2026-11-26: overtime may be booked for forecast orders; slack instead of the active makespan)."""
+    (user 2026-11-26: overtime may be booked for forecast orders; slack instead of the active makespan). With
+    `promises`, their tardiness follows the real tardiness (math/05 §6: below the due dates, so that keeping an old
+    promise never makes a new order late)."""
     real = lambda k: not is_phantom(k)  # noqa: E731
-    return lexicographic(on_orders(TOTAL_TARDINESS, real, "real"), on_orders(TOTAL_TARDINESS, is_phantom, "phantom"),
+    promise = (promise_tardiness(promises),) if promises is not None else ()
+    return lexicographic(on_orders(TOTAL_TARDINESS, real, "real"), *promise,
+                         on_orders(TOTAL_TARDINESS, is_phantom, "phantom"),
                          OVERTIME, on_orders(cutoff_slack(buffer), real, "real"))
 
 

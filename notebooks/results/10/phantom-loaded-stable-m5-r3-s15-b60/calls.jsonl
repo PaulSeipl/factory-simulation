@@ -1,0 +1,7 @@
+{"t": 1680, "seconds": 19.7, "status": "OPTIMAL", "levels": [0, 0, 0, 0, 0], "hint": "OPTIMAL", "orders": 8, "phantom_ops": 108, "generations": null, "value": null, "frozen": 35, "broken": 0}
+{"t": 3120, "seconds": 25.3, "status": "OPTIMAL", "levels": [0, 0, 0, 0, 0], "hint": "OPTIMAL", "orders": 12, "phantom_ops": 105, "generations": null, "value": null, "frozen": 19, "broken": 0}
+{"t": 4560, "seconds": 25.7, "status": "OPTIMAL", "levels": [0, 0, 0, 0, 0], "hint": "OPTIMAL", "orders": 16, "phantom_ops": 75, "generations": null, "value": null, "frozen": 44, "broken": 0}
+{"t": 6000, "seconds": 54.7, "status": "OPTIMAL", "levels": [0, 0, 0, 0, 0], "hint": "OPTIMAL", "orders": 20, "phantom_ops": 96, "generations": null, "value": null, "frozen": 8, "broken": 0}
+{"t": 10320, "seconds": 35.3, "status": "OPTIMAL", "levels": [0, 0, 0, 0, 0], "hint": "OPTIMAL", "orders": 24, "phantom_ops": 36, "generations": null, "value": null, "frozen": 53, "broken": 0}
+{"t": 11760, "seconds": 36.5, "status": "OPTIMAL", "levels": [0, 0, 0, 0, 0], "hint": "OPTIMAL", "orders": 28, "phantom_ops": 36, "generations": null, "value": null, "frozen": 51, "broken": 0}
+{"t": 13200, "seconds": 46.2, "status": "FEASIBLE", "levels": [0, 0, 0, 13, 0], "hint": "OPTIMAL", "orders": 32, "phantom_ops": 28, "generations": null, "value": null, "frozen": 54, "broken": 0}
