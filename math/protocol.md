@@ -8,6 +8,70 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-11-28 (131) — Hint completion INFEASIBLE with phantoms: symmetry pairs against the hint — uncommitted
+
+- **Decided (user):** apply fix B (leave out the symmetry pairs the hint breaks, in `cpsat.solve`) and add the
+  negative test. Variant A (drop the hints of both owners in `phantom_planner`) was tested too and not taken: it
+  loses part of the warm start.
+- **Done:** `src/simulation/planners/cpsat.py` (`solve`, the symmetry loop): a pair $(a, b)$ with hinted
+  $S_a > S_b$ is not added. Test `test_a_hint_breaking_a_symmetry_pair_is_completed` in `tests/test_phantoms.py`
+  (the rule plan of one phantom day with the times of orders 1 and 3 swapped: checker-feasible, breaks exactly the
+  pair of orders 1 and 2). [12](12_cp-sat.md) §6 and change log.
+- **Found:** the hint completion of `cpsat_planner` was INFEASIBLE in 1–4 calls of every rolling run with phantoms
+  (`notebooks/results/10/*/calls.jsonl`, field `hint`) and never without phantoms. Reproduced on the PoC
+  (`phantom-loaded`, 3 days, one thread, `deterministic_time` 10) at $t = 3120$: full hint INFEASIBLE; the same
+  hint without symmetry pairs, the real orders alone, and the hint without the two owners of the broken pair are
+  all OPTIMAL. Exactly one pair was broken: (F4560C1 oven) at 5864 after (F4560C2 oven) at 5813. At $t = 1680$ the
+  loaded truncation had cut C2 after `recheck1` and C1 after `saw`: different signatures, no pair. At $t = 3120$
+  both kept the full chain, and the pair was added against the previous plan. Real-order hints are not a cause.
+  With either fix, all 7 calls of the 8-day PoC complete the hint (the stored run: INFEASIBLE at 3120 and 4560).
+- **Open:** the m20 runs are not rerun. The INFEASIBLE calls under `empty` truncation are explained by the same
+  mechanism only by assumption (the moving window end), not checked. The results in `notebooks/results/10/` were
+  computed before the fix.
+
+## 2026-11-27 (130) — The GA in the rolling plan with phantoms — uncommitted
+
+- **Decided (user):** the repeated 20-day runs are an experiment; before them the GA is connected to the rolling
+  plan with phantoms and tested. Own choice, to confirm: the GA gets one core and $4 \cdot$ the CP-SAT time per level
+  per call (the bound of CP-SAT's four levels without its hint completion; CP-SAT runs on all threads).
+- **Done:** `notebooks/phantom_runs.py`: modes `plain-ga`, `phantom-ga`, `phantom-loaded-ga` (`ga_planner` with the
+  same objective, seed of the episode; logs generations and value per call); an existing result directory with
+  another configuration or without a summary is no longer wiped but refused (CLAUDE.md: never lose computation
+  time). Tests in `tests/test_phantoms.py` (16): the GA with phantoms gives a feasible plan of the real orders, and
+  zero-disturbance with the GA as inner planner. [33](33_order-release-interface.md) §5, §6, change log;
+  [14](14_genetic-algorithm.md) change log. Notebook 10 §1 (GA week) and notebook 11 (all runs with history).
+  Proof-of-concept runs of the three GA modes started (5 + 3 days, 60 s per call).
+- **Found:** the GA needs no change: the phantom wrapper's hint is its warm start (operations it lacks ranked last).
+  Proof of concept (one run each, 20 measured orders): all six runs without tardiness and violations; the GA books
+  no overtime (CP-SAT phantom-loaded 171 minutes) and ends the orders much earlier (median margin 1169 to 1518
+  minutes against 66 to 92), but beyond the 60-minute buffer the objective does not tell these apart: the margin
+  comes from the decoder (earliest start), not from the objective. `phantom-ga` and `phantom-loaded-ga` give the
+  same orders (in this light week both cuts keep the same operations). The GA moves 35–99 % of the open operations
+  at every call (CP-SAT plain 1–21 %): nothing in its objective rewards keeping the plan. Phantom against reality:
+  the real carrier operations start at median 29 minutes after the phantom's with the GA (78 of 195 on time or
+  earlier), 15 minutes before with CP-SAT (118 of 189).
+- **Open:** a stability term or a change budget for the GA (`ga_planner(change_budget=)` exists) before the
+  experiment; the PoC results of the GA reviewed by the user; then the design of the experiment (planners, repetitions, seeds, 20 + 5
+  days); the points of (128) and (129).
+
+## 2026-11-27 (129) — Notebook 11: views of the rolling plans — uncommitted
+
+- **Decided (user):** a further notebook with other views; small multiples to see the plans develop; the phantoms
+  must be visible. The INFEASIBLE hint is examined in its own session.
+- **Done:** `notebooks/build_11_plan_views.py` → `11_plan_views.ipynb` on the proof-of-concept runs (plain and
+  phantom-loaded, both with plan history): (1) the plan at every call side by side on the machines, phantoms
+  hatched, one color per nesting day; (2) phantom against reality (start of each carrier and run operation in the
+  last phantom plan against the real plan at nesting); (3) mill minutes booked per call and working day ahead, real,
+  phantom and phantom share; (4) nervousness per call; (5) the planned margin of every order over the calls;
+  (6) carrier life and the split of an order's flow time. The plain proof of concept rerun with history, the earlier
+  run kept as `notebooks/results/10/nohistory-plain-m5-r3-s15-b60/`; notebook 10 rebuilt.
+- **Found (one run each, not repeated):** of 189 carrier and run operations kept by a phantom, the real start lies
+  at median 15 minutes before the phantom's, 118 on time or earlier. The phantom plan moves much more from call to
+  call than plain (up to all open operations); the big moves are repairs of calls that ended FEASIBLE with tardy
+  orders (day 9 pulls O21, O22 about 3 days earlier). The phantoms book most mill capacity from the 4th working
+  day ahead on. The 20-day runs have no plan history: `history.jsonl` exists only since (128).
+- **Open:** the views on the repeated 20-day runs once they exist; the points of (128).
+
 ## 2026-11-27 (128) — Views of the persistent batches and of the plan at every call — uncommitted
 
 - **Decided (user):** graphs and calendar views in which the carriers (persistent batches) are visible, and the plan

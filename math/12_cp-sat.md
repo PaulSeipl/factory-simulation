@@ -110,7 +110,7 @@ FALLBACK instead of raising (with workers and a calendar the interface has no cu
 rolling runs had stopped at that point. Test: `test_cpsat_without_solution_falls_back_to_the_rule_plan` (fails on
 the code before).
 
-**Symmetry pairs** (2026-11-26, for phantoms, [33](33_order-release-interface.md) (N6) lever 4). `solve(symmetry=[(a, b), ...])` adds $S_a \le S_b$ for every pair of free operations (pairs with a frozen operation are skipped); `cpsat_planner(symmetry=f)` computes the pairs from each instance with `f(ci)`. The caller must ensure that every plan has a mirror image meeting the pairs; then the optimum is unchanged. Test: `tests/test_phantoms.py`.
+**Symmetry pairs** (2026-11-26, for phantoms, [33](33_order-release-interface.md) (N6) lever 4). `solve(symmetry=[(a, b), ...])` adds $S_a \le S_b$ for every pair of free operations (pairs with a frozen operation are skipped); `cpsat_planner(symmetry=f)` computes the pairs from each instance with `f(ci)`. The caller must ensure that every plan has a mirror image meeting the pairs; then the optimum is unchanged. Test: `tests/test_phantoms.py`. A pair the hint breaks ($S_a > S_b$ in the hint) is left out for that call (2026-11-27, own): with it the fixed model of the hint completion is INFEASIBLE although the hint is a feasible plan. This occurred in 1–4 calls of every rolling run with phantoms: the truncation cut two phantoms of one day to different lengths in one call (different signatures, no pair, CP-SAT ordered them freely) and to equal lengths in the next (equal signatures, the pair added, the previous phantoms hinted against it). Leaving pairs out keeps the optimum: a plan meeting all pairs meets every subset, so only the symmetry breaking of that call gets weaker. Test: `test_a_hint_breaking_a_symmetry_pair_is_completed` (fails on the code before the fix: INFEASIBLE).
 
 ## 7. Complete rescheduling from a snapshot
 
@@ -214,3 +214,4 @@ Every interval that would hit frozen work (an overrun past the window) starts af
 | 2026-11-26 | uncommitted | A lexicographic level without solution keeps the previous level's solution (FEASIBLE) instead of raising (§6). |
 | 2026-11-26 | uncommitted | Symmetry pairs $S_a \le S_b$ as an argument of `solve` and `cpsat_planner` (§6, phantoms). |
 | 2026-11-26 | uncommitted | Hint completion minimizes the first level; its status reported; no solution: the rule plan from the snapshot (FALLBACK) instead of an error (§6). |
+| 2026-11-27 | uncommitted | Symmetry pairs that the hint breaks are left out, so the hint completion is no longer INFEASIBLE with phantoms (§6). |

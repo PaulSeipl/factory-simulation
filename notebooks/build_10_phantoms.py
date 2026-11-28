@@ -48,11 +48,13 @@ import matplotlib.pyplot as plt
 from phantom_runs import RESULTS, config, episode, name
 
 POC = [config(mode, 5, 3, 15, 60) for mode in ("plain", "phantom", "phantom-loaded")]
+POC_GA = [config(mode, 5, 3, 15, 60) for mode in ("plain-ga", "phantom-ga", "phantom-loaded-ga")]  # GA, 60 s per call
 # the full runs computed so far: the buffer raised (user 2026-11-27), the phantoms with more time per level
 FULL = [config("plain", 20, 5, 15, b) for b in (60, 480, 1380)] + [
     config(mode, 20, 5, sec, b) for mode in ("phantom", "phantom-loaded")
     for sec, b in ((15, 60), (30, 480), (30, 1380))]
 COLORS = {"plain": "#2a78d6", "phantom": "#eb6834", "phantom-loaded": "#1baf7a"}
+COLORS |= {f"{k}-ga": c for k, c in COLORS.items()}  # GA runs: the same color, dashed
 STYLE = {60: ":", 480: "--", 1380: "-"}  # line style per buffer
 
 
@@ -92,7 +94,7 @@ def plot_wip(runs, title):
     for cfg, r in runs:
         t, w = zip(*r["summary"]["mill_wip"], strict=True)
         ax.plot([x / DAY for x in t], w, marker="o", ms=3, label=label(cfg), color=COLORS[cfg["mode"]],
-                ls=STYLE.get(cfg["buffer"], "-"))
+                ls="--" if cfg["mode"].endswith("-ga") else STYLE.get(cfg["buffer"], "-"))
     ax.set_xlabel("day (nesting time)")
     ax.set_ylabel("mill minutes to do")
     ax.set_title(title)
@@ -120,6 +122,18 @@ ax.legend()
 plt.show()
 for cfg, r in poc:
     print(cfg["mode"], [c["phantom_ops"] for c in r["calls"]], [c["status"] for c in r["calls"]])"""),
+("md", """### The same week with the GA
+
+The BRKGA of [14](../math/14_genetic-algorithm.md) as planner, with and without phantoms, the same objectives (user
+2026-11-27). One core and 60 s per call, against CP-SAT's 15 s per level (at most 60 s without the hint completion)
+on all threads. Loaded only if computed: `uv run python notebooks/phantom_runs.py plain-ga 5 3 15 60` (and
+`phantom-ga`, `phantom-loaded-ga`)."""),
+("code", """poc_ga = [(cfg, r) for cfg in POC_GA if (r := load(cfg, compute=False)) is not None]
+if poc_ga:
+    report(poc + poc_ga)
+    plot_wip(poc + poc_ga, "Mill work still to do at each nesting time: CP-SAT (solid) and GA (dashed)")
+else:
+    print("not computed yet")"""),
 ("md", """## 2. Full run: four weeks
 
 Loaded only if computed (it takes hours); start with `uv run python notebooks/phantom_runs.py plain 20 5 15 60` and

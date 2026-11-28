@@ -264,8 +264,11 @@ def solve(
                                                                                 f"w_removal_{o}_{z}"))
                 frozen_workers[o].append((z, v))
             model.add_exactly_one(v for _, v in frozen_workers[o])
+    # a pair the hint breaks is left out: with it the hint completion is INFEASIBLE (2026-11-27, phantoms whose
+    # signatures became equal since the last call); a subset of the pairs keeps the optimum (math/12 §6)
+    hinted_start = {ci.op_index[a.order_id, a.op_id]: a.start for a in hint or ()}
     for a, b in symmetry:
-        if a not in frozen and b not in frozen:
+        if a not in frozen and b not in frozen and not hinted_start.get(a, -1) > hinted_start.get(b, horizon):
             model.add(starts[a] <= starts[b])
     hinted = defaultdict(list)  # worker -> [from, to) of the hint's shares, to hint breaks and overtime too
     for a in hint or ():

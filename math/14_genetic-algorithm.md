@@ -729,3 +729,4 @@ Own reading of 4 episodes per planner; the history is the plan in force, not the
 | 2026-11-22 | uncommitted | §4a expected objective over the planner's own scenarios, `objectives.expected`. |
 | 2026-11-22 | uncommitted | §5d: GA, CP-SAT and rule rescheduling with arrivals in the DES; `horizon_bound` cached per instance; `ga_planner.last["wall_limited"]`. |
 | 2026-11-22 | uncommitted | §5e: plan history of the rescheduling runs, animation and metrics over time (`viz.plan_at`, `viz.plot_plan_state`). |
+| 2026-11-27 | uncommitted | Inner planner of the phantom wrapper ([33](33_order-release-interface.md) (N6)): no change to the GA; the hint is the warm start. |

@@ -244,13 +244,18 @@ phantom part of the last plan (for display, e.g. to show the reserved slots; and
 `notebooks/phantom_runs.py`, notebook `10_phantoms` (proof of concept 5 + 3 days; full run 20 + 5 days).
 `objectives.on_orders(objective, keep, label)` (an objective over a subset of the orders: the others count as without
 due date) and `phantom_objective(buffer, is_phantom)`. Works for any planner with the interface
-`planner(ci, snapshot, current)`; levers 4 and 5 are CP-SAT only. Tests `tests/test_phantoms.py` (13): contraction
+`planner(ci, snapshot, current)`; levers 4 and 5 are CP-SAT only. The GA of [14](14_genetic-algorithm.md) runs
+as inner planner unchanged (user 2026-11-27): the hint is its warm start, encoded with the operations it lacks ranked
+last; modes `plain-ga`, `phantom-ga`, `phantom-loaded-ga` of `notebooks/phantom_runs.py`, one core and $4 \cdot$ the
+CP-SAT time per level per call (the bound of CP-SAT's four levels without its hint completion; own choice).
+Tests `tests/test_phantoms.py` (16): contraction
 and window end by hand; truncation of a wide and a narrow window (chains, due date a cutoff), no day before the
 forming operations; the symmetric pairs by hand (4 orders of 5: plates 1–2 and 3–4, one blank); CP-SAT with
 phantoms: a feasible plan of the real orders, phantoms not before their nesting time; `on_orders` adds up;
 negative tests (an instance other than the bound orders, an unknown truncation); the loaded shop
 keeps at most the operations of the empty one, with due dates at most as late, and cuts more in total; the rule fallback of `cpsat_planner`; zero-disturbance: with phantoms every operation starts as
-the last plan before its start says, no phantom in the realized schedule, checker clean.
+the last plan before its start says, no phantom in the realized schedule, checker clean; the same with the GA
+as inner planner, and the GA with phantoms gives a feasible plan of the real orders.
 
 State of the code against the rest of this note:
 
@@ -295,7 +300,8 @@ State of the code against the rest of this note:
   $p^{\mathrm{tail}}$ are estimates; the removed s-batch operations (3–6 minutes each) are missing from the phantom's
   chain. In the schöne Welt the forecast is exact, so phantoms there are perfect foresight: an upper bound of their
   value; only seeded scenarios test a forecast. Open: buffer of the cutoff slack (test 60, 240, 480 minutes, user);
-  $n^{\mathrm{ph}}$ and $n^{\mathrm{cut}}$; the GA with phantoms.
+  $n^{\mathrm{ph}}$ and $n^{\mathrm{cut}}$; the time budget of the GA against CP-SAT (one core against all
+  threads).
 
 ## 7. Sources
 
@@ -328,3 +334,4 @@ Checked in Zotero (collection MA), 2026-11-16; full references in [references.md
 | 2026-11-26 | uncommitted | The norm uses the capacity without overtime for every planner; CP-SAT and GA may book overtime (user). |
 | 2026-11-26 | uncommitted | (N6) phantoms in the plan: planner wrapper, truncation, due-date shift, symmetry, hint; objective with phantoms (§4); not a format feature (user decisions). |
 | 2026-11-26 | uncommitted | (N6) truncation variant "loaded": the cut from one rule plan of work in progress and all phantom days (user, to compare). |
+| 2026-11-27 | uncommitted | The GA as inner planner of the phantom wrapper; run modes with the GA (user). |

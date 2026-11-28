@@ -1,0 +1,8 @@
+call {'t': 1680, 'seconds': 3.6, 'status': 'OPTIMAL', 'levels': [0, 0, 0], 'hint': 'OPTIMAL', 'orders': 8, 'phantom_ops': 0}
+call {'t': 3120, 'seconds': 5.7, 'status': 'OPTIMAL', 'levels': [0, 0, 0], 'hint': 'OPTIMAL', 'orders': 12, 'phantom_ops': 0}
+call {'t': 4560, 'seconds': 9.0, 'status': 'OPTIMAL', 'levels': [0, 0, 0], 'hint': 'OPTIMAL', 'orders': 16, 'phantom_ops': 0}
+call {'t': 6000, 'seconds': 42.6, 'status': 'OPTIMAL', 'levels': [0, 0, 0], 'hint': 'FEASIBLE', 'orders': 20, 'phantom_ops': 0}
+call {'t': 10320, 'seconds': 15.7, 'status': 'OPTIMAL', 'levels': [0, 0, 0], 'hint': 'OPTIMAL', 'orders': 24, 'phantom_ops': 0}
+call {'t': 11760, 'seconds': 13.9, 'status': 'OPTIMAL', 'levels': [0, 0, 0], 'hint': 'OPTIMAL', 'orders': 28, 'phantom_ops': 0}
+call {'t': 13200, 'seconds': 14.3, 'status': 'OPTIMAL', 'levels': [0, 0, 0], 'hint': 'OPTIMAL', 'orders': 32, 'phantom_ops': 0}
+C:\Users\pauls\code\fidentis\simulation\notebooks\results\10\plain-m5-r3-s15-b60

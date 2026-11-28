@@ -23,7 +23,7 @@ from simulation.control.rescheduling import ReschedulingPolicy, execute
 from simulation.io.json_loader import read_model
 from simulation.model.compiled import compile_instance
 from simulation.objectives import TOTAL_TARDINESS, on_orders, phantom_objective
-from simulation.planners.cpsat import cpsat_planner
+from simulation.planners.cpsat import cpsat_planner, solve
 from simulation.planners.dispatching import dispatch_plan, dispatch_planner, ect, spt
 from simulation.sim.scenario import sample_scenario
 from simulation.sim.snapshot import Snapshot
@@ -212,3 +212,86 @@ def test_a_fallback_of_the_inner_planner_plans_the_real_orders_alone():
     plan = planner(ci, snap(ci, 0), [])
     assert planner.last["status"] == "FALLBACK" and planner.phantoms == []
     assert plan.assignments == dispatch_plan(ci, spt, ect, snap(ci, 0)).assignments
+
+
+def test_ga_with_phantoms_gives_a_feasible_plan_of_the_real_orders():
+    """user 2026-11-27: the GA as inner planner; generations only, so the test is deterministic."""
+    from simulation.planners.ga import GaParams, ga_planner
+
+    n = nesting()
+    ci = compile_instance(n.instance())
+    inner = ga_planner(phantom_objective(60, is_phantom), GaParams(population=12, generations=2, time_limit=None))
+    planner = phantom_planner(inner, n, FORECAST, days=2)
+    plan = planner(ci, snap(ci, 0), dispatch_plan(ci, spt, ect).assignments)
+    assert planner.last["generations"] == 2
+    assert planner.phantoms and not any(is_phantom(a.order_id) for a in plan.assignments)
+    assert check_schedule(ci, plan.assignments, breaks=plan.breaks) == []
+
+
+def test_zero_disturbance_with_phantoms_and_the_ga_the_factory_follows_the_plan():
+    from simulation.planners.ga import GaParams, ga_planner
+
+    n = nesting(3)
+    inner = ga_planner(phantom_objective(60, is_phantom), GaParams(population=12, generations=1, time_limit=None))
+    planner = phantom_planner(inner, n, FORECAST, days=2)
+    plans = []
+
+    def logged(ci, s, cur):
+        plans.append((s.t, plan := planner(ci, s, cur)))
+        return plan
+
+    first = n.instance()
+    ci0 = compile_instance(first)
+    start = dispatch_plan(ci0, spt, ect)
+    zero = lambda inst: sample_scenario(inst, sigma=0.0, seed=0)  # noqa: E731
+    res = execute(ci0, start.assignments, zero(first), ReschedulingPolicy(planner=logged), start.breaks,
+                  nesting=n, scenario_for=zero)
+    ci = compile_instance(n.instance())
+    assert len(plans) >= 2 and check_schedule(ci, res.schedule, breaks=res.breaks) == []
+    history = [(0, {(a.order_id, a.op_id): a.start for a in start.assignments})] + [
+        (t, {(a.order_id, a.op_id): a.start for a in p.assignments}) for t, p in plans]
+    for a in res.schedule:
+        last = [p for t, p in history if t <= a.start and (a.order_id, a.op_id) in p][-1]
+        assert last[a.order_id, a.op_id] == a.start
+
+
+def _broken(ci, hint, pairs):
+    start = {ci.op_index[a.order_id, a.op_id]: a.start for a in hint}
+    return [(a, b) for a, b in pairs if a in start and b in start and start[a] > start[b]]
+
+
+@pytest.fixture(scope="module")
+def hint_against_symmetry():
+    """The real orders with one phantom day, and its rule plan with the times of orders 1 and 3 swapped: a feasible
+    plan in which order 1 starts after order 2 (the rule starts the orders of a plate together: 1, 2 before 3, 4)."""
+    n = nesting()
+    seen = {}
+
+    def inner(c, s, cur):
+        seen["ci"] = c
+        return dispatch_planner(spt, ect)(c, s, cur)
+
+    ci = compile_instance(n.instance())
+    phantom_planner(inner, n, FORECAST, days=1)(ci, snap(ci, 0), [])
+    c, t = seen["ci"], n.next
+    plan = dispatch_plan(c, spt, ect)
+    first = {a.order_id: a.start for a in plan.assignments if a.op_id == "data_prep_sec"}
+    assert first[f"F{t}_1"] == first[f"F{t}_2"] < first[f"F{t}_3"], "the swap would not break the pair"
+    swap = {f"F{t}_1": f"F{t}_3", f"F{t}_3": f"F{t}_1"}
+    hint = [a.model_copy(update={"order_id": swap.get(a.order_id, a.order_id)}) for a in plan.assignments]
+    assert check_schedule(c, hint, breaks=plan.breaks) == []
+    assert [(c.op_keys[a], c.op_keys[b]) for a, b in _broken(c, hint, phantom_symmetry(c))] == [
+        ((f"F{t}_1", "data_prep_sec"), (f"F{t}_2", "data_prep_sec"))]
+    return c, hint
+
+
+def test_a_hint_breaking_a_symmetry_pair_is_completed(hint_against_symmetry):
+    """The pair the hint breaks is left out, the others hold (2026-11-27: with every pair the completion of this
+    feasible hint was INFEASIBLE; seen in the rolling runs with phantoms, math/12 §6)."""
+    c, hint = hint_against_symmetry
+    pairs = phantom_symmetry(c)
+    r = solve(c, phantom_objective(60, is_phantom), 60, 1, hint=hint, snapshot=snap(c, 0), deterministic_time=1.0,
+              symmetry=pairs)
+    assert r.hint_completion in ("OPTIMAL", "FEASIBLE") and r.status in ("OPTIMAL", "FEASIBLE")
+    broken = _broken(c, hint, pairs)
+    assert _broken(c, r.schedule, [p for p in pairs if p not in broken]) == []

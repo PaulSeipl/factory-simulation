@@ -1,14 +1,18 @@
-"""Rolling CP-SAT on the schöne Welt with and without phantom orders (math/33 (N6)), for notebook 10.
+"""Rolling CP-SAT or GA on the schöne Welt with and without phantom orders (math/33 (N6)), for notebook 10.
 
 One episode: 4 orders of 5 telescopes every working day, bind all, no disturbances; a measurement window of
 `measure` nesting days and a run-out of `runout` more with arrivals going on; metrics only for the orders nested in
 the window. Results go to notebooks/results/10/<name>/ as they are computed (CLAUDE.md: never lose computation time):
 calls.jsonl one line per planner call (appended at once), phantoms.jsonl the phantom part of every plan, and at the
 end history.jsonl (the plan the factory got at every call, as change sets), orders.csv, schedule.json
-and summary.json. An episode whose summary.json exists for the same configuration is
-not run again. Run from the project root, e.g.
+and summary.json. An episode whose summary.json exists is not run again; a directory with another configuration
+or without a summary (aborted) is never overwritten (move it away first). Run from the project root, e.g.
 
     uv run python notebooks/phantom_runs.py phantom 5 3 5 60
+
+Modes: plain, phantom, phantom-loaded (CP-SAT, `sec` seconds per level, all threads); plain-ga, phantom-ga,
+phantom-loaded-ga (the BRKGA of math/14 with the same objective, one core, LEVELS * `sec` seconds per call: the
+bound of CP-SAT without its hint completion; user 2026-11-27).
 """
 
 import csv
@@ -32,12 +36,15 @@ from simulation.model.schedule import Schedule
 from simulation.objectives import OVERTIME, TOTAL_TARDINESS, cutoff_slack, lexicographic, phantom_objective
 from simulation.planners.cpsat import cpsat_planner
 from simulation.planners.dispatching import dispatch_plan, ect, spt
+from simulation.planners.ga import GaParams, ga_planner
 from simulation.sim.scenario import sample_scenario
 
 ROOT = Path(__file__).parents[1]
 RESULTS = ROOT / "notebooks/results/10"
 BASE = ROOT / "data/generator/fidentis-schoene-welt.json"
 FORECAST = dict.fromkeys(range(5), (5, 5, 5, 5))  # exact in the schöne Welt: perfect foresight
+MODES = ("plain", "phantom", "phantom-loaded", "plain-ga", "phantom-ga", "phantom-loaded-ga")
+LEVELS = 4  # levels of the phantom objective; the GA gets as many times `sec` per call
 
 
 def config(mode: str, measure: int, runout: int, sec: float, buffer: int) -> dict:
@@ -64,25 +71,30 @@ def final_instance(cfg: dict):
 def episode(cfg: dict) -> Path:
     """Runs the episode unless stored; returns its directory."""
     out = RESULTS / name(cfg)
+    if cfg["mode"] not in MODES:
+        raise ValueError(f"mode must be one of {MODES}")
     if (out / "summary.json").exists() and json.loads((out / "summary.json").read_text("utf-8"))["config"] == cfg:
         return out
+    if out.exists() and any(out.iterdir()):  # never lose computation time (CLAUDE.md)
+        raise FileExistsError(f"{out} holds another or an aborted run: move it away first")
     out.mkdir(parents=True, exist_ok=True)
-    for f in out.iterdir():
-        f.unlink()
     t0 = time.time()
     base = read_model(BASE, CarrierGeneratorParams)
     days = cfg["measure"] + cfg["runout"]
     p = ArrivalParams(seed=cfg["seed"], base=base, rates={}, window_days=7 * (days // 5 + 2), due_working_days=5,
                       backlog=4, days=((5,) * 4,) * days)
     nesting = Nesting(p)
-    if cfg["mode"] in ("phantom", "phantom-loaded"):  # phantom-loaded: truncation from the loaded rule plan
-        inner = cpsat_planner(time_limit=cfg["sec"], workers=cfg["workers"],
-                              objective=phantom_objective(cfg["buffer"], is_phantom), symmetry=phantom_symmetry)
-        planner = phantom_planner(inner, nesting, FORECAST, days=cfg["phantom_days"], window=cfg["window"],
-                                  truncation="loaded" if cfg["mode"] == "phantom-loaded" else "empty")
+    mode, ga = cfg["mode"].removesuffix("-ga"), cfg["mode"].endswith("-ga")
+    objective = (phantom_objective(cfg["buffer"], is_phantom) if mode != "plain"
+                 else lexicographic(TOTAL_TARDINESS, OVERTIME, cutoff_slack(cfg["buffer"])))
+    if ga:
+        planner = ga_planner(objective, GaParams(time_limit=LEVELS * cfg["sec"], seed=cfg["seed"]))
     else:
-        planner = cpsat_planner(time_limit=cfg["sec"], workers=cfg["workers"],
-                                objective=lexicographic(TOTAL_TARDINESS, OVERTIME, cutoff_slack(cfg["buffer"])))
+        planner = cpsat_planner(time_limit=cfg["sec"], workers=cfg["workers"], objective=objective,
+                                symmetry=phantom_symmetry if mode != "plain" else None)
+    if mode != "plain":  # phantom-loaded: truncation from the loaded rule plan
+        planner = phantom_planner(planner, nesting, FORECAST, days=cfg["phantom_days"], window=cfg["window"],
+                                  truncation="loaded" if mode == "phantom-loaded" else "empty")
 
     def logged(ci, snap, cur):
         t = time.time()
@@ -91,7 +103,7 @@ def episode(cfg: dict) -> Path:
         phantoms = getattr(planner, "phantoms", [])
         row = {"t": snap.t, "seconds": round(time.time() - t, 1), "status": last.get("status"),
                "levels": last.get("levels"), "hint": last.get("hint_completion"), "orders": len(ci.order_ids),
-               "phantom_ops": len(phantoms)}
+               "phantom_ops": len(phantoms), "generations": last.get("generations"), "value": last.get("value")}
         with open(out / "calls.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps(row) + "\n")
         with open(out / "phantoms.jsonl", "a", encoding="utf-8") as f:
