@@ -24,6 +24,8 @@ forced end of C7^o, with a worker free of the frozen part then.
 """
 
 import dataclasses
+import threading
+import time
 from collections import defaultdict
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -42,9 +44,11 @@ if TYPE_CHECKING:
     from simulation.sim.snapshot import Snapshot
 
 
+STOP_REPEATS = 100  # 10 s of stop_search after a stop: covers building the next level's objective
+
 @dataclass(frozen=True, slots=True)
 class CpSatResult:
-    status: str  # CP-SAT status name: OPTIMAL, FEASIBLE, INFEASIBLE, UNKNOWN, MODEL_INVALID
+    status: str  # CP-SAT status name: OPTIMAL, FEASIBLE, INFEASIBLE, UNKNOWN, MODEL_INVALID; STOPPED (`stop` was set)
     schedule: list[Assignment]  # empty unless a solution was found
     objective: int | None  # objective value of the schedule
     bound: int | None  # best proven lower bound on the objective
@@ -70,15 +74,16 @@ def solve(
     deterministic_time: float | None = None,  # work-based limit: same result under any machine load (1 worker)
     horizon_cap: int | None = None,  # upper bound of all times; default: the hint's end for makespan (math/12)
     symmetry: Sequence[tuple[int, int]] = (),  # (a, b): S_a <= S_b, to break a symmetry (phantoms, math/33)
+    stop: threading.Event | None = None,  # set from another thread: the solve ends early with status STOPPED
 ) -> CpSatResult:
     if horizon_cap is None and objective is MAKESPAN and hint:
         # the optimal makespan is at most the hint's: a tighter horizon (fewer calendar days, smaller domains). If the
         # hint is not feasible the capped model may be infeasible: then the full horizon
         args = {"objective": objective, "time_limit": time_limit, "workers": workers, "seed": seed, "hint": hint,
                 "snapshot": snapshot, "reference": reference, "change_budget": change_budget,
-                "deterministic_time": deterministic_time, "symmetry": symmetry}
+                "deterministic_time": deterministic_time, "symmetry": symmetry, "stop": stop}
         capped = solve(ci, **args, horizon_cap=max(a.end for a in hint))
-        if capped.status in ("OPTIMAL", "FEASIBLE"):
+        if capped.status in ("OPTIMAL", "FEASIBLE", "STOPPED"):
             return capped
         return solve(ci, **args, horizon_cap=0)
     cal = ci.calendar if ci.worker_ids else None  # shifts and breaks bind workers only (machines run at any time)
@@ -330,7 +335,18 @@ def solve(
     if not objective.levels and objective.spread(ci) >= 2**53:  # solver values are doubles: exact only below 2^53
         raise ValueError(f"objective {objective.name}: spread {objective.spread(ci)} too large for exact values")
     values, bounds, statuses, wall, wall_limited, completed = [], [], [], 0.0, False, ""
+    if stop is not None:  # an engineering hook, not part of the model: the caller no longer wants the plan
+        def watch():  # bounded by the longest solve (each level and its presolve-off retry)
+            if stop.wait(2 * time_limit * len(levels) + 1):
+                # stop_search is lost while no level is solving (between two levels): repeat it until the next
+                # level's solve has seen it; the loop checks `stop` before each level, so one more level at most
+                for _ in range(STOP_REPEATS):
+                    solver.stop_search()
+                    time.sleep(0.1)
+        threading.Thread(target=watch, daemon=True).start()
     for i, level in enumerate(levels):
+        if stop is not None and stop.is_set():
+            return CpSatResult("STOPPED", [], None, None, wall, wall_limited=True)
         expr = level.cpsat(model, ci, starts, ends, horizon, calendar_vars)
         model.minimize(expr)
         if i == 0 and hint and len(model.proto.solution_hint.vars):
@@ -358,6 +374,8 @@ def solve(
             wall += completion.wall_time
         status = solver.solve(model)
         wall += solver.wall_time
+        if stop is not None and stop.is_set():
+            return CpSatResult("STOPPED", [], None, None, wall, wall_limited=True)
         if status == cp_model.INFEASIBLE and i > 0:
             # the previous level's solution satisfies this model, so INFEASIBLE is wrong: OR-Tools 9.15 presolve
             # can reject a bound at exactly the optimum (protocol 2026-11-11 (40)); retry this level without presolve
@@ -581,10 +599,15 @@ def _s_batch_slots(model, ci: CompiledInstance, s_ops: set[int], starts, ends, c
     return out
 
 
+class Stopped(RuntimeError):
+    """The planner's `stop` event was set: its caller no longer wants the plan."""
+
+
 def cpsat_planner(
     time_limit: float = 1.0, workers: int = 1, seed: int = 0, change_budget: int | None = None,
     objective: Objective = MAKESPAN, deterministic_time: float | None = None,
     symmetry: Callable[[CompiledInstance], Sequence[tuple[int, int]]] | None = None,
+    stop: threading.Event | None = None,
 ):
     """Planner for the complete rescheduling: planner(ci, snapshot, current_plan) -> new complete plan.
 
@@ -595,14 +618,16 @@ def cpsat_planner(
     def planner(ci: CompiledInstance, snapshot: Snapshot, current: Sequence[Assignment]) -> Plan:
         result = solve(ci, objective, time_limit, workers, seed, hint=current, snapshot=snapshot,
                        reference=current, change_budget=change_budget, deterministic_time=deterministic_time,
-                       symmetry=symmetry(ci) if symmetry else ())
+                       symmetry=symmetry(ci) if symmetry else (), stop=stop)
+        if result.status == "STOPPED":
+            raise Stopped("the solve was stopped")
         # the report of the last call, read by the rescheduling right after it (math/07 §5)
         planner.last = {"status": result.status, "levels": list(result.levels), "bound": result.bound,
                         "wall_limited": result.wall_limited, "hint_completion": result.hint_completion}
         if not result.schedule and ci.calendar is not None and ci.worker_ids:
             # no solution within the limit (2026-11-26: a full rolling model, the hint without the new orders): the
             # rule plan from the snapshot, since the interface has no current breaks to fall back on (math/12 §6)
-            planner.last["status"] = "FALLBACK"
+            planner.last |= {"status": "FALLBACK", "solver_status": result.status}
             return dispatch_plan(ci, spt, ect, snapshot)
         # shortcut: without a solution within the time limit the current plan is kept; raise the limit if this occurs
         return Plan(result.schedule or list(current), result.breaks)
