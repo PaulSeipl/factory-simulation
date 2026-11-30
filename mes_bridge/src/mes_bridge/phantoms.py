@@ -12,8 +12,8 @@ DATA_PREP_PRIMARY, its own blank (`instance._blanks`).
 - Released at that day's start (`day_start`), due `lead_days` calendar days later (None: no due date).
 
 Not the thesis phantom variant (math/33 §3): phantoms are plain orders here, `src/simulation` does not know them.
-They are published under their order keys; the MES does not know those orders and serves nothing for them until
-task 8.4 shows them as a forecast.
+They are published under `forecast:<id>:<task>` (`forecast_keys`, task 8.4): the MES has no such order and shows
+the steps as a forecast in the planning Gantt.
 """
 
 import math
@@ -21,7 +21,7 @@ from datetime import date, datetime, timedelta
 from uuid import NAMESPACE_URL, UUID, uuid5
 from zoneinfo import ZoneInfo
 
-from mes_bridge.api import ForecastOut, ProblemOrderOut, ProblemOut
+from mes_bridge.api import ForecastOut, ProblemOrderOut, ProblemOut, ScheduleStepIn
 
 _NS = uuid5(NAMESPACE_URL, "mes-bridge/phantom")
 
@@ -69,3 +69,20 @@ def add_phantoms(problem: ProblemOut, forecast: ForecastOut) -> ProblemOut:
     return problem.model_copy(
         update={"instance": inst.model_copy(update={"orders": orders, "parts": parts, "operations": operations})}
     )
+
+
+def phantom_ids(problem: ProblemOut, mes: ProblemOut) -> set[UUID]:
+    """The orders `add_phantoms` added to the MES's problem `mes`."""
+    return {o.id for o in problem.instance.orders} - {o.id for o in mes.instance.orders}
+
+
+def forecast_keys(steps: list[ScheduleStepIn], phantoms: set[UUID]) -> list[ScheduleStepIn]:
+    """The phantoms' steps under `forecast:<id>:<task>` instead of their order key (every phantom step is an order
+    key once published: a phantom's assumed plate and print are its own, `assumed.publish_keys`)."""
+    out = []
+    for s in steps:
+        kind, _, rest = s.key.partition(":")
+        if kind == "order" and UUID(rest.partition(":")[0]) in phantoms:
+            s = s.model_copy(update={"key": f"forecast:{rest}"})
+        out.append(s)
+    return out

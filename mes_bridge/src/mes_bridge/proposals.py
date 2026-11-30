@@ -24,7 +24,7 @@ from simulation.model.schedule import Plan
 
 from mes_bridge.client import MesClient, MesError
 from mes_bridge.once import BOUND, solve
-from mes_bridge.phantoms import add_phantoms
+from mes_bridge.phantoms import add_phantoms, forecast_keys, phantom_ids
 
 REQUESTED, SOLVING, APPLIED, DISCARDED, FAILED = "REQUESTED", "SOLVING", "APPLIED", "DISCARDED", "FAILED"
 MESSAGE_LIMIT = 500  # characters of a FAILED message
@@ -119,16 +119,17 @@ class ProposalWorker:
 
     def _solve(self, proposal_id: UUID) -> None:
         try:
-            problem = self.client.proposal_problem(proposal_id)
+            problem = mes = self.client.proposal_problem(proposal_id)
             if self.phantoms:
-                problem = add_phantoms(problem, self.client.forecast())
+                problem = add_phantoms(mes, self.client.forecast())
             outcome = solve(problem, epoch=self.epoch, solved_at=self._clock(), variant=BOUND, planner=self.planner)
             if outcome.schedule is None:
                 why = "; ".join(f"{v.constraint}: {v.message}" for v in outcome.violations[:5])
                 self._fail(proposal_id, f"the plan breaks {len(outcome.violations)} rules: {why}")
                 return
             solved_at = max(self._clock(), problem.as_of)  # the solve took a while; the MES clock may run ahead
-            schedule = outcome.schedule.model_copy(update={"solved_at": solved_at})
+            steps = forecast_keys(outcome.schedule.steps, phantom_ids(problem, mes))
+            schedule = outcome.schedule.model_copy(update={"solved_at": solved_at, "steps": steps})
             fallback = (getattr(self.planner, "last", None) or {}).get("fallback")
             note = (
                 f"The thorough solver found no plan ({fallback}); the fast rule planned instead." if fallback else None

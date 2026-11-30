@@ -9216,7 +9216,7 @@
           "Planning"
         ],
         "summary": "Read Plan",
-        "description": "The plan (ADR 0002, 0003): open steps overlapping [from, to), optionally one worker's.\n\nRebuilt from now on every read: the latest bound schedule with the facts laid over it, the\nMES fill for the rest (`source` per step; `scheduler` says whether a schedule is served).\n`breaks`: every worker's breaks overlapping the window (decision 21), the steps leave them free.\n`order_finish` covers every planned order regardless of the window.",
+        "description": "The plan (ADR 0002, 0003): open steps overlapping [from, to), optionally one worker's.\n\nRebuilt from now on every read: the latest bound schedule with the facts laid over it, the\nMES fill for the rest (`source` per step; `scheduler` says whether a schedule is served).\n`breaks`: every worker's breaks overlapping the window (decision 21), the steps leave them free.\n`order_finish` covers every planned order regardless of the window.\n`forecast`: also the steps the scheduler planned for orders it expects (slice 8), flagged `forecast`.",
         "operationId": "read_plan",
         "parameters": [
           {
@@ -9278,6 +9278,18 @@
               "default": "BOUND"
             },
             "description": "BOUND: assignments are pins; FREE: the scheduler ignored them"
+          },
+          {
+            "name": "forecast",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Also the scheduler's forecast steps (expected orders)",
+              "default": false,
+              "title": "Forecast"
+            },
+            "description": "Also the scheduler's forecast steps (expected orders)"
           }
         ],
         "responses": {
@@ -19521,6 +19533,11 @@
           "assigned": {
             "type": "boolean",
             "title": "Assigned",
+            "default": false
+          },
+          "forecast": {
+            "type": "boolean",
+            "title": "Forecast",
             "default": false
           }
         },

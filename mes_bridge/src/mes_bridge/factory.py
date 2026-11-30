@@ -33,7 +33,7 @@ from mes_bridge.client import MesClient
 from mes_bridge.instance import build_instance
 from mes_bridge.mapping import map_plan, retime
 from mes_bridge.once import BOUND, FREE, schedule_breaks, steps
-from mes_bridge.phantoms import add_phantoms
+from mes_bridge.phantoms import add_phantoms, forecast_keys, phantom_ids
 from mes_bridge.state import IdMap, Pins, build_snapshot, id_map, out_of_service, pin
 
 
@@ -51,6 +51,7 @@ class MesFactory:
             raise ValueError(f"unknown variant {variant!r}")
         self.client, self.epoch, self._clock, self.variant = client, epoch, clock, variant
         self.phantoms = phantoms
+        self.forecast: set[UUID] = set()  # the phantom orders of the current problem
         self.pins: Pins | None = None  # BOUND: the pins of the current instance
         self._pin_values: dict = {}  # BOUND: machine options and qualified workers per pinned operation
         self.problem: ProblemOut | None = None  # with assumed plates (`assume_plates`)
@@ -72,9 +73,10 @@ class MesFactory:
         """Fetch the problem and rebuild the instance; True if its set of operations changed (or it is the first).
         Orders not nested yet (planned nesting flow) get assumed plates and prints (`assumed.assume_plates`), the
         phantom orders (`phantoms`) as well."""
-        problem = self.client.problem()
+        problem = mes = self.client.problem()
         if self.phantoms:
-            problem = add_phantoms(problem, self.client.forecast())
+            problem = add_phantoms(mes, self.client.forecast())
+        self.forecast = phantom_ids(problem, mes)
         problem, self.aliases = assume_plates(problem)
         before, old = self._known, self.problem
         self.problem = problem
@@ -178,8 +180,11 @@ class MesFactory:
                 variant=self.variant,
                 snapshot_as_of=self.problem.as_of,
                 solved_at=max(self._clock(), self.problem.as_of),  # the MES clock may run ahead of ours
-                steps=steps(
-                    self.problem, self.ci, self.ids, Plan(list(plan), new_breaks), self.epoch, aliases=self.aliases
+                steps=forecast_keys(
+                    steps(
+                        self.problem, self.ci, self.ids, Plan(list(plan), new_breaks), self.epoch, aliases=self.aliases
+                    ),
+                    self.forecast,
                 ),
                 breaks=schedule_breaks(self.problem, Plan(list(plan), new_breaks), self.epoch),
             )

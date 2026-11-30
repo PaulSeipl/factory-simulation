@@ -116,7 +116,10 @@ def test_the_scheduler_plans_and_publishes_the_phantoms_once_a_day():
     fake, r, now = _factory(_raw())
     r.tick(now, "start")
     phantom = phantom_id(WEDNESDAY, 0)
-    assert any(s.key.startswith(f"order:{phantom}:") for s in fake.published[-1].steps)
+    keys = [s.key for s in fake.published[-1].steps]
+    assert any(k.startswith(f"forecast:{phantom}:") for k in keys) and not any(
+        str(phantom) in k for k in keys if not k.startswith("forecast:")
+    )
     r.decisions.clear()
     r.tick(now, "event")  # the same phantoms: no complete rescheduling
     assert not [d for d in r.decisions if d["type"] == "REPLAN"], r.decisions
@@ -129,7 +132,10 @@ def test_an_applied_proposal_covers_the_same_phantoms():
     pid = fake.request()
     r.tick(now, "event")
     phantom = phantom_id(WEDNESDAY, 0)
-    assert any(s.key.startswith(f"order:{phantom}:") for s in fake.proposal_schedules[pid].steps)
+    keys = [s.key for s in fake.proposal_schedules[pid].steps]
+    assert any(k.startswith(f"forecast:{phantom}:") for k in keys) and not any(
+        str(phantom) in k for k in keys if not k.startswith("forecast:")
+    )
     fake.apply(pid)
     r.decisions.clear()
     r.tick(now, "event")

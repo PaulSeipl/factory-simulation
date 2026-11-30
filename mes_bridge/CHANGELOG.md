@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Forecast keys (2026-11-30, task 8.4): phantom steps are published as `forecast:<id>:<task>` (`phantoms.forecast_keys`,
+  in the factory and the proposal worker); the MES (e572ba3) shows them greyed as a forecast in the team plan only.
 - Phantom orders (2026-11-30, task 8.3): the bridge reads `GET /planning/forecast` and plans round(mean of the next
   working day's weekday) clones of the MES's template order, released at that day's start, due `lead_days` later,
   ids stable per day (`phantoms.py`; `SchedulerConfig.phantoms`, default on). The factory and the proposal worker
