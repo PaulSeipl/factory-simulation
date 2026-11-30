@@ -34,9 +34,10 @@ class Scenario(BaseModel):
 
 def sample_scenario(
     instance: Instance, sigma: float, seed: int, q: float = 1.0, max_early: int = 0, max_late: int = 0,
-    keyed: bool = False,
+    keyed: bool = False, mean: float = 1.0,
 ) -> Scenario:
-    """Log-normal factor per operation with mean 1: ln(factor) ~ N(-sigma^2 / 2, sigma^2).
+    """Log-normal factor per operation with mean `mean` (default 1): ln(factor) ~ N(ln mean - sigma^2 / 2, sigma^2).
+    A mean above 1 raises the load (math/22 §3, user 2026-11-28: a target utilization with disturbances).
 
     Start offset: 0 with probability q, otherwise uniform integer in [-max_early, max_late]. Offsets come
     from a separate random stream, so switching them on does not change the factors of a seed.
@@ -53,7 +54,8 @@ def sample_scenario(
 
     def draw(owner: str, op_id: str) -> OperationFactor:
         r, s = streams(owner, op_id)
-        return OperationFactor(order_id=owner, op_id=op_id, factor=r.lognormvariate(-sigma**2 / 2, sigma),
+        factor = r.lognormvariate(math.log(mean) - sigma**2 / 2, sigma)
+        return OperationFactor(order_id=owner, op_id=op_id, factor=factor,
                                start_offset=0 if s.random() < q else s.randint(-max_early, max_late))
 
     # every compiled operation, incl. carrier and run operations (owner in order_id); for instances without carriers

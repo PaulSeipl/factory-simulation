@@ -8,6 +8,91 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-11-28 (142) — Slurm array script for 8 CPU threads per run — uncommitted
+
+- **Decided (user):** rebuild `scripts/slurm-array.sh` for the runs with 8 CP-SAT threads (138), for every policy
+  (the start plan is CP-SAT in each).
+- **Done:** `scripts/slurm-array.sh`: 4 array tasks, two per node, only `abakus21/22` (`--exclude=abakus11,abakus12`;
+  `--nodelist` would demand both nodes for a one-node job), `--cpus-per-task=8 --hint=nomultithread`, no `--mem`,
+  `--time=5-00:00:00 --time-min=1-00:00:00`; each task skips indices whose row file exists with the configuration's
+  hash (any host), so a resubmit continues. `scripts/slurm.md` (node types, reservation, no `quota`, resubmit instead
+  of rerun by index). Checked locally: syntax; the skip on a row with matching hash and the rerun on a stale hash.
+- **Found:** `experiment task` does not skip finished runs, and `list --missing` counts only rows of the same host
+  (abakus21 and 22 differ), so the skip lives in the script.
+- **Open:** not yet run on the cluster: whether `--hint=nomultithread` gives 8 whole cores and whether `--time-min`
+  fits a task before the reservation. The runs are split by index, not on demand: tasks with long runs end last.
+
+## 2026-11-29 (141) — Triggers in working time, lost night runs, buffer trigger — uncommitted
+
+- **Decided (user):** under disturbance a trigger stays, but `max_shift` in calendar minutes overstates a move over
+  the night (a few shift minutes count as ~15 h), while a run that loses its night really loses machine time; a
+  trigger on tardiness alone is too weak (a shrinking buffer, or an early finish that the repair cannot use while an
+  order is late). Triggered calls get less solver time on fewer levels (10–15 s; split by the session "Experimente
+  Slurm"). The load target as a factory slower than the plan (planner on nominal durations) is a separate robustness
+  experiment, to be discussed with the supervisor; it then also needs an undisturbed baseline ($\sigma = 0$, mean
+  $\bar\varepsilon$).
+- **Done:** `ReschedulingPolicy(max_work_shift, max_night_loss)` with $\Delta S^{\mathrm{wk}}$, $\Delta S^{\mathrm{off}}$
+  ([05](05_rescheduling-frozen-part.md) §3), `calendar.working_minutes`; `PolicyConfig.max_work_shift`,
+  `max_night_loss`, `early_finish`, `max_buffer_loss` ($\Delta B$: one-sided, per order still on time; replaces a first version on the summed shortfall of (O7), which would fire almost always: sum over the orders, both directions, drop at a missed cutoff; user), left out of
+  the hash while unset. `scripts/make_schoene_welt_experiments.py`: under disturbance `max_work_shift` 120,
+  `max_night_loss` 60, `early_finish` 30, `max_buffer_loss` 60 instead of `max_shift` 120 (first guesses);
+  `experiments/sw-*.json` regenerated. `Snapshot.triggers` (the REPLAN triggers, set by the rescheduling) so a planner can shorten a triggered call (asked by the session "Experimente Slurm", which builds the split). Tests `tests/test_working_triggers.py` (12, by hand, negative tests). Smoke runs with the new triggers started and stopped (user, laptop off). Notation.
+- **Found:** the planner plans with the nominal durations, the factory under `load_target` with mean
+  $\bar\varepsilon > 1$: the plan is biased, which drives triggers and broken promises (smoke run of (140): 80 of 80).
+- **Open:** the configurations `sw-*-load85/95` still have this bias, i.e. they are the robustness variant; whether
+  the load target stays so, or the planner gets the known mean (scaled durations); the thresholds; a smoke run with
+  the new triggers.
+
+## 2026-11-28 (140) — Schöne-Welt experiments for Slurm: day scenarios, target load, phantoms and stability in the runner — uncommitted
+
+- **Decided (user):** experiments on the Slurm nodes with the scenarios (1) constant schöne Welt, (2) one deviating
+  day (20 seeds averaging to the schöne Welt), (3) every day a variant (20 seeds), (4) new: load peak (one week 5
+  instead of 4 orders a day, the phantoms' forecast stays 4); each without disturbances and with a target
+  utilization of 85 % and 95 % through the mean duration factor; policies CP-SAT and the GA, each plain and with
+  phantoms (loaded), and SPT + ECT, all with the stability rule; seeds 5 (scenarios 1, 4) and 20 (2, 3).
+  Coordinated with the session "Experimente Slurm" (time limits by trigger, `slurm-array.sh` stay there).
+- **Done:** `experiment.Days` and `ExperimentConfig.days` (nesting binds all; objective of the rolling plan
+  lex(real T, [promises], [phantom T], overtime, cutoff buffer)), `load_target`, `base_load`;
+  `PolicyConfig.phantoms`, `stable`; row columns `measured_orders`, `measured_tardy`, `measured_tardy_days`,
+  `measured_lead_time`, `measured_broken_promises`; the hash leaves every new field out while unset.
+  `sample_scenario(mean=)`. `scripts/make_schoene_welt_experiments.py` writes 12 files `experiments/sw-*.json`
+  (750 runs; buffer 480, 30 s per CP-SAT level and GA call, 8 threads, deterministic limit 300 so the wall clock
+  decides, GA 15 generations, under disturbance also `max_shift` 120). Docs: [07](07_order-arrivals.md) §3b,
+  [22](22_scenarios.md) §3, notation ($\bar\varepsilon$, $U^{\mathrm{tgt}}$, $U^{0}$), [05](05_rescheduling-frozen-part.md)
+  §3. Tests `tests/test_experiment_schoene_welt.py` (9).
+- **Found:** the frozen horizon of (137) was not robust under disturbances (smoke run `sw-daily-load95`, rule):
+  the current plan is not repaired at an arrival, so fixed operations could start before an overrunning
+  predecessor ended, a run's removal could not fit before the next fixed operation on its mill (C9), and a fixed
+  break could clash with an overrunning share or a dropped break leave no room in its window (C14). Fixed in
+  `control.stability` (fit to the snapshot, per machine a prefix, breaks only if they fit). A rule run under 95 %
+  load takes more than 10 minutes (every repair trigger is a complete rescheduling); CP-SAT runs with phantoms will
+  take well over an hour.
+- **Open:** the smoke runs of CP-SAT and the GA at full size; the run times per policy before submitting; the
+  time-limit split by trigger (Slurm session); whether `max_shift` 120 is the right trigger under disturbance.
+
+## 2026-11-28 (139) — Change budget removed; the frozen horizon keeps the breaks too — uncommitted
+
+- **Decided (user):** remove the stability check $\kappa$ (change budget) from [05](05_rescheduling-frozen-part.md),
+  CP-SAT and the GA; the breaks in the frozen horizon are fixed too, where possible; a test that the fixed operations
+  keep their workers. Own: MCTS shares the GA's rank and loses the budget as well; the MES bridge's
+  `policy.change_budget` goes with it (`mes_bridge/CHANGELOG.md`).
+- **Done:** `control.rescheduling`: no `change_budget`, `_reschedule` always takes the planner's plan (decision key
+  `accepted` gone, `changed_assignments` kept); `metrics`: `accepted_reschedulings` gone. `cpsat.solve` without
+  `reference`, `change_budget`; `cpsat_planner`, `ga_planner`, `solve_ga`, `mcts_planner`, `solve_mcts` without
+  `change_budget`; `ga.budget_excess` and `over_budget` gone (the GA's rank is the objective value). Scripts
+  `ga_vs_cpsat.py`, `ga_population.py`. `Snapshot.planned_breaks` (the repaired plan's breaks not started, set by
+  `_reschedule`, ignored by the planners); `with_frozen_horizon` keeps those before `until` as taken (C7$^b$).
+  Tests: the budget tests removed (`test_cpsat`, `test_ga`, `test_mcts`, `test_arrivals`, `test_rescheduling`; the
+  CP-SAT budget table kept as `test_cpsat_rescheduling_repairs_a_weak_plan` with 14); `tests/test_stability.py`:
+  workers and breaks kept by the rule and CP-SAT. Docs: [05](05_rescheduling-frozen-part.md) §3 (acceptance,
+  C7$^h$ with breaks), §5, §6, sources, change log; [12](12_cp-sat.md), [14](14_genetic-algorithm.md),
+  [15](15_mcts.md), [07](07_order-arrivals.md), [23](23_metrics.md), README, notation ($\kappa$, $\chi$ marked
+  removed); results with $\kappa$ kept and marked historical.
+- **Found:** the planner interface has no breaks of the current plan, so the frozen horizon could not see them;
+  they now travel in the snapshot (`planned_breaks`), which the bridge leaves empty (its horizon keeps no breaks).
+- **Open:** the experiment CSVs of `experiments/results/` still have `accepted_reschedulings` (old rows; new rows
+  lack it). Thesis: no section on the change budget found (`grep` over `../seipl27/**/*.tex`).
+
 ## 2026-11-28 (138) — Several CP-SAT threads in the experiments, for the Slurm runs — uncommitted
 
 - **Decided (user):** CP-SAT runs with several threads in the experiments so that it finds useful plans in a
@@ -56,7 +141,8 @@ the commits and the change logs of the component files and are therefore shorter
   phantom-loaded-ga 0.43–0.99 → 0.37–0.43 (beyond the horizon the GA still reshuffles, which the rule allows as
   long as no promise is missed). Overtime of phantom-loaded 171 → 13 minutes. The horizon fixes 8–90 operations
   per call. 2058 tests pass, bridge 224.
-- **Open:** joining further carriers to a fixed oven run (needs CP-SAT and the decoder
+- **Open:** fix the breaks in the horizon too, where possible, and a test that the fixed operations keep their
+  workers (both done in (138)); joining further carriers to a fixed oven run (needs CP-SAT and the decoder
   to open a fixed p-batch); the length of the horizon; then the experiment design.
 
 ## 2026-11-28 (136) — Merge of origin/main (planner API, MES bridge) — uncommitted

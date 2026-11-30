@@ -12,9 +12,7 @@ every child is a valid vector and decodes to a feasible plan. From a snapshot th
 One generation (Gonçalves et al. 2011): the N^el best are copied, N^mut new random vectors are added, the rest are
 children of an elite and a non-elite parent, each key from the elite parent with probability α^in. The population
 starts with the current plan (warm start, rescheduling) and the rule plans encoded as keys; the best rule plan is the
-first incumbent, so the result is never worse than the best rule under the objective. With a change budget a plan
-ranks first by its machine changes beyond the budget, then by the objective; the encoded current plan keeps every
-machine, so a plan within the budget is always in the population.
+first incumbent, so the result is never worse than the best rule under the objective.
 """
 
 import random
@@ -32,7 +30,7 @@ if TYPE_CHECKING:
     from simulation.sim.snapshot import Snapshot
 
 type Chromosome = list[float]
-type Rank = tuple[int, int]  # (machine changes beyond the budget, objective value), smaller is better
+type Rank = int  # objective value, smaller is better
 N_KEYS = 5  # keys per operation: priority, machine, delay, overtime, join
 
 
@@ -77,7 +75,6 @@ class GaResult:
     generations: int  # completed generations
     evaluations: int  # decoded plans (rule plans and chromosomes)
     history: tuple[int, ...]  # incumbent's value after the seeding and after every generation
-    over_budget: int = 0  # machine changes beyond the change budget (0 unless no plan within it was decoded)
 
 
 def delay(key: float, delay_max: int) -> int:
@@ -122,15 +119,6 @@ def encode(ci: CompiledInstance, plan: Sequence[Assignment]) -> Chromosome:
     return [(rank[o] + 0.5) / n for o in range(n)] + mach + [0.0] * (3 * n)
 
 
-def budget_excess(plan: Sequence[Assignment], before: dict, frozen: set, change_budget: int | None) -> int:
-    """Machine changes of `plan` beyond the change budget against `before` ((order, op) -> machine of the current
-    plan); operations not in it (arrived since) and frozen ones do not count (math/05, math/14 §3b)."""
-    if change_budget is None or not before:
-        return 0
-    changed = sum(a.machine != before[k] for a in plan if (k := (a.order_id, a.op_id)) in before and k not in frozen)
-    return max(0, changed - change_budget)
-
-
 def rule_plans(ci: CompiledInstance, snapshot: Snapshot | None = None) -> Iterator[Plan]:
     """All sequencing x (assignment + joint) rule plans, as in best_dispatch; lazily, so a time limit can stop them."""
     return (dispatch_plan(ci, SEQUENCING_RULES[s], ASSIGNMENT_RULES[a] if a else None, snapshot)
@@ -139,17 +127,15 @@ def rule_plans(ci: CompiledInstance, snapshot: Snapshot | None = None) -> Iterat
 
 def solve_ga(
     ci: CompiledInstance, objective: Objective, params: GaParams | None = None, snapshot: Snapshot | None = None,
-    current: Sequence[Assignment] | None = None, change_budget: int | None = None,
+    current: Sequence[Assignment] | None = None,
 ) -> GaResult:
     """The best plan the BRKGA finds within the limits (module docstring). `current`: the plan to start from (warm
-    start) and the reference of `change_budget` (machine changes of operations it plans that are not frozen)."""
+    start)."""
     start, params = time.perf_counter(), params or GaParams()
     if snapshot is not None and objective.with_snapshot is not None:  # e.g. `expected`: replay from the snapshot
         objective = objective.with_snapshot(snapshot)
     rng = random.Random(params.seed)
     unit, n_keys = params.delay_max, N_KEYS * ci.n_ops
-    frozen = {(f.order_id, f.op_id) for f in snapshot.frozen} if snapshot else set()
-    before = {(a.order_id, a.op_id): a.machine for a in current or ()}
     evaluations = 0
 
     def out_of_time() -> bool:
@@ -158,8 +144,7 @@ def solve_ga(
     def rank(plan: Plan) -> Rank:
         nonlocal evaluations
         evaluations += 1
-        return (budget_excess(plan.assignments, before, frozen, change_budget),
-                objective.evaluate(ci, plan.assignments, plan.breaks))
+        return objective.evaluate(ci, plan.assignments, plan.breaks)
 
     def scored(genes: Chromosome) -> tuple[Rank, Chromosome, Plan]:
         plan = decode(ci, genes, unit, snapshot, params.join)
@@ -173,7 +158,7 @@ def solve_ga(
     if population:
         best_rank, best_plan = population[0][0], population[0][2]
     else:
-        best_rank, best_plan = (1 << 62, 0), None
+        best_rank, best_plan = 1 << 62, None
     for plan in rule_plans(ci, snapshot):
         if best_plan is not None and out_of_time():
             break
@@ -192,7 +177,7 @@ def solve_ga(
         nonlocal best_rank, best_plan, last_gain
         if population and population[0][0] < best_rank:
             best_rank, best_plan, last_gain = population[0][0], population[0][2], generation
-        history.append(best_rank[1])
+        history.append(best_rank)
 
     improve()
     n_el, n_mut = params.n_elite, params.n_mutants
@@ -220,17 +205,17 @@ def solve_ga(
             generation += 1
         improve()
     assert best_plan is not None  # the first rule plan is always decoded
-    return GaResult(best_plan, best_rank[1], generation, evaluations, tuple(history), best_rank[0])
+    return GaResult(best_plan, best_rank, generation, evaluations, tuple(history))
 
 
-def ga_planner(objective: Objective = MAKESPAN, params: GaParams | None = None, change_budget: int | None = None):
+def ga_planner(objective: Objective = MAKESPAN, params: GaParams | None = None):
     """Planner for the complete rescheduling: planner(ci, snapshot, current_plan) -> new complete plan. The current
-    (repaired) plan is the warm start and the reference of the change budget. Use a time limit in the DES."""
+    (repaired) plan is the warm start. Use a time limit in the DES."""
 
     def planner(ci: CompiledInstance, snapshot: Snapshot, current: Sequence[Assignment]) -> Plan:
-        result = solve_ga(ci, objective, params, snapshot, current, change_budget)
+        result = solve_ga(ci, objective, params, snapshot, current)
         planner.last = {"generations": result.generations, "evaluations": result.evaluations,
-                        "value": result.value, "over_budget": result.over_budget,
+                        "value": result.value,
                         # the time limit stopped it before the generation limit (as CP-SAT's wall_limited)
                         "wall_limited": params is None or params.generations is None
                         or result.generations < params.generations}

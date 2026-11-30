@@ -27,6 +27,15 @@ i.e. rounded half up to an integer (time is integer, [01](01_basic-fjsp.md) §6)
 
 $\sigma = 0$ gives $\varepsilon_o = 1$ for all operations and reproduces the plan exactly (zero-disturbance test, [13](13_des.md)).
 
+**Target utilization** (user 2026-11-28): with mean 1 the disturbances add variability but no load. To run the
+schöne Welt at a given utilization of its bottleneck, the factors get the mean
+$$\bar\varepsilon = U^{\mathrm{tgt}} / U^{0}, \qquad \ln \varepsilon_o \sim \mathcal{N}\!\left(\ln \bar\varepsilon - \tfrac{\sigma^2}{2},\ \sigma^2\right),\quad E[\varepsilon_o] = \bar\varepsilon,$$
+with $U^{0}$ the bottleneck's utilization without disturbances (the schöne Welt's mills without overtime, 78 %,
+protocol (122)) and $U^{\mathrm{tgt}}$ the target, e.g. 85 % ($\bar\varepsilon \approx 1.09$) or 95 % ($\approx 1.22$).
+Every operation gets the same mean, also those of the workers, whose utilization rises by the same factor (57 % to
+62 % or 69 %). With the same seed the factors are those of mean 1 times $\bar\varepsilon$. Own modeling; a source
+for a load-scaled disturbance was not searched yet **[uncertain]**.
+
 **Start offsets.** Independently of the processing time, an operation may start earlier or later than planned (a worker pulls a job forward or starts it late). Per operation:
 
 $$\Delta_o = \begin{cases} 0 & \text{with probability } q \\ U\{-\Delta^{-}_{\max}, \dots, \Delta^{+}_{\max}\} & \text{with probability } 1 - q \end{cases}$$
@@ -78,3 +87,4 @@ Tests (`tests/test_scenario.py`): same seed same factors, other seed other facto
 | 2026-11-18 | uncommitted | Keyed streams per operation (`keyed=True`), default unchanged. |
 | 2026-11-18 | uncommitted | s-batch: setup with the factor of the first member, members without setup with their own. |
 | 2026-11-09 | ef6f798 | Symbols renamed (protocol 2026-11-09 (24)): maximum early / late offset $a$, $b$ → $\Delta^{-}_{\max}$, $\Delta^{+}_{\max}$ ($b$ is the carrier, $a$ the prefix/suffix length). |
+| 2026-11-28 | uncommitted | Mean factor $\bar\varepsilon = U^{\mathrm{tgt}} / U^{0}$ for a target utilization (`sample_scenario(mean=)`, `ExperimentConfig.load_target`, `base_load`; user). |

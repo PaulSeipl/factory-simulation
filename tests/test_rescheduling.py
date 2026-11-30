@@ -138,17 +138,11 @@ def test_rescheduling_with_a_rule_can_make_the_makespan_worse():
     # condition); realized 14, while repair alone realizes 13 (observation in math/05)
     policy = ReschedulingPolicy(dispatch_planner(spt), max_makespan_change=0)
     result = execute(TOY, PLAN, disturbed({"b1": 2.0}), policy)
-    assert [(d["t"], d["accepted"], d["makespan_before"], d["makespan_after"]) for d in of_type(result, "REPLAN")] == [
-        (5, True, 12, 13), (6, True, 14, 14)]
+    assert [(d["t"], d["makespan_before"], d["makespan_after"]) for d in of_type(result, "REPLAN")] == [
+        (5, 12, 13), (6, 14, 14)]
     assert makespan(result) == 14
     assert makespan(execute(TOY, PLAN, disturbed({"b1": 2.0}), REPAIR)) == 13
 
-
-def test_change_budget_rejects_plans_with_too_many_new_machine_assignments():
-    policy = ReschedulingPolicy(dispatch_planner(spt), max_makespan_change=0, change_budget=0)
-    result = execute(TOY, PLAN, disturbed({"b1": 2.0}), policy)
-    assert [(d["accepted"], d["changed_assignments"]) for d in of_type(result, "REPLAN")] == [(False, 2), (False, 2)]
-    assert makespan(result) == 13
 
 
 def test_better_plan_from_rescheduling():
@@ -158,8 +152,8 @@ def test_better_plan_from_rescheduling():
     sc = disturbed({"b1": 1.5})
     assert makespan(execute(TOY, plan, sc, REPAIR)) == 17
     result = execute(TOY, plan, sc, ReschedulingPolicy(dispatch_planner(spt, ect), max_makespan_change=0))
-    assert [(d["t"], d["accepted"], d["makespan_before"], d["makespan_after"]) for d in of_type(result, "REPLAN")] == [
-        (6, True, 16, 14)]
+    assert [(d["t"], d["makespan_before"], d["makespan_after"]) for d in of_type(result, "REPLAN")] == [
+        (6, 16, 14)]
     assert makespan(result) == 14
 
 
@@ -284,17 +278,14 @@ def test_cpsat_rescheduling_does_not_make_a_good_plan_worse():
     policy = ReschedulingPolicy(cpsat_planner(time_limit=5), max_makespan_change=0)
     result = execute(TOY, PLAN, disturbed({"b1": 2.0}), policy)
     assert makespan(result) == 13
-    assert all(d["accepted"] and d["changed_assignments"] == 0 for d in of_type(result, "REPLAN"))
+    assert all(d["changed_assignments"] == 0 for d in of_type(result, "REPLAN"))
 
 
-@pytest.mark.parametrize(("budget", "realized"), [(0, 16), (1, 15), (2, 14), (None, 14)])
-def test_change_budget_trades_stability_for_makespan(budget, realized):
+def test_cpsat_rescheduling_repairs_a_weak_plan():
     # weak SPT + least-load plan (15), b1 takes 6 instead of 4; repair alone realizes 17 (test above)
     plan = dispatch(TOY, spt, least_load)
-    policy = ReschedulingPolicy(cpsat_planner(time_limit=5, change_budget=budget), max_makespan_change=0)
-    result = execute(TOY, plan, disturbed({"b1": 1.5}), policy)
-    assert makespan(result) == realized
-    assert all(budget is None or d["changed_assignments"] <= budget for d in of_type(result, "REPLAN"))
+    policy = ReschedulingPolicy(cpsat_planner(time_limit=5), max_makespan_change=0)
+    assert makespan(execute(TOY, plan, disturbed({"b1": 1.5}), policy)) == 14
 
 
 def test_disturbed_execution_with_cpsat_rescheduling_is_feasible():
@@ -302,7 +293,7 @@ def test_disturbed_execution_with_cpsat_rescheduling_is_feasible():
     ci = compiled(path)
     _, plan = best_dispatch(ci)
     sc = sample_scenario(load_fjs(path), sigma=0.3, seed=0, q=0.5, max_early=5, max_late=5)
-    policy = ReschedulingPolicy(cpsat_planner(time_limit=0.5, change_budget=5), max_makespan_change=0)
+    policy = ReschedulingPolicy(cpsat_planner(time_limit=0.5), max_makespan_change=0)
     result = execute(ci, plan, sc, policy)
     assert {v.constraint for v in check_schedule(ci, result.schedule)} <= {"C2"}
-    assert of_type(result, "REPLAN") and all(d["changed_assignments"] <= 5 for d in of_type(result, "REPLAN"))
+    assert of_type(result, "REPLAN")

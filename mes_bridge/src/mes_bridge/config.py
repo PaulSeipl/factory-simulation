@@ -153,7 +153,6 @@ class PolicyConfig(_Model):
     max_makespan_change: PositiveInt | None = None
     max_shift: PositiveInt | None = None
     max_mean_shift: float | None = Field(default=None, gt=0)
-    change_budget: int | None = Field(default=None, ge=0)
     period: PositiveInt | None = None  # safety net: a complete rescheduling at least this often
     early_finish: PositiveInt | None = None
 

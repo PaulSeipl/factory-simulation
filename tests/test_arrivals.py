@@ -223,7 +223,7 @@ def test_arrival_triggers_a_complete_rescheduling_with_cpsat():
     ci, at = setup()
     result, replans = run_with_arrivals(ci, at, start_plan(at))
     replan = next(d for d in result.decisions if d["t"] == 10 and d["type"] == "REPLAN")
-    assert replans == [10] and replan["accepted"]
+    assert replans == [10]
     assert replan["inserted"] == sum(owner in LATE for owner, _ in ci.op_keys)
     assert not check_schedule(ci, result.schedule)
 
@@ -235,17 +235,6 @@ def test_arrival_with_a_dispatching_rule():
     assert not check_schedule(ci, result.schedule)
     assert all(a.start >= 10 for a in result.schedule if a.order_id in LATE)
 
-
-def test_arrival_rescheduling_respects_the_change_budget_of_the_old_orders():
-    # budget 0: no old operation changes its machine; the new orders are placed anyway (never rejected)
-    ci, at = setup()
-    plan = start_plan(at)
-    result, replans = run_with_arrivals(ci, at, plan, planner=cpsat_planner(time_limit=5, change_budget=0),
-                                        change_budget=0)
-    assert replans == [10]
-    machine = {(a.order_id, a.op_id): a.machine for a in plan}
-    assert all(a.machine == machine[a.order_id, a.op_id] for a in result.schedule if a.order_id not in LATE)
-    assert not check_schedule(ci, result.schedule)
 
 
 @pytest.mark.parametrize("policy", [None, ReschedulingPolicy()], ids=["no tool", "repair only"])

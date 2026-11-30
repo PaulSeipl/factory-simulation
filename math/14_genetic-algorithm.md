@@ -1,7 +1,7 @@
 # 14 Genetic algorithm (BRKGA)
 
 Status: steps 1–4 of the GA plan done (protocol (77), (78), (80)): random keys for priority, machine, delay and
-overtime, the BRKGA loop (step 1, 2), the rescheduling planner with snapshot, warm start, change budget and time
+overtime, the BRKGA loop (step 1, 2), the rescheduling planner with snapshot, warm start and time
 limit (step 3, §3b), NSGA-II as an offline trade-off analysis over the same keys (step 4, §3a). Not yet run on the
 Fidentis case (experiments).
 
@@ -178,7 +178,7 @@ only).
 
 ### 3b. Rescheduling planner
 
-`ga_planner(objective, params, change_budget)` has the planner interface of the DES ([05](05_rescheduling-frozen-part.md)
+`ga_planner(objective, params)` has the planner interface of the DES ([05](05_rescheduling-frozen-part.md)
 §3): `planner(ci, snapshot, current) -> Plan`.
 
 - **Frozen part:** the decoder starts from the snapshot as the rules do ([11](11_dispatching-rules.md)): frozen
@@ -187,12 +187,9 @@ only).
   join keys 0) and decoded first. A partner the current plan kept out of a batch may join again in that decode (the
   encoding does not record declines; own simplification, see §6). Operations it lacks (arrived since) rank after all others. The last population is not
   kept between reschedulings (own choice; the instance and the frozen part change between them).
-- **Change budget $\kappa$:** a plan ranks first by its machine changes beyond $\kappa$ against the current plan
-  (operations planned there and not frozen; arrived operations do not count, as in [05](05_rescheduling-frozen-part.md)),
-  then by the objective. The encoded current plan keeps every machine (its machine keys point at them), so a plan
-  within the budget is always in the population and the result stays within it. This is the constraint-domination
-  idea of Deb et al. (2002, p. 192: a feasible solution beats an infeasible one, two infeasible ones compare by
-  violation) applied to one objective (own transfer).
+- **Change budget $\kappa$ (historical: the change budget $\kappa$ was removed on 2026-11-28, protocol (139)):** a plan ranked first by its machine changes beyond $\kappa$
+  (constraint domination, Deb et al., 2002, p. 192). Stability is now the frozen horizon and the promises of
+  [05](05_rescheduling-frozen-part.md) §3, outside the GA.
 - **In the experiments** ([07](07_order-arrivals.md) §6): planner `"ga"`, a generation limit decides the result and
   the wall clock is a safety net; `planner.last["wall_limited"]` is true if the wall clock ended the search before the
   generation limit (as for CP-SAT).
@@ -402,8 +399,8 @@ $p \approx 0.11$). One instance each, one GA seed, a rule as rescheduler; each r
   the join flags (a declining partner is left out of the s-batch candidates); `None` keeps the rule plans unchanged (tests `test_zero_delay_is_the_non_delay_plan`, `overtime=[0]` in
   `test_overtime_allowance_by_hand`); an allowance above $\overline{\mathrm{ot}}$ is rejected.
 - `planners/ga.py`:
-  - `solve_ga(ci, objective, params, snapshot, current, change_budget)`, `ga_planner` (§3b; `planner.last`: generations,
-    evaluations, value, machine changes over the budget);
+  - `solve_ga(ci, objective, params, snapshot, current)`, `ga_planner` (§3b; `planner.last`: generations,
+    evaluations, value);
   - `GaParams`: $N^{\mathrm{pop}}$, elite and mutant shares, $\alpha^{\mathrm{in}}$, $D^{\max}$ (`delay_max`),
     generation and time limits, seed (validated: at least one elite and one child), `join` (False ignores the join
     keys: the greedy join of the rules, for comparisons);
@@ -458,10 +455,7 @@ checker and replay unchanged (zero disturbance). Without the filter in the join 
 (mutation check).
 
 **Rescheduling** (`tests/test_ga.py`, toy-dag-3x4 with its hand plan): with b1 twice as long, every complete
-rescheduling by the GA from the snapshot is feasible (the DES checks it) and accepted. With b1 three times as long,
-the GA without a budget moves two machines in its third rescheduling; with $\kappa = 0$ it keeps every machine and
-every plan is accepted, while the rule plans are rejected in the same setting ([05](05_rescheduling-frozen-part.md)
-tests). Ignoring the budget in the ranking fails that test (mutation check). Zero disturbance: the DES realizes GA
+rescheduling by the GA from the snapshot is feasible (the DES checks it). Zero disturbance: the DES realizes GA
 plans exactly (toy, toy-workers, s-batch instance; Definition of Done).
 
 ## 5a. First comparison on the Fidentis case (2026-11-19)
@@ -730,3 +724,4 @@ Own reading of 4 episodes per planner; the history is the plan in force, not the
 | 2026-11-22 | uncommitted | §5d: GA, CP-SAT and rule rescheduling with arrivals in the DES; `horizon_bound` cached per instance; `ga_planner.last["wall_limited"]`. |
 | 2026-11-22 | uncommitted | §5e: plan history of the rescheduling runs, animation and metrics over time (`viz.plan_at`, `viz.plot_plan_state`). |
 | 2026-11-27 | uncommitted | Inner planner of the phantom wrapper ([33](33_order-release-interface.md) (N6)): no change to the GA; the hint is the warm start. |
+| 2026-11-28 | uncommitted | Change budget removed (`solve_ga`, `ga_planner`, `budget_excess`, `over_budget`; user); the rank is the objective value. |

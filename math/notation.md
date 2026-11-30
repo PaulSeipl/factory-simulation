@@ -189,6 +189,7 @@ Extensions (checked in Zotero, 2026-11-09). [Be] = Berti et al. (2021, PDF p. 5)
 | $\operatorname{free}^{\mathrm{br}}_z(s)$ | the same for a break of length $p^{\mathrm{br}}$: clear of $z$'s started shares and pending removals (at their forced times), no shift window (C14$^f$) | [04](04_workers.md) |
 | $\varepsilon_o$ | disturbance factor of $o$ (realized / planned processing time before rounding) | [22](22_scenarios.md) |
 | $\sigma$ | standard deviation of $\ln \varepsilon_o$ | [22](22_scenarios.md) |
+| $\bar\varepsilon$, $U^{\mathrm{tgt}}$, $U^{0}$ | mean disturbance factor; target and undisturbed utilization of the bottleneck ($\bar\varepsilon = U^{\mathrm{tgt}} / U^{0}$) | [22](22_scenarios.md) |
 | $\Delta_o$ | start offset of $o$ in minutes (< 0 early, > 0 late) | [22](22_scenarios.md) |
 | $q$, $\Delta^{-}_{\max}$, $\Delta^{+}_{\max}$ | probability of no start offset; maximum early and late offset (offset family $\Delta_o$; not $a$, $b$: prefix/suffix and carrier) | [22](22_scenarios.md) |
 | $t$ | current time / rescheduling point | [05](05_rescheduling-frozen-part.md) |
@@ -202,10 +203,12 @@ Extensions (checked in Zotero, 2026-11-09). [Be] = Berti et al. (2021, PDF p. 5)
 | $\bar S^A_o$, $\bar C^A_o$ | start and completion of $o$ in the anchor: the plan of the last complete rescheduling, at first the start plan | [05](05_rescheduling-frozen-part.md) |
 | $\Delta C$, $\Delta S$, $\Delta S_{\mathrm{mean}}$ | deviation of the projected makespan, largest and mean start deviation (over the operations not started) of the repaired plan from the anchor | [05](05_rescheduling-frozen-part.md) |
 | $\Delta E$, $\delta_E$ | earliness $\max_{o:\ \hat C_o = t} (\bar C_o - \hat C_o)$ of the operations completed at $t$ against the current plan; its threshold for the early-finish trigger (with tardiness or overtime $> 0$) | [05](05_rescheduling-frozen-part.md) |
+| $\Delta S^{\mathrm{wk}}$, $\delta^{\mathrm{wk}}_S$, $\Delta S^{\mathrm{off}}$, $\delta^{\mathrm{off}}_S$, $\operatorname{wk}(a, b)$, $\operatorname{off}(o)$ | largest start deviation from the anchor in shift minutes; its threshold; largest loss of off-shift minutes of an operation with an unattended part; its threshold; shift minutes of $[a, b)$ on working days; off-shift minutes of $o$ (0 if a share spans it whole) | [05](05_rescheduling-frozen-part.md) |
+| $\Delta B$, $\delta_B$ | largest growth of the buffer shortfall $\mathrm{sh}_k$ (O7) from the anchor to the repaired plan over the orders on time; its threshold ($B$ the buffer of [04](04_workers.md)) | [05](05_rescheduling-frozen-part.md) |
 | $\delta_C$, $\delta_S$, $\delta_{S,\mathrm{mean}}$ | thresholds for $\lvert \Delta C \rvert$, $\Delta S$ and $\Delta S_{\mathrm{mean}}$ that trigger a complete rescheduling | [05](05_rescheduling-frozen-part.md) |
 | $\Delta f$, $\delta_f$ | deviation of the planner's objective $f$ of the repaired plan from the anchor; its threshold | [05](05_rescheduling-frozen-part.md) |
 | $\delta_t$, $t_A$ | period of the safety net (a threshold on $t - t_A$, family $\delta$; not $\tau$: the carrier kind); time of the anchor (last complete rescheduling, 0 for the start plan) | [05](05_rescheduling-frozen-part.md) |
-| $\kappa$, $\chi$ | change budget; number of changed machine assignments of a new plan | [05](05_rescheduling-frozen-part.md) |
+| $\kappa$, $\chi$ | change budget; number of changed machine assignments of a new plan (both removed 2026-11-28, kept for the historical results) | [05](05_rescheduling-frozen-part.md) |
 | $\bar C^{\text{new}}_o$ | completion of $o$ in the plan proposed by a complete rescheduling | [05](05_rescheduling-frozen-part.md) |
 | $m^0(o)$, $S^0_o$ | machine and start of $o$ in the start plan of a run | [23](23_metrics.md) |
 | $\hat C_k$ | realized completion of order $k$: $\max_{o \in O_k} \hat C_o$ | [23](23_metrics.md) |

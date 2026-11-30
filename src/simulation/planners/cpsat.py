@@ -5,9 +5,7 @@ machine, all sharing the operation's start variable. The objective is a paramete
 hint (e.g. the best dispatching schedule) warm-starts the search; it is not a hard constraint.
 
 From a snapshot (complete rescheduling, math/05_rescheduling-frozen-part.md): frozen operations are
-fixed intervals with the times of the snapshot (C7), all others start at t at the earliest (C6). With
-a reference plan and a change budget, at most that many operations not started may run on another
-machine than in the reference plan.
+fixed intervals with the times of the snapshot (C7), all others start at t at the earliest (C6).
 
 Runs (math/03_carriers.md): the operations of a run choose the same machine (C8), and instead of their own
 intervals one interval from the start of the first to the end of the last operation enters the machine's
@@ -69,8 +67,6 @@ def solve(
     seed: int = 0,
     hint: Sequence[Assignment] | None = None,
     snapshot: Snapshot | None = None,
-    reference: Sequence[Assignment] | None = None,
-    change_budget: int | None = None,
     deterministic_time: float | None = None,  # work-based limit: same result under any machine load (1 worker)
     horizon_cap: int | None = None,  # upper bound of all times; default: the hint's end for makespan (math/12)
     symmetry: Sequence[tuple[int, int]] = (),  # (a, b): S_a <= S_b, to break a symmetry (phantoms, math/33)
@@ -80,7 +76,7 @@ def solve(
         # the optimal makespan is at most the hint's: a tighter horizon (fewer calendar days, smaller domains). If the
         # hint is not feasible the capped model may be infeasible: then the full horizon
         args = {"objective": objective, "time_limit": time_limit, "workers": workers, "seed": seed, "hint": hint,
-                "snapshot": snapshot, "reference": reference, "change_budget": change_budget,
+                "snapshot": snapshot,
                 "deterministic_time": deterministic_time, "symmetry": symmetry, "stop": stop}
         capped = solve(ci, **args, horizon_cap=max(a.end for a in hint))
         if capped.status in ("OPTIMAL", "FEASIBLE", "STOPPED"):
@@ -284,12 +280,6 @@ def solve(
                                  if cal is not None else (None, []))
     for intervals in per_worker:
         model.add_no_overlap(intervals)  # C12 (with the calendar also C13 and the breaks, C14)
-
-    if reference is not None and change_budget is not None:  # at most change_budget machines differ
-        machine_before = {ci.op_index[a.order_id, a.op_id]: ci.machine_index[a.machine] for a in reference
-                          if a.machine is not None}
-        model.add(sum(1 - x for o in range(ci.n_ops) if o not in frozen
-                      for m, x in choice[o] if m == machine_before.get(o)) <= change_budget)  # arrived ops: none
 
     for a in hint or ():
         o = ci.op_index[a.order_id, a.op_id]
@@ -604,20 +594,20 @@ class Stopped(RuntimeError):
 
 
 def cpsat_planner(
-    time_limit: float = 1.0, workers: int = 1, seed: int = 0, change_budget: int | None = None,
+    time_limit: float = 1.0, workers: int = 1, seed: int = 0,
     objective: Objective = MAKESPAN, deterministic_time: float | None = None,
     symmetry: Callable[[CompiledInstance], Sequence[tuple[int, int]]] | None = None,
     stop: threading.Event | None = None,
 ):
     """Planner for the complete rescheduling: planner(ci, snapshot, current_plan) -> new complete plan.
 
-    The current (repaired) plan is the hint and the reference for the change budget. One worker by default,
+    The current (repaired) plan is the hint. One worker by default,
     so that runs with the same seed are reproducible.
     """
 
     def planner(ci: CompiledInstance, snapshot: Snapshot, current: Sequence[Assignment]) -> Plan:
         result = solve(ci, objective, time_limit, workers, seed, hint=current, snapshot=snapshot,
-                       reference=current, change_budget=change_budget, deterministic_time=deterministic_time,
+                       deterministic_time=deterministic_time,
                        symmetry=symmetry(ci) if symmetry else (), stop=stop)
         if result.status == "STOPPED":
             raise Stopped("the solve was stopped")

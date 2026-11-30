@@ -121,15 +121,14 @@ For a complete rescheduling at time $t$ ([05](05_rescheduling-frozen-part.md)) t
 | C7 frozen operations | start and end are constants (realized or expected times of the snapshot); a fixed interval $[\hat S_o, E_o)$ on their machine enters `add_no_overlap`; no assignment variables, no C2 |
 | C6 not before $t$ | lower bound of the start variable: $S_o \ge \max(r_{k(o)}, t)$ |
 | C3 with frozen predecessors | $S_{o'} \ge E_o$ with the constant end of the frozen predecessor |
-| change budget $\kappa$ | with a reference plan $\bar m(o)$ (the repaired plan): $\sum_{o \text{ free}} (1 - x_{o,\bar m(o)}) \le \kappa$ |
 
-The horizon becomes $\max(r_{\max}, t, \max E_o) + \sum_{o \text{ free}} \max_m p_{o,m}$. The budget turns stability into a constraint (ε-constraint in the sense of Dauzère-Pérès et al., 2024, p. 416): the solver finds the best plan with at most $\kappa$ changed machine assignments instead of a plan that is accepted or rejected as a whole. The repaired plan is also the hint.
+The horizon becomes $\max(r_{\max}, t, \max E_o) + \sum_{o \text{ free}} \max_m p_{o,m}$. The repaired plan is the hint.
 
-`simulation.planners.cpsat.solve(..., snapshot, reference, change_budget)` and `cpsat_planner(time_limit, workers=1, seed, change_budget, objective)` with the planner interface `(ci, snapshot, current_plan) -> plan`. One worker by default, so that a run with the same seed is reproducible. Without a solution within the time limit the planner returns the current plan (**shortcut**; raise the limit if this occurs).
+`simulation.planners.cpsat.solve(..., snapshot)` and `cpsat_planner(time_limit, workers=1, seed, objective)` with the planner interface `(ci, snapshot, current_plan) -> plan`. One worker by default, so that a run with the same seed is reproducible. Without a solution within the time limit the planner returns the current plan (**shortcut**; raise the limit if this occurs).
 
 **Hand-checked optimum** (test `test_optimum_from_a_snapshot`): toy plan, snapshot at $t = 5$ with a1 finished [0, 3), a2 running on M3 and b1 overrunning on M1 (both expected to end at 6). b2 and b3 cannot start before 6; for b4 to end at 11, b3 must run on M4 in [6, 9) and b4 on M4 in [9, 11), but a3 (only M4, from 6) then ends at 13 or later; with b3 on M1, b4 ends at 12 at the earliest. CP-SAT returns 12 with status OPTIMAL.
 
-**Change budget** (tests in `tests/test_rescheduling.py`): weak plan SPT + least load (makespan 15), b1 takes 6 instead of 4, repair at every time point, complete rescheduling with CP-SAT whenever the projected makespan changes ($\delta_C = 0$):
+**Change budget** (historical: the change budget $\kappa$ was removed on 2026-11-28, protocol (139)) (tests then in `tests/test_rescheduling.py`): weak plan SPT + least load (makespan 15), b1 takes 6 instead of 4, repair at every time point, complete rescheduling with CP-SAT whenever the projected makespan changes ($\delta_C = 0$):
 
 | $\kappa$ | realized makespan |
 |---|---|
@@ -217,3 +216,4 @@ Every interval that would hit frozen work (an overrun past the window) starts af
 | 2026-11-26 | uncommitted | Symmetry pairs $S_a \le S_b$ as an argument of `solve` and `cpsat_planner` (§6, phantoms). |
 | 2026-11-26 | uncommitted | Hint completion minimizes the first level; its status reported; no solution: the rule plan from the snapshot (FALLBACK) instead of an error (§6). |
 | 2026-11-27 | uncommitted | Symmetry pairs that the hint breaks are left out, so the hint completion is no longer INFEASIBLE with phantoms (§6). |
+| 2026-11-28 | uncommitted | Change budget removed from `solve` and `cpsat_planner` (user); the planner without a solution also reports `solver_status`. |

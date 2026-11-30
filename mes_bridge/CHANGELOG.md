@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+- Thesis changes (2026-11-28): `policy.change_budget` is removed (the thesis dropped the change budget; a config
+  with it is now rejected as an unknown key). `cpsat_planner` without a solution returns its own rule plan with
+  status `FALLBACK` (and `solver_status`); the solver reads that as no plan and uses its configured rule, as before.
+  `with_frozen_horizon` now calls the thesis's `simulation.sim.snapshot.with_frozen_horizon`.
 - Merge of the thesis `main` (2026-11-26): `adapt_plan` now skips the repair when the factory ran as planned
   (`_unaffected`). `MesFactory.current_plan()` copied a running step's expected end into the plan, so an overrun
   looked as planned and its successors were not moved. The plan as executed now keeps the planned length from the

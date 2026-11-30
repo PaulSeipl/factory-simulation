@@ -7,10 +7,10 @@ time point (every start is an event):
 3. if the repaired plan deviates substantially from the anchor (the plan of the last complete
    rescheduling, at first the start plan) in makespan, start times or the planner's objective, or if the
    last complete rescheduling is `period` minutes ago (safety net), ask a planner for a complete
-   rescheduling and accept its plan if it stays within the change budget,
+   rescheduling and take its plan (stability is the planner's: `control.stability`, math/05 §3),
 4. send the resulting plan to the factory.
 An order arrival (the visible instance grew, math/07_order-arrivals.md) skips 2 and 3: repair cannot place a new
-order, so a complete rescheduling runs at once and is accepted regardless of the change budget.
+order, so a complete rescheduling runs at once.
 The DES itself never decides anything; it only executes the plan it receives.
 """
 
@@ -20,13 +20,14 @@ from dataclasses import dataclass, field
 from operator import attrgetter
 from typing import NamedTuple, Protocol, runtime_checkable
 
+from simulation.calendar import next_cutoff, working_minutes
 from simulation.check.feasibility import check_schedule
 from simulation.control.nesting import Nesting
 from simulation.metrics import plan_metrics
 from simulation.model.compiled import CompiledInstance, compile_instance, compile_visible
 from simulation.model.instance import Instance
 from simulation.model.schedule import Assignment, Break, Plan
-from simulation.objectives import TOTAL_TARDINESS, Objective, overtime
+from simulation.objectives import TOTAL_TARDINESS, Objective, _order_ends, overtime
 from simulation.planners.repair import repair_plan
 from simulation.sim.des import PlanNotExecutable, Simulation
 from simulation.sim.scenario import Scenario
@@ -62,7 +63,16 @@ class ReschedulingPolicy:
     max_makespan_change: int | None = None  # trigger if the projected makespan deviates from the anchor by more
     max_shift: int | None = None  # trigger if a start deviates from the anchor by more
     max_mean_shift: float | None = None  # trigger if the mean start deviation from the anchor is larger
-    change_budget: int | None = None  # reject a plan that changes more machine assignments
+    # with a calendar: trigger if a start deviates from the anchor by more working minutes (shift time of working
+    # days, so a move over the night counts only the shift minutes it loses; user 2026-11-29)
+    max_work_shift: int | None = None
+    # with a calendar: trigger if an operation with an unattended part loses more minutes outside the shift than in
+    # the anchor (a run that no longer runs over the night loses that machine time for good; user 2026-11-29)
+    max_night_loss: int | None = None
+    # with a calendar and `buffer`: trigger if an order still on time in the repaired plan has lost more of its
+    # buffer before the shipping cutoff than in the anchor (one-sided, per order; user 2026-11-29)
+    max_buffer_loss: int | None = None
+    buffer: int | None = None  # B of the cutoff buffer (math/04 (O7)), required with max_buffer_loss
     objective: Objective | None = None  # with max_objective_change: trigger on this objective (e.g. the planner's)
     max_objective_change: int | None = None  # trigger if objective(repaired) deviates from objective(anchor) by more
     period: int | None = None  # safety net: complete rescheduling at the latest this many minutes after the last one
@@ -78,6 +88,10 @@ class ReschedulingPolicy:
             raise ValueError(f"period must be positive, got {self.period}")
         if self.early_finish is not None and self.early_finish <= 0:
             raise ValueError(f"early_finish must be positive, got {self.early_finish}")
+        if (self.max_buffer_loss is None) != (self.buffer is None):
+            raise ValueError("max_buffer_loss and buffer must be given together")
+        if self.buffer is not None and not 0 < self.buffer < 1440:
+            raise ValueError(f"buffer must lie in (0, 1440), got {self.buffer}")
 
 
 class Anchor(NamedTuple):
@@ -176,10 +190,10 @@ def adapt_plan(
 ) -> Anchor:
     """One step of the planning tool; returns the anchor for the next step. `arrived`: the instance changed since the
     last step (an order arrival in the DES; outside it any change of the set of operations, e.g. a cancelled order),
-    so the current plan no longer covers `ci`: a complete rescheduling runs at once, regardless of the budget."""
+    so the current plan no longer covers `ci`: a complete rescheduling runs at once."""
     snap, current, current_breaks = sim.snapshot(), sim.current_plan(), sim.current_breaks()
     if arrived:  # repair cannot place a new order: complete rescheduling, never rejected (math/07, step 3)
-        new_plan, new_breaks = _reschedule(ci, snap, current, policy, decisions, ["arrival"], always=True)
+        new_plan, new_breaks = _reschedule(ci, snap, current, current_breaks, policy, decisions, ["arrival"])
         sim.update_plan(new_plan, new_breaks)
         return Anchor(new_plan, snap.t, new_breaks)
     # with workers and a calendar the repair also moves overdue breaks and adds owed ones; otherwise it keeps them
@@ -205,6 +219,10 @@ def adapt_plan(
         record = {"t": snap.t, "type": "REPAIR", "makespan_change": makespan_change, "max_shift": max_shift,
                   "mean_shift": mean_shift, "makespan_deviation": makespan_deviation,
                   "shift_deviation": shift_deviation, "mean_shift_deviation": mean_shift_deviation}
+        if policy.max_work_shift is not None or policy.max_night_loss is not None:
+            record["work_shift_deviation"], record["night_loss"] = _working_change(ci, anchor.plan, repaired, snap)
+        if policy.max_buffer_loss is not None:
+            record["buffer_loss"] = _buffer_loss(ci, anchor.plan, repaired, policy.buffer)
         if policy.objective is not None:
             record["objective_deviation"] = (policy.objective.evaluate(ci, repaired, repaired_breaks)
                                              - policy.objective.evaluate(ci, anchor.plan, anchor.breaks))
@@ -216,9 +234,8 @@ def adapt_plan(
         triggers.append("early_finish")
     new_plan, new_breaks = repaired, repaired_breaks
     if policy.planner is not None and triggers:
-        # accepted or rejected, the result is the plan a complete rescheduling settled on: the new anchor
-        if (proposed := _reschedule(ci, snap, repaired, policy, decisions, triggers)) is not None:
-            new_plan, new_breaks = proposed
+        # the plan of the complete rescheduling: the new anchor
+        new_plan, new_breaks = _reschedule(ci, snap, repaired, repaired_breaks, policy, decisions, triggers)
         anchor = Anchor(new_plan, snap.t, new_breaks)
     if not _same(new_plan, current) or not _same_breaks(new_breaks, current_breaks):
         sim.update_plan(new_plan, new_breaks)
@@ -240,7 +257,7 @@ def _unaffected(ci: CompiledInstance, snap: Snapshot, current: Sequence[Assignme
         planned = [a.end - a.start if sh.kind == "whole" else sh.length for sh in ci.shares[o]]
         if f.share_lengths and list(f.share_lengths) != planned:
             return False
-        if any(w is not None and w != v for w, v in zip(f.workers, a.workers)):
+        if any(w is not None and w != v for w, v in zip(f.workers, a.workers, strict=False)):
             return False
     if any(a.start < t for k, a in plan.items() if k not in frozen):
         return False
@@ -285,24 +302,71 @@ def _change(before: Sequence[Assignment], after: Sequence[Assignment], snap: Sna
             sum(shifts) / len(shifts) if shifts else 0.0)
 
 
+def _off_shift(ci: CompiledInstance, a: Assignment) -> int:
+    """Minutes of an operation outside the shift, if it has an unattended part (no share spans it whole); else 0."""
+    o = ci.op_index[a.order_id, a.op_id]
+    if any(sh.kind == "whole" for sh in ci.shares[o]):
+        return 0
+    return a.end - a.start - working_minutes(ci.calendar, a.start, a.end)
+
+
+def _working_change(ci: CompiledInstance, before: Sequence[Assignment], after: Sequence[Assignment], snap: Snapshot
+                    ) -> tuple[int, int]:
+    """Largest start shift in working minutes and largest loss of off-shift minutes over the operations not
+    started (math/05 section 3)."""
+    if ci.calendar is None:
+        raise ValueError("max_work_shift and max_night_loss need a calendar")
+    frozen = {(f.order_id, f.op_id) for f in snap.frozen}
+    old = {(a.order_id, a.op_id): a for a in before}
+    shift = loss = 0
+    for a in after:
+        if (k := (a.order_id, a.op_id)) in frozen or k not in old:
+            continue
+        b = old[k]
+        shift = max(shift, working_minutes(ci.calendar, min(a.start, b.start), max(a.start, b.start)))
+        loss = max(loss, _off_shift(ci, b) - _off_shift(ci, a))
+    return shift, loss
+
+
+def _buffer_loss(ci: CompiledInstance, before: Sequence[Assignment], after: Sequence[Assignment], buffer: int) -> int:
+    """Largest growth of the buffer shortfall sh_k = max(0, B - (d^ship_k - C_k)) (math/04 (O7)) from the anchor to
+    the repaired plan over the orders on time in the repaired plan (C_k <= d_k); a late order is left to the other
+    triggers, its shortfall would drop at the cutoff it misses (math/05 section 3)."""
+    if (cal := ci.calendar) is None:
+        raise ValueError("max_buffer_loss needs a calendar")
+    old, new = _order_ends(ci, before), _order_ends(ci, after)
+
+    def shortfall(d: int, c: int) -> int:
+        return max(0, buffer - (max(d, next_cutoff(cal, c)) - c))
+
+    return max((shortfall(d, new[k]) - shortfall(d, old[k]) for k, d in enumerate(ci.due_date)
+                if d is not None and new[k] <= d), default=0)
+
+
 def _triggers(policy: ReschedulingPolicy, record: dict) -> list[str]:
     """Names of the thresholds the repair exceeded."""
     return [name for name, limit, value in (
         ("makespan", policy.max_makespan_change, abs(record["makespan_deviation"])),
         ("shift", policy.max_shift, record["shift_deviation"]),
         ("mean_shift", policy.max_mean_shift, record["mean_shift_deviation"]),
+        ("work_shift", policy.max_work_shift, record.get("work_shift_deviation", 0)),
+        ("night_loss", policy.max_night_loss, record.get("night_loss", 0)),
+        ("buffer_loss", policy.max_buffer_loss, record.get("buffer_loss", 0)),
         ("objective", policy.max_objective_change, abs(record.get("objective_deviation", 0))),
     ) if limit is not None and value > limit]
 
 
 def _reschedule(
-    ci: CompiledInstance, snap: Snapshot, repaired: Sequence[Assignment], policy: ReschedulingPolicy,
-    decisions: list[dict], triggers: list[str], always: bool = False,
-) -> Plan | None:
-    """Complete rescheduling; returns the new plan with its breaks if accepted, None if rejected. `always`: accept
-    regardless of the change budget (an arrival: the repaired plan lacks the new orders)."""
+    ci: CompiledInstance, snap: Snapshot, repaired: Sequence[Assignment], repaired_breaks: Sequence[Break],
+    policy: ReschedulingPolicy, decisions: list[dict], triggers: list[str],
+) -> Plan:
+    """Complete rescheduling: the planner's new plan with its breaks, checked against the snapshot. The planner sees
+    the breaks of the repaired plan not started yet as `snapshot.planned_breaks` and the triggers as
+    `snapshot.triggers`."""
     t0 = time.perf_counter()
-    proposed, breaks = policy.planner(ci, snap, repaired)
+    pending = tuple(b for b in repaired_breaks if b not in snap.breaks)
+    seen = snap.model_copy(update={"planned_breaks": pending, "triggers": frozenset(triggers)})
+    proposed, breaks = policy.planner(ci, seen, repaired)
     info = getattr(policy.planner, "last", None)  # e.g. CP-SAT: status, levels, bound, wall_limited
     planner_time = time.perf_counter() - t0  # wall clock seconds; varies between runs
     if violations := check_schedule(ci, proposed, snap, breaks):
@@ -311,14 +375,12 @@ def _reschedule(
     frozen = {(f.order_id, f.op_id) for f in snap.frozen}
     machine_before = {(a.order_id, a.op_id): a.machine for a in repaired}
     free = [a for a in proposed if (a.order_id, a.op_id) not in frozen]
-    # the budget counts operations planned before; arrived ones are inserted, not changed (math/07)
+    # operations planned before that run on another machine; arrived ones are inserted, not changed (math/07)
     changed = sum(a.machine != machine_before[a.order_id, a.op_id] for a in free
                   if (a.order_id, a.op_id) in machine_before)
-    accepted = always or policy.change_budget is None or changed <= policy.change_budget
-    decisions.append({"t": snap.t, "type": "REPLAN", "triggers": triggers, "accepted": accepted,
-                      "changed_assignments": changed,
+    decisions.append({"t": snap.t, "type": "REPLAN", "triggers": triggers, "changed_assignments": changed,
                       "inserted": sum((a.order_id, a.op_id) not in machine_before for a in free),
                       "makespan_before": max((a.end for a in repaired), default=0),
                       "makespan_after": max((a.end for a in proposed), default=0),
                       "planner_time": planner_time} | ({"planner": info} if info else {}))
-    return Plan(proposed, breaks) if accepted else None
+    return Plan(proposed, breaks)

@@ -105,6 +105,23 @@ distribution is needed. Code: `ArrivalParams.days`, `arrival_generator.day_varia
 tests in `tests/test_arrival_generator.py` (by hand: days with 2, 0 and 1 orders; weekend; backlog; exact means;
 four negative tests) and `tests/test_carrier_generator.py` (sizes, two negative tests).
 
+**Experiment scenarios** (user 2026-11-28; `ExperimentConfig.days`, `experiment.Days`): every run has a warm-up of
+5 days at the mean ($\bar N = 4$ orders of $\bar n = 5$), 20 measured days and a run-out of 5 at the mean; metrics
+`measured_*` over the orders nested on the measured days. The measured days are
+1. *constant*: the mean every day (the seeds vary only the disturbances);
+2. *one_day*: day 5 is variant $i$ of $n^{\mathrm{var}} = |\text{seeds}|$ variants for the $i$-th seed, so over the
+   seeds the deviating day is exactly the mean;
+3. *daily*: every measured day a variant, 20 per seed, a new set per seed (each exact);
+4. *peak*: days 5 to 9 have 5 orders instead of 4 (a week 25 % above the mean); the phantoms' forecast stays the
+   mean, so it is wrong for that week (own proposal, accepted).
+Each with three disturbance levels: none, and 85 % or 95 % target utilization ([22](22_scenarios.md) §3).
+Configurations `experiments/sw-*.json`, written by `scripts/make_schoene_welt_experiments.py`; policies CP-SAT and
+the GA, each plain and with phantoms from the loaded shop ([33](33_order-release-interface.md) (N6)), and SPT + ECT,
+all with the stability rule ([05](05_rescheduling-frozen-part.md) §3); seeds 1–5 (scenarios 1, 4) and 1–20 (2, 3).
+Tests `tests/test_experiment_schoene_welt.py`: the schedules by hand, the deviating day's exact mean over 20 seeds,
+three negative tests, the mean factor, two validation rules, unchanged hashes of the older configurations, a short
+run per policy kind.
+
 ## 4. Objective function
 
 Not affected.
@@ -135,11 +152,9 @@ arrival at a planned start. Since step 3 these tests run through `execute`.
 
 **Step 3, planning tool** ([05](05_rescheduling-frozen-part.md) §3): `execute(..., visible=compile_visible(inst))`;
 when the visible instance grows, `adapt_plan(..., arrived=True)` skips the repair and reschedules completely (trigger
-`arrival`), accepted regardless of the change budget, new anchor; the budget counts only operations planned before
-(`_reschedule`, CP-SAT `machine_before.get`), arrived ones are recorded as `inserted`. Arrivals without a planner
+`arrival`), new anchor; arrived operations are recorded as `inserted` (`_reschedule`). Arrivals without a planner
 (no policy, or repair only): `ValueError`. Tests in `tests/test_arrivals.py`: CP-SAT (REPLAN at 10, `inserted` =
-the 20 operations of package 2: 8 order, 6 carrier, 6 run operations), dispatching rule SPT + ECT, change budget 0 (no old operation
-changes its machine, the new orders are placed), no planner rejected, four disturbed runs ($\sigma = 0.3$, start
+the 20 operations of package 2: 8 order, 6 carrier, 6 run operations), dispatching rule SPT + ECT, no planner rejected, four disturbed runs ($\sigma = 0.3$, start
 offsets, shift threshold 1, period 20: repairs, threshold reschedulings and the arrival rescheduling mixed; realized
 schedules violate only C2), and a hand-computed mini instance: $a_1$ on $M_1$ (4) known at 0, $b_1$ ($M_1$: 2,
 $M_2$: 5) arriving at 2; at 2 $a_1$ runs on $M_1$ until 4, so $b_1$ on $M_1$ ends at 6, on $M_2$ at 7; CP-SAT puts
@@ -265,3 +280,5 @@ file. The commit is not part of "done": after a code change, rerun with `--resta
 | 2026-11-17 | uncommitted | §3a: with a release quota the arrival is the first nesting time the rule binds the order ([33](33_order-release-interface.md) (N4)). |
 | 2026-11-12 | c72a018 | Step 4: arrival process (§3a) and `arrival_generator`. |
 | 2026-11-12 | uncommitted | Step 3: arrival trigger in `execute` / `adapt_plan`, budget over old operations, `inserted`; hand-computed mini instance. |
+| 2026-11-28 | uncommitted | The change budget and its arrival test removed ([05](05_rescheduling-frozen-part.md), user). |
+| 2026-11-28 | uncommitted | §3b: experiment scenarios of the schöne Welt (constant, one day, daily, peak) with three disturbance levels (user). |

@@ -99,15 +99,42 @@ improvement triggers through $\Delta E$ only where there is something to gain.
 
 **Order arrival** ([07](07_order-arrivals.md), 2026-11-12): when the visible instance $\mathcal{K}(t)$ grows, the
 tool skips the repair (it cannot place a new order: machines and order per machine stay) and reschedules completely
-at once; the result is accepted regardless of the change budget $\kappa$ (the repaired plan lacks the new orders, so
-there is nothing to fall back to) and becomes the new anchor. The budget counts only operations planned before
-(with CP-SAT it stays a constraint over them); the arrived operations are recorded as `inserted`. Without a planner
+at once; the result becomes the new anchor; the arrived operations are recorded as `inserted`. Without a planner
 an instance with arrivals is rejected (`execute`: "arrivals need a planner"). Following Song et al. 2025
 (`999TFMAJ`, PDF p. 14), who reschedule event-driven at every arrival; an insertion that keeps the old operations
 fixed is kept for later (design D8, user).
 
-Each REPLAN record lists its triggers (`makespan`, `shift`, `mean_shift`, `objective`, `period`, `early_finish`,
-`arrival`).
+**Triggers in working time** (2026-11-29, user; own design). With a calendar, $\Delta S$ counts calendar minutes:
+an operation planned at 16:55 that the repair moves to 08:05 the next morning shifts by about 15 hours, although it
+loses only a few minutes of shift time. Two metrics separate the cases:
+$$\Delta S^{\mathrm{wk}} = \max_{o \in N} \operatorname{wk}\big(\min(\bar S'_o, \bar S^A_o),\ \max(\bar S'_o, \bar S^A_o)\big), \qquad
+\Delta S^{\mathrm{off}} = \max_{o \in N} \big(\operatorname{off}^A(o) - \operatorname{off}'(o)\big),$$
+with $\operatorname{wk}(a, b)$ the minutes of $[a, b)$ inside the shift $[\text{shift start}, \text{shift end})$ of
+working days (overtime and nights not), and $\operatorname{off}(o) = \bar C_o - \bar S_o - \operatorname{wk}(\bar S_o,
+\bar C_o)$ the minutes of $o$ outside the shift if no share of $o$ spans it whole (a run whose main part runs
+unattended, [04](04_workers.md)), else 0; $A$ the anchor, $'$ the repaired plan. $\Delta S^{\mathrm{wk}}$ is the shift
+time an operation loses or gains; $\Delta S^{\mathrm{off}}$ is the unattended time a run loses that it had in the
+anchor, typically a mill run that no longer starts before the end of the shift and so loses its night: that machine
+time is gone for good, so a smaller threshold applies. Gaining night time is no loss. A complete rescheduling is
+triggered if $\Delta S^{\mathrm{wk}} > \delta^{\mathrm{wk}}_S$ or $\Delta S^{\mathrm{off}} > \delta^{\mathrm{off}}_S$;
+`ReschedulingPolicy(max_work_shift=δ^wk_S, max_night_loss=δ^off_S)`, both need a calendar (`ValueError` otherwise).
+Hand-checked (`tests/test_working_triggers.py`, toy-workers, shift 08:00–17:30): $\operatorname{wk}$ from Monday
+16:00 to Tuesday 09:00 is 150; the print (prefix share only) moved from 17:00–18:00 to Tuesday 08:00–09:00 gives
+$\Delta S^{\mathrm{wk}} = 30$, $\Delta S^{\mathrm{off}} = 30$; the same move of a packaging (whole share) gives 30 and 0.
+**Buffer trigger** (2026-11-29, user; own design). A shrinking buffer before the shipping cutoff should trigger
+before it turns into tardiness. The objective trigger on the total shortfall (O7) would fire almost always: the sum
+grows with the number of open orders (the argument against the total start deviation above), it counts gains as
+well, and an order that misses a cutoff drops its shortfall (it then ships with the next cutoff), so a delay would
+look like a gain. The trigger is therefore one-sided and per order, over the orders still on time in the repaired
+plan:
+$$\Delta B = \max_{k:\ C'_k \le d_k} \big(\mathrm{sh}'_k - \mathrm{sh}^A_k\big), \qquad \mathrm{sh}_k = \max\big(0,\ B - (d^{\mathrm{ship}}_k - C_k)\big),$$
+triggered if $\Delta B > \delta_B$; a late order is left to the other triggers (`early_finish` for a chance to
+catch up). `ReschedulingPolicy(max_buffer_loss=δ_B, buffer=B)`, both together, $0 < B < 1440$, needs a calendar.
+Hand-checked (`tests/test_working_triggers.py`, toy-workers, due Monday 12:00, $B = 120$): an order end moved from
+10:30 to 11:20 gives $\Delta B = 80 - 30 = 50$; moved earlier, or late after 12:00, gives 0.
+
+Each REPLAN record lists its triggers (`makespan`, `shift`, `mean_shift`, `work_shift`, `night_loss`, `buffer_loss`, `objective`,
+`period`, `early_finish`, `arrival`).
 
 Hand-checked (test `test_mean_shift_trigger_next_to_the_max_shift_trigger`): toy plan, b1 takes 4 instead of 2, repair only (anchor = start plan). At $t = 5$ the operations not started are a3, b2, b3, b4, c1, c2; b2, b3, b4, c2 start 1 later: $\Delta S = 1$, $\Delta S_{\mathrm{mean}} = 4/6$. At $t = 6$ (a3 and c1 start only after the repair) the same four start 2 later: $\Delta S = 2$, $\Delta S_{\mathrm{mean}} = 8/6$. With $\delta_{S,\mathrm{mean}} = 0.5$ the first complete rescheduling is at $t = 5$ (`mean_shift`); with $\delta_S = 1$ it is at $t = 6$ (`shift`).
 
@@ -119,9 +146,11 @@ Overrun without other events (tests `test_overrun_is_seen_every_minute_after_the
 
 **Complete rescheduling.** The planner receives the snapshot at $t$ (frozen part with realized or expected times, [13](13_des.md) §6) and the repaired plan, and returns a new complete plan. The new plan must satisfy C1–C7 (checked with the feasibility checker against the snapshot); C2 is not checked for frozen operations, since they carry realized or expected times.
 
-**Acceptance** (option (b); stability as an objective follows later). Let $\kappa$ be the change budget and $\chi$ the number of operations not started whose machine differs between the new and the repaired plan. The new plan is accepted iff
-$$\chi \le \kappa$$
-If the plan is rejected, the repaired plan stays and is the reference; otherwise the new plan replaces it. The projected makespan of the new plan is recorded but is deliberately no acceptance criterion: the makespan is not the only relevant objective (see the observation in section 5).
+**Acceptance.** The plan of a complete rescheduling always replaces the repaired plan. Until 2026-11-28 a change
+budget $\kappa$ on the number of changed machine assignments could reject it (rules), bound it (CP-SAT) or rank it
+(GA, MCTS); it was removed (user): stability is now the frozen horizon (C7$^h$) and the promises (O8) below, the
+same for every planner. The number of operations planned before that run on another machine is still recorded
+(`changed_assignments`). The projected makespan of the new plan is recorded but is deliberately no acceptance criterion: the makespan is not the only relevant objective (see the observation in section 5).
 
 **Stability in the rolling plan** (user 2026-11-28; outside the planner, so the same for CP-SAT, the GA and the
 rules). The next working day should not be thrown over, and a real order's delivery date may move earlier, not
@@ -132,10 +161,19 @@ set $O^{\mathrm{fr}}_t$ is the largest set of operations not started with $\bar 
 no operation of a p-batch step is in it (further carriers may join an oven run), every predecessor of a member is
 started or a member (the dispatcher, and so the GA, plans forward and cannot keep a fixed successor of an operation
 it still plans), and an s-batch is in it with all its members or not at all (a further member would lengthen it and
-move what follows).
+move what follows). Under disturbances, found in the experiment runs (2026-11-28): at an arrival the planning tool
+does not repair the current plan, so it may no longer fit the snapshot; an operation is fixed only if it still fits
+the started part (start at or after $t$, after the expected end of every started predecessor, no overlap with a
+started operation's time on its machine, with its workers' started shares or taken breaks), per machine only a
+prefix of its sequence is fixed (a run blocks its machine from setup to removal, C9; a free removal must still fit
+before the next fixed operation), and a planned break is kept only if it fits the started part; for one that does
+not, the worker's shares in that day's break window stay free, so the planner can place the break in its window
+(C14).
 
 (C7$^h$) An operation of the horizon keeps its machine, times and workers from the repaired plan:
 $$x_{o,m} = \bar x'_{o,m},\quad S_o = \bar S'_o,\quad C_o = \bar C'_o,\quad \text{workers of } o \text{ unchanged} \qquad \forall o \in O^{\mathrm{fr}}_t$$
+and a break of the repaired plan not started yet that starts before $t^{\mathrm{fr}}$ keeps its start, as if taken
+(C7$^b$; user 2026-11-28: the breaks too, where possible: they are, since the repaired plan is feasible).
 
 *Promises.* The first plan that holds order $k$ promises it the shipping cutoff it ends before,
 $$d^{\mathrm{pr}}_k = \min\{c \in \Gamma : c \ge \bar C_k\},$$
@@ -160,13 +198,13 @@ Not affected by the repair. Complete rescheduling will use the objective of [01]
 
 - `simulation.planners.repair.shift_repair(ci, t, machine, order_on, planned_start, planned_end, start, end, workers, share_len)`: the repair rule on index arrays (`machine[o]` None for an operation without machine; `workers[o]` worker per share, `share_len[o]` the snapshot's share lengths of a started operation; both empty without workers). It receives no realized durations and no scenario, so it cannot leak future information. Fixpoint passes over the not started batch leaders in the order of $\bar S_o$; `ValueError` if no fixpoint after as many passes as operations (a cyclic plan).
 - `simulation.planners.repair.repair(ci, snapshot, plan)`: the repair with the planner interface (wraps `shift_repair`); it computes the forced end and worker of a pending removal itself (`_pending_removal`, `_frozen_worker_time`, `_free_from`; not taken from the checker, which has to verify the result independently) and passes the snapshot's expected or forced end of every running operation. Output: the plan's workers (the pending remover possibly changed), `share_lengths` of a started operation only where they differ from the planned ones (the checker reads them). `adapt_plan` compares plans up to share lengths (`_same`): the factory's plan (`Simulation.current_plan()`) carries none, so a repair that only restates them is no change and no `REPAIR` record. With the calendar `repair_plan(ci, snapshot, plan, breaks) -> Plan` (`repair` returns its assignments): `_calendar` gives the breaks per (worker, day), the shift fit `fit(o, s)` passed to `shift_repair` and `owe` for owed breaks; `calendar.shift_window` (shared with the dispatching rule, moved there from its closure). `adapt_plan` passes `Simulation.current_breaks()`, hands the repaired breaks to `update_plan` and counts a change of the breaks as a change (compared in any order, `_same_breaks`).
-- The planning tool: `simulation.control.rescheduling.execute(ci, plan, scenario, policy)` with `ReschedulingPolicy(planner, max_makespan_change, max_shift, max_mean_shift, change_budget, objective, max_objective_change, period)` (validated: `objective` and `max_objective_change` together, `period` > 0); the anchor is `Anchor(plan, t)`. Per time point of the DES, after its events and before anything starts: snapshot, repair, thresholds $\delta_C$, $\delta_S$, $\delta_{S,\mathrm{mean}}$ against the anchor (kept by `execute`, returned by `adapt_plan`), complete rescheduling with the planner, acceptance with budget $\kappa$, `Simulation.update_plan(new plan)`. Its decisions are recorded separately from the factory log: `REPAIR` (change caused by this repair: `makespan_change`, `max_shift`, `mean_shift`; deviation from the anchor that the trigger uses: `makespan_deviation`, `shift_deviation`, `mean_shift_deviation`) and `REPLAN` (accepted, changed assignments, projected makespan before and after). `planner=None` means repair only.
+- The planning tool: `simulation.control.rescheduling.execute(ci, plan, scenario, policy)` with `ReschedulingPolicy(planner, max_makespan_change, max_shift, max_mean_shift, objective, max_objective_change, period)` (validated: `objective` and `max_objective_change` together, `period` > 0); the anchor is `Anchor(plan, t)`. Per time point of the DES, after its events and before anything starts: snapshot, repair, thresholds $\delta_C$, $\delta_S$, $\delta_{S,\mathrm{mean}}$ against the anchor (kept by `execute`, returned by `adapt_plan`), complete rescheduling with the planner, `Simulation.update_plan(new plan)`. Its decisions are recorded separately from the factory log: `REPAIR` (change caused by this repair: `makespan_change`, `max_shift`, `mean_shift`; deviation from the anchor that the trigger uses: `makespan_deviation`, `shift_deviation`, `mean_shift_deviation`) and `REPLAN` (accepted, changed assignments, projected makespan before and after). `planner=None` means repair only.
 - The factory interface (2026-11-23): `simulation.control.rescheduling.Factory`, a `Protocol` with `snapshot()`, `current_plan()`, `current_breaks()` and `update_plan(plan, breaks)`. `adapt_plan(ci, factory, policy, decisions, anchor, arrived)` needs nothing else from the factory, so the same planning tool can drive the DES or a real shop floor behind an adapter (own design; outside the thesis, an MES bridge). `arrived` means "the instance changed since the last step": an order arrival in the DES, in general any change of the set of operations; the current plan then no longer covers the instance, so a complete rescheduling runs at once regardless of the change budget (as for arrivals, [07](07_order-arrivals.md) step 3). Tests `tests/test_factory.py`: the DES is a `Factory`; a factory that is not the DES gets no plan without disturbance and one complete rescheduling on a changed instance; zero disturbance through `execute`.
 - The DES (`simulation.sim.des.Simulation`) accepts a new plan only if it satisfies C1–C7 against its own snapshot; released operations are not moved any more ([13](13_des.md) §3).
 - Breaks through rescheduling (2026-11-09, Task 3 of `docs/superpowers/plans/2026-11-08-breaks-rescheduling.md`): `execute(ci, plan, scenario, policy, breaks)` starts the DES with the start plan's breaks and returns the realized ones in `ExecutionResult.breaks` (before: always empty); the repair keeps the breaks (`update_plan(plan)` checks against `Simulation.current_breaks()`: taken ones with their realized start, pending ones with their planned start); an accepted complete rescheduling hands its breaks over (`update_plan(plan, breaks)`): taken breaks stay, pending ones are replaced; `_reschedule` checks the planner's plan with its breaks (C6$^b$, C7$^b$, C14$^f$). With workers and a calendar since Task 2 of the phase 4 plan, where the repair moves and adds breaks itself.
 - Repair with the calendar (2026-11-09, Task 2 of the phase 4 plan). Tests `tests/test_repair_calendar.py`: zero disturbance (`execute` with repair only and the start breaks, all 15 rule plans on toy-workers with its calendar and the five instances of `tests/test_rule_snapshot_calendar.py`: no `REPAIR` record, realized = plan, realized breaks = planned); by hand on toy-workers (print, Gegenbetten prefix by A $[60, 90)$, A's packaging tight after it, breaks at 12:00): prefix still running at 230 → packaging $[231, 251)$ would cross the break → 13:00; prefix until 250, A's break not taken (B took it) → A's break moves to 250, the packaging to 310; Gegenbetten still running at 555 → B's packaging would end after 17:30 → Tuesday 08:00, with a new break for B at Tuesday 12:00. End to end (`test_execute_with_repair_and_rule_rescheduling`): the five instances (6 seeds, $\sigma = 0.6$, offsets) and two targeted ones (20 seeds, factors only): A alone with a 120-minute packaging 10:00–12:00 (overrun past 13:00), and the oven batch with one worker who packs until one minute before the removal around 11:50; repair only and rule rescheduling ($\delta_S = 30$). All plans pass `update_plan`; the realized schedules pass up to C2 and C14 for breaks realized after 13:00 (forced, legal against the snapshot of their time; one C14 per such break). Coverage over the 140 runs (counted, asserted > 0): 274 due breaks moved, 8 forced postponements, 66 forced overstays, 34 shares moved to another day, 9 breaks added. A first sweep (40 seeds, $\sigma = 0.8$) found the missing break for an early frozen removal (now `owe`).
 - Repair with workers, no calendar (2026-11-09, Task 1 of the phase 4 plan). Tests `tests/test_repair_workers.py`: zero disturbance (`execute` with repair only, all 15 rule plans on toy-workers without calendar and the carrier instance: no `REPAIR` record, realized = plan); by hand on toy-workers (print prefix by A planned $[0, 15)$, A's packaging after it): tight at 15 and the prefix still running at 15 → 16; prefix done at 9 → 9; with a gap (planned at 20) kept for a prefix done at 9 or running at 19, pushed to 22 when still running at 21; the cross-worker cycle (X on M1 $[50, 200)$, Y on M2 $[0, 110)$, prefixes and suffixes swapped between A and B): unchanged at $t = 0$, at $t = 5$ Y moves to 5 and X keeps its gap; pending removal of the oven batch at $t = 8$ (carrier instance with two machine-less packagings for W2 or W1): kept by W2 if free, W1 at the expected end 9 if W2 is busy (forced worker change), W1 at 10, end 11 if both are busy (forced overstay), mill runs after 11; every hand result passes the checker against its snapshot; sweep: 6 seeds × 3 rules × 3 instances, $\sigma = 0.4$, offsets ±5, realized schedules pass the checker up to C2. Coverage of the sweep (counted): 246 pending removals at a repair, 6 remover changes, 117 left and 1806 right shifts, but no forced overstay. Sweep for it (`test_sweep_with_forced_overstays`): the carrier instance with one worker and a packaging released at 6 (2 min), rules FIFO and MWKR + least load, 20 seeds each (5 forced overstays at a repair), and the one-worker hand plan of `tests/test_forced_overstay.py` with the polishing at factors 1.0–3.0 (34 more); all repaired plans pass `update_plan`'s checker, all realized schedules pass up to C2. With two workers no rule plan forced one in 20 seeds (one is free at the removal). The DES releases an operation at its planned start before the repair of that time point runs, so a late prefix seen only at the packaging's planned start does not move it there: a free qualified worker takes it (DES swap, [13](13_des.md)); the hand cases therefore call `repair` with a snapshot.
-- Planner interface: `planner(ci, snapshot, current_plan) -> Plan(assignments, breaks)` (`model.schedule.Plan`, a NamedTuple; breaks empty without a calendar); dispatching rules via `simulation.planners.dispatching.dispatch_planner(sequencing, assignment)`, which runs `dispatch(..., snapshot)` ([11](11_dispatching-rules.md) §5); CP-SAT via `simulation.planners.cpsat.cpsat_planner(time_limit, change_budget, ...)` with the change budget as a constraint ([12](12_cp-sat.md) §7).
+- Planner interface: `planner(ci, snapshot, current_plan) -> Plan(assignments, breaks)` (`model.schedule.Plan`, a NamedTuple; breaks empty without a calendar); dispatching rules via `simulation.planners.dispatching.dispatch_planner(sequencing, assignment)`, which runs `dispatch(..., snapshot)` ([11](11_dispatching-rules.md) §5); CP-SAT via `simulation.planners.cpsat.cpsat_planner(time_limit, ...)` ([12](12_cp-sat.md) §7).
 - The feasibility checker with snapshot: `check_schedule(ci, plan, snapshot)` reports C6 and C7 ([01](01_basic-fjsp.md) §5).
 - The frozen part as seen by a planner: `simulation.sim.snapshot` ([13](13_des.md) §6).
 
@@ -186,13 +224,13 @@ Complete rescheduling on the same plan, b1 takes 4 instead of 2, $\delta_C = 0$,
 |---|---|---|
 | repair only | – | 13 |
 | with rescheduling | t = 5: projected 13 instead of 12, accepted; t = 6: 14, accepted | 14 (worse than repair only) |
-| with rescheduling, budget $\kappa = 0$ | both rejected (2 changed machines each) | 13 |
+| with rescheduling, budget $\kappa = 0$ (historical: the change budget $\kappa$ was removed on 2026-11-28, protocol (139)) | both rejected (2 changed machines each) | 13 |
 
 **Observation:** a rule-based complete rescheduling of a good plan can make the makespan worse than simply repairing it. An earlier version rejected such plans (improvement condition); it was removed because the makespan is not the only relevant objective, and stability is to enter the objective later.
 
 Starting instead from the weaker plan SPT + least load (makespan 15), b1 takes 6 instead of 4, planner ECT + SPT: repair alone realizes 17; at $t = 6$ the new plan projects 14 < 16 and is accepted; realized makespan 14.
 
-With CP-SAT as planner the same cases give: good plan 13 (all machines kept, no worse than repair); weak plan 16 / 15 / 14 for $\kappa = 0 / 1 / 2$ ([12](12_cp-sat.md) §7). The budget trades stability against makespan.
+With CP-SAT as planner the same cases give: good plan 13 (all machines kept, no worse than repair); weak plan 14 (with a change budget $\kappa = 0 / 1$ also 16 / 15 (historical: the change budget $\kappa$ was removed on 2026-11-28, protocol (139))).
 
 On the Brandimarte instances with random disturbances ($\sigma = 0.3$, start offsets $q = 0.5$, $a = b = 5$, 2 seeds, best dispatching plan, $\delta_C = 2$, $\delta_S = 10$, planner ECT + SPT, no budget) 36 complete reschedulings were triggered and accepted; all realized schedules satisfy C1, C3, C4, C5 (tests).
 
@@ -205,7 +243,7 @@ mk01, 10 scenarios per setting (seeds 0–9), best dispatching plan as start pla
 | rule SPT + ECT, $\delta_C = 2$, $\delta_S = 10$ | 44.3 (1.6 reschedulings) | 55.0 (5.7) |
 | CP-SAT 0.5 s, $\delta_C = 2$, $\delta_S = 10$ | 43.7 (1.6) | 51.7 (6.1) |
 | CP-SAT, $\delta_C = 0$ | 42.8 (8.4) | 50.0 (21.0) |
-| CP-SAT $\kappa = 5$, $\delta_C = 0$ | 41.9 (7.9) | 50.3 (21.3) |
+| CP-SAT $\kappa = 5$, $\delta_C = 0$ (historical: the change budget $\kappa$ was removed on 2026-11-28, protocol (139)) | 41.9 (7.9) | 50.3 (21.3) |
 
 With the OVERDUE event the means are unchanged on mk01 (overruns are seen through other events soon enough there); only the numbers of reschedulings rise slightly. Before the anchor, $\delta_C = 2$ triggered 0.1 reschedulings per run with offsets and realized 58.7 (drift). Repair alone gains nothing with start offsets: late workers keep the plan behind, so an operation is rarely ready before its planned start (no use for a left shift).
 
@@ -222,14 +260,17 @@ With the OVERDUE event the means are unchanged on mk01 (overruns are seen throug
   days=1)` (frozen horizon and promises around any planner; `planner.frozen`, `planner.broken` per call),
   `frozen_keys` ($O^{\mathrm{fr}}_t$), `same_time_working_days_later` ($t^{\mathrm{fr}}$), `order_ends`;
   `simulation.sim.snapshot.with_frozen_horizon(snapshot, current, until, open_ops)` fixes the set as running
-  operations (moved from the MES bridge, its decision 19; the bridge calls it). `objectives.promise_tardiness(promises)`
+  operations and the planned breaks before `until` as taken ones (moved from the MES bridge, its decision 19; the
+  bridge calls it). The planner sees the repaired plan's breaks not started yet as `Snapshot.planned_breaks` (set by
+  `rescheduling._reschedule`; planners ignore them). `objectives.promise_tardiness(promises)`
   (O8), `phantom_objective(..., promises)`. CP-SAT and the rules need no change for (C7$^h$): the frozen part is C7.
   Fix in `dispatching._dispatch`: a frozen operation is never made ready when its last predecessor is placed (before,
   a frozen s-batch member after an open predecessor was planned twice; from a DES snapshot every predecessor of a
   frozen operation is frozen, so this never occurred). Run modes `-stable` in `notebooks/phantom_runs.py`. Tests
   `tests/test_stability.py` (8): $t^{\mathrm{fr}}$ by hand, (O8) by hand, the horizon keeps what starts before it
   except the p-batches, closed under predecessors, an s-batch only whole, a later plan keeps the first promise,
-  CP-SAT keeps the promises of its hint, zero-disturbance with the rule, phantoms and promises.
+  CP-SAT keeps the promises of its hint, the fixed operations keep their workers and the breaks before the
+  horizon's end stay (rule and CP-SAT), zero-disturbance with the rule, phantoms and promises.
 
 ## 6. Assumptions and open points
 
@@ -241,7 +282,10 @@ With the OVERDUE event the means are unchanged on mk01 (overruns are seen throug
 - **Direction of the triggers (open, user's objection 2026-11-04):** $\Delta C$, $\Delta S$ and $\Delta f$ are two-sided: a repaired plan that is better than the anchor also triggers. Argument for it (own, untested): an early finish frees capacity that the repair cannot use beyond left-shifting tight operations (machines and order stay), a complete rescheduling might. Against it: for tardiness the value cannot fall below 0, so a trigger from 1 to 0 has nothing to gain; for the makespan the gain is speculative. Candidate: $\Delta f > \delta_f$ one-sided (only a projected worsening), the makespan and shift triggers decided by an ablation (two-sided vs. one-sided).
 - **Ablation of the start-shift trigger (open):** max ($\delta_S$) vs. mean ($\delta_{S,\mathrm{mean}}$) vs. both vs. neither on mk01 (notebook `04_rescheduling`); the mean is implemented (2026-11-04), not yet evaluated.
 - **Dynamic threshold (later):** a threshold that depends on the state, e.g. relative to the remaining work, $\lvert \Delta C \rvert > \delta \cdot (\max_o \bar C^A_o - t)$. Own idea, no source yet **[uncertain]**; to be checked in the literature before use.
-- **Stability:** a new plan with too many changed machine (later worker) assignments is not wanted. Implemented for dispatching rules: a plan exceeding the budget $\kappa$ is rejected and the repaired plan kept. Implemented for CP-SAT: the budget as a constraint (ε-constraint, Dauzère-Pérès et al., 2024, p. 416), so that the planner finds the best plan within it ([12](12_cp-sat.md) §7). Implemented for the GA: plans rank first by their changes beyond the budget, and the warm start from the current plan keeps every machine, so the GA's plan stays within it ([14](14_genetic-algorithm.md) §3b). Later stability as an objective term (Dauzère-Pérès et al., 2024, p. 415).
+- **Stability:** until 2026-11-28 a change budget $\kappa$ on the changed machine assignments (rejection for
+  the rules, a constraint for CP-SAT, an ε-constraint in the sense of Dauzère-Pérès et al., 2024, p. 416; a rank for
+  the GA and MCTS). Removed (user): stability is the frozen horizon (C7$^h$) and the promises (O8), §3, the same for
+  every planner; stability as an objective term in the sense of Dauzère-Pérès et al. (2024, p. 415) is (O8).
 - **Frozen horizon (implemented 2026-11-28 as (C7$^h$), one working day, p-batches open; still open: the length,
   and joining further carriers to a fixed oven run instead of leaving it open):** operations of the plan in force that start within $[t, t+F]$ are also kept at a complete rescheduling; new orders and the rest are planned around them. Open: keep start times, or only machine and sequence. Literature check (2026-10-30):
   - Zotero (collection MA), check before Shiau et al. (2026) was added: no source used the term. Closest: Pinedo (2022, `5Y6PACF8`, ch. 17, PDF p. 483, 487, exercise 17.7 on PDF p. 493; printed pages not checked) describes interactive systems in which a user freezes single jobs and reoptimizes the rest around them, optionally with tolerances so that frozen jobs may still move a little.
@@ -262,7 +306,7 @@ With the OVERDUE event the means are unchanged on mk01 (overruns are seen throug
 - Strategies (completely reactive, predictive-reactive, robust pro-active): Li et al. (2021), PDF p. 5; Dauzère-Pérès et al. (2024), p. 415; Ouelhadj & Petrovic (2009), pp. 419–420.
 - Repair vs. complete rescheduling, right-shift, policies periodic/event-driven/hybrid, nervousness: Vieira et al. (2003), pp. 51–55; Ouelhadj & Petrovic (2009), pp. 419–420.
 - Confusion caused by regenerated plans; robustness measure with unchanged sequences; idle-time rule: Pinedo (2022), pp. 494–497.
-- Own: the tight/gap rule of the shift repair (left and right shift), the trigger metrics and thresholds measured against the anchor, the acceptance rule (change budget), the start rule for offsets: late offsets count from actual readiness ([13](13_des.md) §3), the separation of DES and planning tool.
+- Own: the tight/gap rule of the shift repair (left and right shift), the trigger metrics and thresholds measured against the anchor, the start rule for offsets: late offsets count from actual readiness ([13](13_des.md) §3), the separation of DES and planning tool.
 
 ## 8. Change log
 
@@ -301,3 +345,6 @@ With the OVERDUE event the means are unchanged on mk01 (overruns are seen throug
 | 2026-11-09 | uncommitted | Shift repair with workers (phase 4, task 1): share blockers $\operatorname{bl}(\eta)$ in $\beta_o$, $\beta'_o$, no overlap with the frozen part, pending removal at the C7$^o$ end (forced worker change), fixpoint iteration for cross-worker cycles; machine-less operations. |
 | 2026-11-04 | 31b7574–91ebc7c | Mean start deviation $\Delta S_{\mathrm{mean}}$ as a third trigger (`max_mean_shift`), max kept for the ablation; sources for deviation triggers; open: direction of the triggers. Tardiness-trigger examples in notebook `04_rescheduling`. |
 | 2026-11-28 | uncommitted | Stability in the rolling plan: frozen horizon (C7$^h$) with p-batches open, closed under predecessors, s-batches whole; promises $d^{\mathrm{pr}}_k$ and (O8) below the real tardiness (user). Dispatcher fix: frozen operations never made ready. |
+| 2026-11-28 | uncommitted | Change budget $\kappa$ removed (acceptance, CP-SAT constraint, GA and MCTS rank; user); the frozen horizon keeps the planned breaks before its end too (C7$^b$). |
+| 2026-11-28 | uncommitted | $O^{\mathrm{fr}}_t$ only what still fits the snapshot, per machine a prefix, breaks only if they fit (else the window stays free); found in the experiment smoke runs under disturbances. |
+| 2026-11-29 | uncommitted | Triggers in working time: $\Delta S^{\mathrm{wk}}$ (start shift in shift minutes) and $\Delta S^{\mathrm{off}}$ (lost unattended off-shift time of a run); buffer trigger $\Delta B$, one-sided per on-time order (user). |

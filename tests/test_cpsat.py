@@ -11,11 +11,8 @@ from simulation.model.compiled import CompiledInstance, compile_instance
 from simulation.model.instance import Instance
 from simulation.objectives import MAKESPAN
 from simulation.planners.cpsat import solve
-from simulation.planners.dispatching import best_dispatch, dispatch, least_load, spt
-from simulation.planners.repair import repair
-from simulation.sim.des import run
-from simulation.sim.scenario import sample_scenario
-from simulation.sim.snapshot import FrozenOperation, Snapshot, snapshot
+from simulation.planners.dispatching import best_dispatch
+from simulation.sim.snapshot import FrozenOperation, Snapshot
 
 DATA = Path(__file__).parents[1] / "data"
 TOYS = [DATA / "instances" / "toy-3x3.json", DATA / "instances" / "toy-dag-3x4.json"]
@@ -119,23 +116,6 @@ def test_optimum_from_a_snapshot():
     assert result.status == "OPTIMAL" and result.objective == result.bound == 12 and not result.wall_limited
     assert check_schedule(ci, result.schedule, TOY_SNAPSHOT) == []
 
-
-@pytest.mark.parametrize("budget", [0, 2])
-def test_change_budget_limits_new_machine_assignments(budget):
-    inst = load_fjs(DATA / "benchmarks" / "brandimarte" / "BrandimarteMk1.fjs")
-    ci = compile_instance(inst)
-    plan = dispatch(ci, spt, least_load)
-    state, _ = run(ci, plan, sample_scenario(inst, 0.3, seed=1), until=12)
-    snap = snapshot(ci, plan, state)
-    reference = repair(ci, snap, plan)
-    result = solve(ci, time_limit=2, workers=1, snapshot=snap, reference=reference, change_budget=budget,
-                   hint=reference)
-    frozen = {(f.order_id, f.op_id) for f in snap.frozen}
-    changed = sum(a.machine != b.machine for a, b in zip(result.schedule, reference, strict=True)
-                  if (a.order_id, a.op_id) not in frozen)
-    assert changed <= budget
-    assert check_schedule(ci, result.schedule, snap) == []
-    assert result.objective <= max(a.end for a in reference)  # the reference is a feasible solution
 
 
 def test_wall_limited_tells_which_limit_stopped_the_solver():

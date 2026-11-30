@@ -50,24 +50,33 @@ def test_the_horizon_keeps_what_starts_before_it_except_the_p_batches():
     assert kept == {(a.order_id, a.op_id) for a in plan if a.start < until} - oven
     assert oven and not kept & oven and any(a.start < until for a in plan if (a.order_id, a.op_id) in oven)
     assert with_frozen_horizon(snap, plan, 0) is snap  # nothing starts before t = 0: unchanged
+    breaks = dispatch_plan(ci, spt, ect).breaks
+    planned = snap.model_copy(update={"planned_breaks": breaks})
+    assert with_frozen_horizon(planned, plan, until, oven).breaks == tuple(b for b in breaks if b.start < until)
 
 
 def test_stable_planner_keeps_the_horizon_and_promises_every_order():
-    ci, plan = setup()
+    ci = compile_instance(nesting().instance())
+    current = dispatch_plan(ci, spt, ect)
+    plan = current.assignments
     promises: dict[str, int] = {}
     planner = stable_planner(dispatch_planner(mwkr, ect), promises)  # another rule would move everything
-    snap = Snapshot(instance=ci.name, t=0, frozen=())
+    snap = Snapshot(instance=ci.name, t=0, frozen=(), planned_breaks=current.breaks)
     new = planner(ci, snap, plan)
     until = same_time_working_days_later(CAL, 0, 1)
-    before = {(a.order_id, a.op_id): (a.machine, a.start) for a in plan}
-    after = {(a.order_id, a.op_id): (a.machine, a.start) for a in new.assignments}
+    before = {(a.order_id, a.op_id): (a.machine, a.start, a.workers) for a in plan}
+    after = {(a.order_id, a.op_id): (a.machine, a.start, a.workers) for a in new.assignments}
     frozen = frozen_keys(ci, snap, plan, until)
+    # machine, start and workers kept (user 2026-11-28: the workers too), and the breaks before the horizon's end
     assert planner.frozen == len(frozen) > 0 and all(after[k] == before[k] for k in frozen)
+    assert any(w for k in frozen for w in before[k][2])
+    kept = [b for b in current.breaks if b.start < until]
+    assert kept and set(kept) <= set(new.breaks)
     for k in frozen:  # closed under predecessors, no p-batch operation
         o = ci.op_index[k]
         assert ci.batch_capacity[o] == 1 and all(ci.op_keys[q] in frozen for q in ci.predecessors[o])
-    assert any(ci.batch_capacity[ci.op_index[k]] > 1 and s < until for k, (_, s) in before.items())
-    assert check_schedule(ci, new.assignments, breaks=new.breaks) == []
+    assert any(ci.batch_capacity[ci.op_index[k]] > 1 and s < until for k, (_, s, _) in before.items())
+    assert check_schedule(ci, new.assignments, snap, new.breaks) == []
     assert set(promises) == set(ci.order_ids) and planner.broken == 0
     assert all(next_cutoff(CAL, e) == promises[k] for k, e in order_ends(ci, new.assignments).items())
 
@@ -85,14 +94,23 @@ def test_a_later_plan_keeps_the_first_promise():
 
 
 def test_cpsat_with_promises_keeps_them_when_the_hint_does():
-    ci, plan = setup()
+    """With the horizon's workers and breaks fixed as well (C7^h)."""
+    ci = compile_instance(nesting().instance())
+    current = dispatch_plan(ci, spt, ect)
+    plan = current.assignments
     promises = {k: next_cutoff(CAL, e) for k, e in order_ends(ci, plan).items()}
     inner = cpsat_planner(objective=phantom_objective(60, is_phantom, promises), workers=1, deterministic_time=2.0,
                           time_limit=60)
     planner = stable_planner(inner, promises)
-    new = planner(ci, Snapshot(instance=ci.name, t=0, frozen=()), plan)
+    snap = Snapshot(instance=ci.name, t=0, frozen=(), planned_breaks=current.breaks)
+    new = planner(ci, snap, plan)
     assert inner.last["status"] in ("OPTIMAL", "FEASIBLE") and planner.broken == 0
-    assert check_schedule(ci, new.assignments, breaks=new.breaks) == []
+    assert check_schedule(ci, new.assignments, snap, new.breaks) == []
+    until = same_time_working_days_later(CAL, 0, 1)
+    assert {b for b in current.breaks if b.start < until} <= set(new.breaks)
+    kept = {(a.order_id, a.op_id): a.workers for a in plan}
+    assert all(kept[a.order_id, a.op_id] == a.workers for a in new.assignments
+               if (a.order_id, a.op_id) in frozen_keys(ci, snap, plan, until))
 
 
 def test_zero_disturbance_with_the_stability_rule_and_phantoms():

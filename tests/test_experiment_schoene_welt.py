@@ -1,0 +1,99 @@
+"""Schöne-Welt experiments (user 2026-11-28): scripted day scenarios, a target load for the disturbances, phantoms and
+the stability rule as policy options (src/simulation/experiment.py, math/07 §3b, math/22 §3)."""
+
+import math
+from pathlib import Path
+from statistics import mean
+
+import pytest
+from pydantic import ValidationError
+
+from simulation.arrival_generator import day_variants
+from simulation.carrier_generator import CarrierGeneratorParams
+from simulation.experiment import Days, ExperimentConfig, run_one
+from simulation.io.json_loader import read_model
+from simulation.sim.scenario import sample_scenario
+from test_phantoms import nesting
+
+ROOT = Path(__file__).parents[1]
+BASE = read_model(ROOT / "data/generator/fidentis-schoene-welt.json", CarrierGeneratorParams).model_dump(mode="json")
+SEEDS = (1, 2, 3)
+
+
+def config(policies, days=None, **changes) -> ExperimentConfig:
+    arrivals = {"seed": 0, "base": BASE, "rates": {}, "window_days": 7, "backlog": 4, "due_working_days": 5}
+    days = days or {"kind": "constant", "warmup": 1, "measure": 2, "runout": 1}
+    return ExperimentConfig.model_validate({"name": "sw", "arrivals": arrivals, "seeds": list(SEEDS), "days": days,
+                                            "sigma": 0.0, "q": 1.0, "time_limit": 20, "deterministic_time": 1.0,
+                                            "policies": policies} | changes)
+
+
+def test_day_schedules_by_hand():
+    mean_day = (5, 5, 5, 5)
+    d = Days(kind="constant", warmup=1, measure=3, runout=1)
+    assert d.schedule(1, SEEDS) == (mean_day,) * 5
+    peak = Days(kind="peak", warmup=1, measure=4, runout=0, peak_start=1, peak_length=2)
+    assert peak.schedule(1, SEEDS) == (mean_day, mean_day, (5,) * 5, (5,) * 5, mean_day)
+    one = Days(kind="one_day", warmup=1, measure=3, runout=0, deviation_day=2)
+    variants = day_variants(0, len(SEEDS), 4, 5, (2, 8), 0.35)
+    assert [one.schedule(s, SEEDS)[3] for s in SEEDS] == list(variants)  # the i-th seed takes the i-th variant
+    assert all(one.schedule(s, SEEDS)[:3] == (mean_day,) * 3 for s in SEEDS)
+    daily = Days(kind="daily", warmup=2, measure=20, runout=1)
+    days = daily.schedule(7, SEEDS)
+    assert days[:2] == (mean_day,) * 2 and days[-1] == mean_day and days[2:22] == day_variants(7, 20, 4, 5, (2, 8), 0.35)
+
+
+def test_the_deviating_day_averages_to_the_mean_over_the_seeds():
+    seeds = tuple(range(1, 21))
+    one = Days(kind="one_day", warmup=0, measure=1, runout=0, deviation_day=0)
+    days = [one.schedule(s, seeds)[0] for s in seeds]
+    assert mean(len(d) for d in days) == 4 and mean(x for d in days for x in d) == 5
+
+
+@pytest.mark.parametrize("bad", [{"kind": "one_day", "measure": 3, "deviation_day": 3},
+                                 {"kind": "peak", "measure": 4, "peak_start": 2, "peak_length": 3},
+                                 {"kind": "weekly"}])
+def test_bad_day_schedules_rejected(bad):
+    with pytest.raises(ValidationError):
+        Days.model_validate(bad)
+
+
+def test_the_mean_factor_scales_the_disturbances():
+    inst = nesting().instance()
+    plain = sample_scenario(inst, 0.2, 3, keyed=True)
+    scaled = sample_scenario(inst, 0.2, 3, keyed=True, mean=1.2)
+    assert all(math.isclose(b.factor, 1.2 * a.factor) for a, b in zip(plain.factors, scaled.factors, strict=True))
+    assert all(f.factor == pytest.approx(1.1) for f in sample_scenario(inst, 0.0, 3, keyed=True, mean=1.1).factors)
+    c = config({"rule": {"planner": "rule"}}, load_target=0.95)
+    assert c.mean_factor == pytest.approx(0.95 / 0.78) and config({"rule": {"planner": "rule"}}).mean_factor == 1
+
+
+def test_phantoms_need_scripted_days_and_no_hindsight():
+    data = config({"rule": {"planner": "rule"}}).model_dump()
+    with pytest.raises(ValidationError, match="phantoms need scripted"):
+        ExperimentConfig.model_validate(data | {"days": None, "policies": {"p": {"planner": "rule", "phantoms": "loaded"}}})
+    with pytest.raises(ValidationError, match="not hindsight"):
+        config({"p": {"planner": "cpsat", "stable": True, "hindsight": True}})
+
+
+def test_old_configurations_keep_their_hash():
+    from test_experiment import config as old
+
+    c = old()
+    explicit = ExperimentConfig.model_validate(c.model_dump() | {"days": None, "load_target": None, "base_load": 0.5,
+                                                                "policies": {k: p.model_dump() | {"stable": False}
+                                                                             for k, p in c.policies.items()}})
+    assert explicit.digest() == c.digest()
+
+
+def test_a_short_run_per_policy_kind(tmp_path):
+    """Rule, CP-SAT with phantoms and the stability rule, the GA with phantoms; disturbances at 95 % load."""
+    c = config({"rule": {"planner": "rule"},
+                "cpsat-stable": {"planner": "cpsat", "phantoms": "loaded", "stable": True},
+                "ga-stable": {"planner": "ga", "generations": 2, "phantoms": "empty", "stable": True}},
+               days={"kind": "constant", "warmup": 1, "measure": 1, "runout": 0}, sigma=0.2, q=0.5, load_target=0.95,
+               deterministic_time=0.3)
+    for p in c.policies:
+        row = run_one(c, p, 1, tmp_path)
+        assert row["measured_orders"] == 4 and row["measured_tardy"] >= 0 and row["arrival_reschedulings"] >= 1
+        assert ("measured_broken_promises" in row) == c.policies[p].stable

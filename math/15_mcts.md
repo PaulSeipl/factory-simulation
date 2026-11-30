@@ -48,9 +48,8 @@ key is $(o, m, \mathrm{ot}^{\mathrm{al}})$. `MctsParams.overtime = False` switch
 
 ## 3. Algorithm
 
-Value of a plan $\pi$: $f(\pi)$, the objective's value. With a change budget $\kappa$ it becomes
-$(\chi(\pi) - \kappa)^+ (\mathrm{spr}(f) + 1) + f(\pi)$. So one change beyond the budget outweighs any objective
-difference, the same order as the GA's rank ([14](14_genetic-algorithm.md) §3b).
+Value of a plan $\pi$: $f(\pi)$, the objective's value (a change budget, removed on 2026-11-28, ranked plans
+over it behind all others).
 
 1. **Incumbent and rollout rule.** Evaluate the current plan (decoded as the GA does) and the 15 rule plans. The
    best of them is the first incumbent. The best **joint** rule plan names the rollout rule, so the tree chooses
@@ -85,14 +84,14 @@ Any `Objective` ([14](14_genetic-algorithm.md) §4); in the experiments, the wor
 ## 5. Implementation in code
 
 - **Module:** `simulation.planners.mcts`.
-  - `solve_mcts(ci, objective, params, snapshot, current, change_budget) -> MctsResult` (plan, value, evaluations,
-    decisions, rollout rule, `wall_limited`, `over_budget`).
-  - `mcts_planner(objective, params, change_budget)`: the planner interface of [05](05_rescheduling-frozen-part.md)
+  - `solve_mcts(ci, objective, params, snapshot, current) -> MctsResult` (plan, value, evaluations,
+    decisions, rollout rule, `wall_limited`).
+  - `mcts_planner(objective, params)`: the planner interface of [05](05_rescheduling-frozen-part.md)
     §3, `planner.last` as for the GA.
 - **Parameters:** `MctsParams(iterations` $= N^{\mathrm{it}} = 20$, `width` $= N^{\mathrm{wid}} = 5$,
   `exploration` $= \beta = \sqrt 2$, `time_limit = None)`. All are own choices, to be tuned in M3. The time limit is a
   safety net checked before every rollout; when it stops the search, the incumbent is returned.
-- **Shared with the GA:** `budget_excess` (change budget), `decode(encode(current))` (warm start).
+- **Shared with the GA:** `decode(encode(current))` (warm start).
 - **Experiments:** planner `"mcts"` in `PolicyConfig` with the required `iterations`; the configuration's
   `time_limit` is the safety net ([07](07_order-arrivals.md) §6).
 - **Resuming at the root** (2026-11-22): the root keeps a checkpoint of the dispatcher before its decision
@@ -117,7 +116,7 @@ Tests (`tests/test_mcts.py`):
 - time limit;
 - from a snapshot, warm start;
 - zero disturbance (DES realizes the plan);
-- rescheduling in the DES and change budget 0, as for the GA;
+- rescheduling in the DES, as for the GA;
 - one negative test per parameter rule.
 
 **Exploration** (`toy-dag-3x4`, $N^{\mathrm{wid}} = 5$):
@@ -257,3 +256,4 @@ candidates.
 | 2026-11-22 | uncommitted | §5a M3: comparison at 60 s against rule, CP-SAT and three GA variants (`notebooks/mcts_compare.py`). |
 | 2026-11-22 | uncommitted | §5: rollouts resume from the root's checkpoint (`dispatch_until`); same plans, about 2× faster. |
 | 2026-11-22 | uncommitted | §2, §3, §5b M4: overtime in the action (`MctsParams.overtime`, overtime candidates of the dispatcher); comparison rerun. |
+| 2026-11-28 | uncommitted | Change budget removed (user). |

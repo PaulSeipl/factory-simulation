@@ -36,7 +36,7 @@ def test_metrics_without_disturbance():
     m = run_metrics(TOY, PLAN, execute(TOY, PLAN, policy=ReschedulingPolicy()))
     assert m == {"planned_makespan": 11, "makespan": 11, "mean_flow_time": pytest.approx(23 / 3),
                  "mean_start_deviation": 0, "machine_changes": 0, "repairs": 0, "reschedulings": 0,
-                 "accepted_reschedulings": 0, "planner_time": 0}
+                 "planner_time": 0}
 
 
 def test_metrics_with_repair_only():
@@ -54,7 +54,7 @@ def test_metrics_with_rescheduling():
                                        ReschedulingPolicy(dispatch_planner(spt), max_makespan_change=2)))
     assert (m["makespan"], m["mean_flow_time"], m["mean_start_deviation"]) == (14, pytest.approx(32 / 3),
                                                                                pytest.approx(2 / 9))
-    assert (m["machine_changes"], m["reschedulings"], m["accepted_reschedulings"]) == (1, 1, 1)
+    assert (m["machine_changes"], m["reschedulings"]) == (1, 1)
     assert m["planner_time"] > 0
 
 

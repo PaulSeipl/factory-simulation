@@ -37,13 +37,26 @@ from pydantic import (
     model_validator,
 )
 
-from simulation.arrival_generator import ArrivalParams, generate_arrival_instance
+from simulation.arrival_generator import ArrivalParams, day_variants, generate_arrival_instance, nesting_times
+from simulation.calendar import days_late, next_cutoff
 from simulation.control.nesting import Nesting
+from simulation.control.phantoms import is_phantom, phantom_planner, phantom_symmetry
 from simulation.control.rescheduling import ReschedulingPolicy, execute
+from simulation.control.stability import order_ends, stable_planner
 from simulation.io.json_loader import read_model, write_csv, write_jsonl
 from simulation.metrics import run_metrics
 from simulation.model.compiled import CompiledInstance, compile_instance, compile_visible
-from simulation.objectives import expected, planner_scenarios, worker_objective_with_slack
+from simulation.objectives import (
+    OVERTIME,
+    TOTAL_TARDINESS,
+    cutoff_slack,
+    expected,
+    lexicographic,
+    phantom_objective,
+    planner_scenarios,
+    promise_tardiness,
+    worker_objective_with_slack,
+)
 from simulation.planners.buffer import inflate, quantile_factor, shorten
 from simulation.planners.cpsat import CpSatResult, cpsat_planner, solve
 from simulation.planners.dispatching import dispatch_planner, ect, spt
@@ -61,6 +74,12 @@ class PolicyConfig(BaseModel):
     max_makespan_change: NonNegativeInt | None = None  # thresholds of math/05 §3
     max_shift: NonNegativeInt | None = None
     period: NonNegativeInt | None = None
+    # math/05 §3, user 2026-11-29: start shift in working minutes, lost off-shift minutes of an unattended run,
+    # an early finish while tardiness or overtime remains, an on-time order losing cutoff buffer (O7, `buffer`)
+    max_work_shift: NonNegativeInt | None = None
+    max_night_loss: NonNegativeInt | None = None
+    early_finish: PositiveInt | None = None
+    max_buffer_loss: NonNegativeInt | None = None
     # GA only, and required there: generations per complete rescheduling (decide the result, as CP-SAT's
     # deterministic time does; the configuration's time_limit is the wall-clock safety net)
     generations: PositiveInt | None = None
@@ -76,6 +95,11 @@ class PolicyConfig(BaseModel):
     robust: Literal["expected", "buffer"] | None = None
     n_scenarios: PositiveInt | None = None
     alpha: float | None = Field(default=None, gt=0, lt=1)
+    # phantom orders of the next nesting days in the plan (math/33 (N6)), cut from the empty or the loaded shop;
+    # needs scripted `days` (the forecast is their mean). None: no phantoms
+    phantoms: Literal["empty", "loaded"] | None = None
+    # the stability rule of math/05 §3: frozen horizon of one working day and promised shipping cutoffs (O8)
+    stable: bool = False
 
     @model_validator(mode="after")
     def check_search_limits(self):
@@ -97,6 +121,56 @@ class PolicyConfig(BaseModel):
         return self
 
 
+class Days(BaseModel):
+    """Scripted arrivals of the schöne Welt (math/07 §3b, user 2026-11-28): `warmup` days of `orders` orders of `size`
+    telescopes, `measure` days by `kind`, `runout` days as the warm-up. Metrics `measured_*` cover the orders nested
+    on the measured days.
+
+    - constant: every day the mean;
+    - one_day: measured day `deviation_day` is variant i of `day_variants(variants_seed, len(seeds))` for the i-th
+      seed, so over all seeds the deviating day averages exactly to the mean;
+    - daily: every measured day a variant, `day_variants(seed, measure)` (exact mean over the measured days);
+    - peak: measured days `peak_start` .. `peak_start + peak_length - 1` have `peak_orders` orders (the forecast of
+      the phantoms stays the mean)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+    kind: Literal["constant", "one_day", "daily", "peak"]
+    orders: PositiveInt = 4
+    size: PositiveInt = 5
+    warmup: NonNegativeInt = 5
+    measure: PositiveInt = 20
+    runout: NonNegativeInt = 5
+    size_range: tuple[PositiveInt, PositiveInt] = (2, 8)  # the variants' sizes (the base's count_range)
+    size_sigma: PositiveFloat = 0.35  # log-normal sigma of the sizes (the base's count_lognormal)
+    deviation_day: NonNegativeInt = 5
+    variants_seed: int = 0
+    peak_orders: PositiveInt = 5
+    peak_start: NonNegativeInt = 5
+    peak_length: PositiveInt = 5
+
+    @model_validator(mode="after")
+    def check_days(self):
+        if self.kind == "one_day" and self.deviation_day >= self.measure:
+            raise ValueError(f"deviation_day {self.deviation_day} outside the {self.measure} measured days")
+        if self.kind == "peak" and self.peak_start + self.peak_length > self.measure:
+            raise ValueError("the peak must lie within the measured days")
+        return self
+
+    def schedule(self, seed: int, seeds: tuple[int, ...]) -> tuple[tuple[int, ...], ...]:
+        """Sizes of the orders accepted on each working day (`ArrivalParams.days`)."""
+        mean = (self.size,) * self.orders
+        measured = [mean] * self.measure
+        variants = lambda s, n: day_variants(s, n, self.orders, self.size, self.size_range, self.size_sigma)  # noqa: E731
+        if self.kind == "one_day":
+            measured[self.deviation_day] = variants(self.variants_seed, len(seeds))[seeds.index(seed)]
+        elif self.kind == "daily":
+            measured = list(variants(seed, self.measure))
+        elif self.kind == "peak":
+            for d in range(self.peak_start, self.peak_start + self.peak_length):
+                measured[d] = (self.size,) * self.peak_orders
+        return (mean,) * self.warmup + tuple(measured) + (mean,) * self.runout
+
+
 class ExperimentConfig(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
     name: str
@@ -114,7 +188,28 @@ class ExperimentConfig(BaseModel):
     # CP-SAT threads per call (start plan and rescheduling). Above 1 the result is not reproducible: it depends on
     # thread timing, so the machine and its load enter the plans (one machine type per table, scripts/README.md)
     workers: PositiveInt = 1
+    # scripted arrivals (schöne Welt); then nesting binds every order and the objective is that of the rolling plan
+    # (real tardiness, [promises], [phantoms], overtime, cutoff buffer; math/33 §4). None: `arrivals` as given
+    days: Days | None = None
+    # target utilization of the bottleneck with disturbances (user 2026-11-28): the duration factors get the mean
+    # load_target / base_load (math/22 §3); base_load is the bottleneck's utilization without disturbances
+    load_target: float | None = Field(default=None, gt=0, lt=1.5)
+    base_load: float = Field(default=0.78, gt=0, le=1)  # the schöne Welt's mills without overtime, protocol (122)
     policies: dict[str, PolicyConfig] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def check_days(self):
+        if self.days is not None and self.arrivals.days is not None:
+            raise ValueError("give the scripted days either in `days` or in `arrivals.days`")
+        if bad := sorted(k for k, p in self.policies.items() if p.phantoms is not None and self.days is None):
+            raise ValueError(f"policies {bad}: phantoms need scripted `days` (their forecast)")
+        if bad := sorted(k for k, p in self.policies.items() if (p.stable or p.phantoms) and p.hindsight):
+            raise ValueError(f"policies {bad}: phantoms and the stability rule are for the rolling plan, not hindsight")
+        return self
+
+    @property
+    def mean_factor(self) -> float:
+        return 1.0 if self.load_target is None else self.load_target / self.base_load
 
     @model_validator(mode="after")
     def check_hindsight(self):
@@ -131,6 +226,13 @@ class ExperimentConfig(BaseModel):
                               for k, p in self.policies.items()}}  # start, robust, ... added 2026-11-23
         if self.workers == 1:  # added 2026-11-28
             unset["workers"] = True
+        for k, p in self.policies.items():  # added 2026-11-28
+            unset["policies"][k] |= {f for f, v in (("phantoms", None), ("stable", False)) if getattr(p, f) == v}
+            unset["policies"][k] |= {f for f in ("max_work_shift", "max_night_loss", "early_finish", "max_buffer_loss")
+                                     if getattr(p, f) is None}  # added 2026-11-29
+        unset |= {f: True for f in ("days", "load_target") if getattr(self, f) is None}  # added 2026-11-28
+        if self.load_target is None:
+            unset["base_load"] = True
         return hashlib.sha256(self.model_dump_json(exclude=unset).encode()).hexdigest()[:12]
 
 
@@ -155,10 +257,22 @@ def run_one(config: ExperimentConfig, policy_name: str, seed: int, out: Path) ->
     commit = _commit()  # at the start: the code this run imported (edits during a long run do not count)
     pc = config.policies[policy_name]
     arrivals = config.arrivals.model_copy(update={"seed": seed})
-    nesting = Nesting(arrivals) if arrivals.norm is not None else None  # release during the run (math/33 (N5))
+    if (days := config.days) is not None:  # validated again: the window must cover the scripted days
+        n = days.warmup + days.measure + days.runout
+        arrivals = ArrivalParams(**dict(arrivals) | {"rates": {}, "days": days.schedule(seed, config.seeds),
+                                                      "window_days": 7 * (n // 5 + 2)})
+    # release during the run (math/33 (N5)); with scripted days every accepted order is bound at its nesting
+    nesting = Nesting(arrivals) if arrivals.norm is not None or days is not None else None
     inst = nesting.instance() if nesting else generate_arrival_instance(arrivals)
     ci, at = compile_instance(inst), compile_visible(inst)
-    objective = worker_objective_with_slack(config.buffer)
+    promises: dict[str, int] = {}  # promised shipping cutoffs (math/05 (O8)), filled by the stability rule
+    if days is None:
+        objective = worker_objective_with_slack(config.buffer)
+    elif pc.phantoms is not None:
+        objective = phantom_objective(config.buffer, is_phantom, promises if pc.stable else None)
+    else:
+        objective = lexicographic(TOTAL_TARDINESS, *([promise_tardiness(promises)] if pc.stable else []), OVERTIME,
+                                  cutoff_slack(config.buffer))
     # the robust GA's objective: its own scenarios, seeds disjoint from the episode's (the DES uses `seed` itself)
     planner_objective = objective if pc.robust != "expected" else expected(objective, planner_scenarios(
         config.sigma, range(PLANNER_SEEDS * (seed + 1), PLANNER_SEEDS * (seed + 1) + pc.n_scenarios), config.q,
@@ -177,17 +291,26 @@ def run_one(config: ExperimentConfig, policy_name: str, seed: int, out: Path) ->
         raise RuntimeError(f"{config.name}/{policy_name}/{seed}: no start plan ({start.status})")
     planner = {
         "cpsat": lambda: cpsat_planner(config.time_limit, config.workers, seed, objective=objective,
-                                       deterministic_time=config.deterministic_time),
+                                       deterministic_time=config.deterministic_time,
+                                       symmetry=phantom_symmetry if pc.phantoms else None),
         "rule": lambda: dispatch_planner(spt, ect),
         "ga": lambda: ga_planner(planner_objective, GaParams(generations=pc.generations, time_limit=config.time_limit,
                                                      seed=seed, patience=pc.patience)),
         "mcts": lambda: mcts_planner(objective, MctsParams(iterations=pc.iterations, time_limit=config.time_limit)),
     }[pc.planner]()
+    if pc.phantoms is not None:  # the forecast: every nesting weekday the mean day
+        forecast = dict.fromkeys(arrivals.nesting_days, (days.size,) * days.orders)
+        planner = phantom_planner(planner, nesting, forecast, truncation=pc.phantoms)
+    if pc.stable:  # outermost: the promises come from the plan with the phantoms (user 2026-11-28)
+        planner = stable_planner(planner, promises)
+    buffer_loss = ({"max_buffer_loss": pc.max_buffer_loss, "buffer": config.buffer}
+                   if pc.max_buffer_loss is not None else {})
     policy = ReschedulingPolicy(planner=planner, max_makespan_change=pc.max_makespan_change,
-                                max_shift=pc.max_shift, period=pc.period)
+                                max_shift=pc.max_shift, period=pc.period, max_work_shift=pc.max_work_shift,
+                                max_night_loss=pc.max_night_loss, early_finish=pc.early_finish, **buffer_loss)
     def scenario_for(instance):  # keyed with nesting: an operation's draws do not depend on the packages (math/22)
         return sample_scenario(instance, config.sigma, seed, config.q, config.max_early, config.max_late,
-                               keyed=nesting is not None)
+                               keyed=nesting is not None, mean=config.mean_factor)
 
     t0 = time.perf_counter()
     result = execute(ci, start.schedule, scenario_for(inst), policy, start.breaks,
@@ -205,7 +328,23 @@ def run_one(config: ExperimentConfig, policy_name: str, seed: int, out: Path) ->
             "start_wall_limited": start.wall_limited, "wall_time": round(time.perf_counter() - t0, 1),
             "bottleneck_load": bottleneck_load(result.schedule)} | run_metrics(ci, start.schedule, result) | (
         {"mean_pool_time": sum(o.arrival - o.accepted for o in inst.orders) / len(inst.orders),
-         "max_pool_time": max(o.arrival - o.accepted for o in inst.orders)} if nesting is not None else {})
+         "max_pool_time": max(o.arrival - o.accepted for o in inst.orders)} if nesting is not None else {}) | (
+        measured(ci, inst, arrivals, days, result.schedule, promises, pc.stable) if days is not None else {})
+
+
+def measured(ci, inst, arrivals: ArrivalParams, days: Days, schedule, promises: dict[str, int], stable: bool) -> dict:
+    """Metrics over the orders nested on the measured days (math/23): count, tardy orders, missed cutoffs, mean
+    lead time from acceptance (minutes), and with the stability rule the orders shipping after their promise."""
+    times = nesting_times(arrivals, 10**7)
+    lo, hi = times[days.warmup], times[days.warmup + days.measure - 1]
+    ends, cal = order_ends(ci, schedule), ci.calendar
+    orders = [o for o in inst.orders if lo <= o.arrival <= hi]
+    late = [days_late(cal, o.due_date, ends[o.id]) for o in orders]
+    return {"measured_orders": len(orders), "measured_tardy": sum(x > 0 for x in late),
+            "measured_tardy_days": sum(late),
+            "measured_lead_time": round(sum(ends[o.id] - o.accepted for o in orders) / max(1, len(orders)), 1)} | (
+        {"measured_broken_promises": sum(next_cutoff(cal, ends[o.id]) > promises[o.id] for o in orders
+                                         if o.id in promises)} if stable else {})
 
 
 def bottleneck_load(schedule) -> float:

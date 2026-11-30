@@ -12,7 +12,7 @@ def test_without_a_file_the_defaults_apply():
     c = SchedulerConfig.load(None)
     assert (c.solver.sequencing, c.safety_poll_minutes) == ("spt", 5)
     p = c.rescheduling_policy()
-    assert p.planner is not None and p.period is None and p.change_budget is None
+    assert p.planner is not None and p.period is None
 
 
 def test_a_file_sets_the_solver_and_the_policy(tmp_path):
@@ -21,7 +21,7 @@ def test_a_file_sets_the_solver_and_the_policy(tmp_path):
         json.dumps(
             {
                 "solver": {"sequencing": "edd", "assignment": "least_load"},
-                "policy": {"max_shift": 60, "period": 480, "change_budget": 3},
+                "policy": {"max_shift": 60, "period": 480},
                 "safety_poll_minutes": 2,
             }
         ),
@@ -29,7 +29,7 @@ def test_a_file_sets_the_solver_and_the_policy(tmp_path):
     )
     c = SchedulerConfig.load(f)
     p = c.rescheduling_policy()
-    assert (p.max_shift, p.period, p.change_budget) == (60, 480, 3)
+    assert (p.max_shift, p.period) == (60, 480)
     assert c.safety_poll_minutes == 2 and c.solver.sequencing == "edd"
 
 
@@ -39,7 +39,7 @@ def test_a_file_sets_the_solver_and_the_policy(tmp_path):
         {"solver": {"sequencing": "fastest"}},  # unknown rule
         {"solver": {"assignment": "nearest"}},  # unknown assignment rule
         {"policy": {"period": 0}},  # not positive
-        {"policy": {"change_budget": -1}},
+        {"policy": {"change_budget": 3}},  # removed 2026-11-28 (thesis protocol (139)): unknown key
         {"safety_poll_minutes": 0},
         {"solver": {"kind": "tabu"}},  # unknown solver
         {"solver": {"kind": "cpsat", "time_limit": 0}},  # not positive
