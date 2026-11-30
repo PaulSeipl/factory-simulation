@@ -13,7 +13,15 @@ from datetime import datetime
 
 from uuid import UUID
 
-from mes_bridge.api import PlanningSettingsOut, ProblemOut, ProposalOut, ProposalStatusIn, ScheduleIn, ScheduleOut
+from mes_bridge.api import (
+    ForecastOut,
+    PlanningSettingsOut,
+    ProblemOut,
+    ProposalOut,
+    ProposalStatusIn,
+    ScheduleIn,
+    ScheduleOut,
+)
 
 # method, path, JSON body, headers -> (status, parsed JSON body); swapped for a fake in tests
 Send = Callable[[str, str, dict | None, dict[str, str]], tuple[int, object]]
@@ -73,6 +81,9 @@ class MesClient:
 
     def problem(self) -> ProblemOut:
         return ProblemOut.model_validate(self._call("GET", "/planning/problem"))
+
+    def forecast(self) -> ForecastOut:
+        return ForecastOut.model_validate(self._call("GET", "/planning/forecast"))
 
     def settings(self) -> PlanningSettingsOut:
         return PlanningSettingsOut.model_validate(self._call("GET", "/planning/settings"))

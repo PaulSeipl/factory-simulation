@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+- Phantom orders (2026-11-30, task 8.3): the bridge reads `GET /planning/forecast` and plans round(mean of the next
+  working day's weekday) clones of the MES's template order, released at that day's start, due `lead_days` later,
+  ids stable per day (`phantoms.py`; `SchedulerConfig.phantoms`, default on). The factory and the proposal worker
+  both add them, so an applied proposal covers the same phantoms. They are published under their order keys, which
+  the MES does not serve until task 8.4. Fix found with it: an assumed print no longer mixes orders of different
+  arrivals (V21 refused the instance); arrived orders on one assumed print take its latest arrival, phantoms get
+  prints of their own.
 - Arrivals with their own solver (2026-11-30, task 8.1): `SchedulerConfig.arrival` plans a step whose set of
   operations changed; every other automatic step uses `solver`. The frozen horizon is now the longest solve
   (`max_solve_seconds`), not one time limit. `scheduler.json` (GA reschedules, CP-SAT plans arrivals and proposals)

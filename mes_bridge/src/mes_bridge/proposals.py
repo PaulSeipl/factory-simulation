@@ -24,6 +24,7 @@ from simulation.model.schedule import Plan
 
 from mes_bridge.client import MesClient, MesError
 from mes_bridge.once import BOUND, solve
+from mes_bridge.phantoms import add_phantoms
 
 REQUESTED, SOLVING, APPLIED, DISCARDED, FAILED = "REQUESTED", "SOLVING", "APPLIED", "DISCARDED", "FAILED"
 MESSAGE_LIMIT = 500  # characters of a FAILED message
@@ -49,9 +50,10 @@ class ProposalWorker:
         background: bool = True,  # tests: solve in the caller's thread
         max_seconds: float = 0.0,  # the thorough profile's longest solve, for the planners' "ready by"
         stop: threading.Event | None = None,  # the planner's stop hook: set when the running proposal is dropped
+        phantoms: bool = False,  # as the factory: an applied plan then covers the same phantoms (slice 8)
     ):
         self.client, self.planner, self.epoch, self._clock, self.log = client, planner, epoch, clock, log
-        self.background, self.max_seconds = background, max_seconds
+        self.background, self.max_seconds, self.phantoms = background, max_seconds, phantoms
         self._recovered = False
         self.stop = stop
         self._running: UUID | None = None  # the proposal being solved
@@ -118,6 +120,8 @@ class ProposalWorker:
     def _solve(self, proposal_id: UUID) -> None:
         try:
             problem = self.client.proposal_problem(proposal_id)
+            if self.phantoms:
+                problem = add_phantoms(problem, self.client.forecast())
             outcome = solve(problem, epoch=self.epoch, solved_at=self._clock(), variant=BOUND, planner=self.planner)
             if outcome.schedule is None:
                 why = "; ".join(f"{v.constraint}: {v.message}" for v in outcome.violations[:5])
@@ -126,7 +130,9 @@ class ProposalWorker:
             solved_at = max(self._clock(), problem.as_of)  # the solve took a while; the MES clock may run ahead
             schedule = outcome.schedule.model_copy(update={"solved_at": solved_at})
             fallback = (getattr(self.planner, "last", None) or {}).get("fallback")
-            note = f"The thorough solver found no plan ({fallback}); the fast rule planned instead." if fallback else None
+            note = (
+                f"The thorough solver found no plan ({fallback}); the fast rule planned instead." if fallback else None
+            )
             self.client.publish_proposal(proposal_id, schedule, note[:MESSAGE_LIMIT] if note else None)
             if outcome.plan is not None:
                 with self._lock:

@@ -314,7 +314,7 @@ def main(argv: list[str] | None = None) -> int:
     runner = Runners(
         [
             Runner(
-                MesFactory(client, epoch=epoch, variant=variant),
+                MesFactory(client, epoch=epoch, variant=variant, phantoms=config.phantoms),
                 config.rescheduling_policy(),
                 arrival=config.arrival_planner(),
                 proposals=ProposalWorker(
@@ -323,6 +323,7 @@ def main(argv: list[str] | None = None) -> int:
                     epoch=epoch,
                     max_seconds=(config.thorough or config.solver).max_solve_seconds,
                     stop=stop,
+                    phantoms=config.phantoms,
                 )
                 if variant == BOUND
                 else None,

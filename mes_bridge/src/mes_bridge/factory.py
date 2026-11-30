@@ -33,14 +33,24 @@ from mes_bridge.client import MesClient
 from mes_bridge.instance import build_instance
 from mes_bridge.mapping import map_plan, retime
 from mes_bridge.once import BOUND, FREE, schedule_breaks, steps
+from mes_bridge.phantoms import add_phantoms
 from mes_bridge.state import IdMap, Pins, build_snapshot, id_map, out_of_service, pin
 
 
 class MesFactory:
-    def __init__(self, client: MesClient, *, epoch: datetime, clock=lambda: datetime.now(UTC), variant: str = BOUND):
+    def __init__(
+        self,
+        client: MesClient,
+        *,
+        epoch: datetime,
+        clock=lambda: datetime.now(UTC),
+        variant: str = BOUND,
+        phantoms: bool = False,  # add the forecast's phantom orders (slice 8, `phantoms.add_phantoms`)
+    ):
         if variant not in (BOUND, FREE):
             raise ValueError(f"unknown variant {variant!r}")
         self.client, self.epoch, self._clock, self.variant = client, epoch, clock, variant
+        self.phantoms = phantoms
         self.pins: Pins | None = None  # BOUND: the pins of the current instance
         self._pin_values: dict = {}  # BOUND: machine options and qualified workers per pinned operation
         self.problem: ProblemOut | None = None  # with assumed plates (`assume_plates`)
@@ -60,8 +70,12 @@ class MesFactory:
 
     def refresh(self) -> bool:
         """Fetch the problem and rebuild the instance; True if its set of operations changed (or it is the first).
-        Orders not nested yet (planned nesting flow) get assumed plates and prints (`assumed.assume_plates`)."""
-        problem, self.aliases = assume_plates(self.client.problem())
+        Orders not nested yet (planned nesting flow) get assumed plates and prints (`assumed.assume_plates`), the
+        phantom orders (`phantoms`) as well."""
+        problem = self.client.problem()
+        if self.phantoms:
+            problem = add_phantoms(problem, self.client.forecast())
+        problem, self.aliases = assume_plates(problem)
         before, old = self._known, self.problem
         self.problem = problem
         self.mapped = False

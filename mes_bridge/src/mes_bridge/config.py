@@ -5,6 +5,7 @@ the MES and sent with the problem. Unknown keys fail loudly.
      "thorough": {"kind": "cpsat", "time_limit": 60, "objective": "worker"},
      "arrival": {"kind": "cpsat", "time_limit": 20, "objective": "worker"},
      "policy": {"max_shift": 60, "period": 480},
+     "phantoms": true,
      "safety_poll_minutes": 5}
 
 Two solver profiles (task 7.2): `solver` plans every automatic step and must be fast; `thorough` plans only on a
@@ -125,7 +126,11 @@ class SolverConfig(_Model):
             if self.kind == "cpsat":
                 # one solver thread, so a seed reproduces a plan (as the thesis experiments)
                 inner = cpsat_planner(
-                    self.time_limit, 1, self.seed, objective=objective, deterministic_time=self.deterministic_time,
+                    self.time_limit,
+                    1,
+                    self.seed,
+                    objective=objective,
+                    deterministic_time=self.deterministic_time,
                     stop=stop,
                 )
             else:
@@ -180,6 +185,8 @@ class SchedulerConfig(_Model):
         return v
 
     policy: PolicyConfig = PolicyConfig()
+    # slice 8: plan the next working day's forecast orders (`phantoms`); needs the MES's `GET /planning/forecast`
+    phantoms: bool = True
     safety_poll_minutes: PositiveInt = 5  # decision 14: a step without any event
 
     def rescheduling_policy(self) -> ReschedulingPolicy:

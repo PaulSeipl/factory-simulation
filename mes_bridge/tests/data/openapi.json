@@ -9326,6 +9326,28 @@
         }
       }
     },
+    "/api/v1/planning/forecast": {
+      "get": {
+        "tags": [
+          "Planning"
+        ],
+        "summary": "Read Forecast",
+        "description": "The order forecast for the external scheduler (slice 8): orders that became ready for planning per weekday,\nmean over the last `forecast_window_days` (planning setting), the default order size (telescopes, floored), the\nmedian lead time to the due date, and a template order of that size the scheduler clones into forecast orders.",
+        "operationId": "read_forecast",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/planning/schedule": {
       "get": {
         "tags": [
@@ -14859,6 +14881,112 @@
         ],
         "title": "FluteLengthTypeEnum"
       },
+      "ForecastOut": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "window_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Window Start"
+          },
+          "window_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Window End"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "arrivals_per_weekday": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Arrivals Per Weekday"
+          },
+          "telescopes_per_order": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telescopes Per Order"
+          },
+          "lead_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Days"
+          },
+          "template": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ForecastTemplateOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "window_start",
+          "window_end",
+          "orders",
+          "arrivals_per_weekday",
+          "telescopes_per_order",
+          "lead_days",
+          "template"
+        ],
+        "title": "ForecastOut",
+        "description": "`GET /planning/forecast` (scheduler integration, slice 8): the orders expected per weekday, from the orders that\nbecame ready for planning (GEOMETRY_CALCULATIONS done) in the window [window_start, window_end), factory days."
+      },
+      "ForecastTemplateOut": {
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Id"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/ProblemPartOut"
+            },
+            "type": "array",
+            "title": "Parts"
+          },
+          "operations": {
+            "items": {
+              "$ref": "#/components/schemas/ProblemOperationOut"
+            },
+            "type": "array",
+            "title": "Operations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "parts",
+          "operations"
+        ],
+        "title": "ForecastTemplateOut",
+        "description": "One hypothetical order of the default size, as the problem export would show it right after its arrival:\nits parts (on no carrier) and its in-scope steps, keyed `order:<order_id>:<task type>`. The scheduler clones it\nfor every forecast order."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -19464,6 +19592,11 @@
           "nesting_flow": {
             "$ref": "#/components/schemas/NestingFlowEnum",
             "default": "CLASSIC"
+          },
+          "forecast_window_days": {
+            "type": "integer",
+            "title": "Forecast Window Days",
+            "default": 30
           }
         },
         "type": "object",
@@ -19565,6 +19698,19 @@
                 "type": "null"
               }
             ]
+          },
+          "forecast_window_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 365.0,
+                "minimum": 7.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast Window Days"
           }
         },
         "type": "object",

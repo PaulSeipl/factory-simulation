@@ -1,7 +1,7 @@
 """Hand-written models of the MES endpoints the bridge uses (spec decision 15).
 
 `GET /planning/problem` (what the scheduler plans from), `PUT` / `GET /planning/schedule` (what it
-publishes) and the proposals (`/planning/proposals`, task 7.3: requested thorough solves). Names match the MES schemas, so `tests/test_contract.py` can compare them field by field
+publishes), the forecast (slice 8) and the proposals (`/planning/proposals`, task 7.3: requested thorough solves). Names match the MES schemas, so `tests/test_contract.py` can compare them field by field
 with the checked-in copy `tests/data/openapi.json`. `extra="forbid"`: a field the MES adds fails loudly
 until the copy and these models are updated on purpose. MES enums are plain strings here; the MES
 validates them.
@@ -142,6 +142,26 @@ class ProblemOut(_Model):
     as_of: datetime
     instance: ProblemInstanceOut
     snapshot: ProblemSnapshotOut
+
+
+# --- GET /planning/forecast (slice 8) ---
+
+
+class ForecastTemplateOut(_Model):
+    order_id: UUID  # the template's id in its keys (`order:<id>:<task>`)
+    parts: list[ProblemPartOut]
+    operations: list[ProblemOperationOut]
+
+
+class ForecastOut(_Model):
+    as_of: datetime
+    window_start: date
+    window_end: date  # exclusive: today
+    orders: int
+    arrivals_per_weekday: list[float]  # mean per ISO weekday, Monday first
+    telescopes_per_order: int | None
+    lead_days: int | None  # median calendar days from arrival to due date
+    template: ForecastTemplateOut | None  # None: no arrivals in the window
 
 
 # --- PUT / GET /planning/schedule ---
