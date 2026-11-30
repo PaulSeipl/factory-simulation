@@ -28,7 +28,7 @@ from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
 
-from simulation.control.rescheduling import Anchor, ReschedulingPolicy
+from simulation.control.rescheduling import Anchor, Planner, ReschedulingPolicy
 
 from mes_bridge.client import MesClient, http
 from mes_bridge.config import SchedulerConfig
@@ -103,6 +103,7 @@ def event_server(
 class Runner:
     factory: MesFactory
     policy: ReschedulingPolicy  # the automatic path, always the fast profile (task 7.2)
+    arrival: Planner | None = None  # a step whose set of operations changed (slice 8); None: the policy's planner
     events: "queue.Queue[dict]" = field(default_factory=queue.Queue)
     # BOUND only: requested proposals, solved with the thorough profile in their own thread (task 7.3); `tick` itself
     # always plans with the policy's fast planner
@@ -132,7 +133,7 @@ class Runner:
                 break
         self._take_applied(now)
         before = len(self.factory.rejected), self.factory.published
-        self.anchor = step(self.factory, self.policy, self.anchor, self.decisions)
+        self.anchor = step(self.factory, self.policy, self.anchor, self.decisions, self.arrival)
         rejected, published = len(self.factory.rejected) - before[0], self.factory.published - before[1]
         if self.store is not None:
             self.store.append_decisions(self.decisions[self._logged :], now)
@@ -315,6 +316,7 @@ def main(argv: list[str] | None = None) -> int:
             Runner(
                 MesFactory(client, epoch=epoch, variant=variant),
                 config.rescheduling_policy(),
+                arrival=config.arrival_planner(),
                 proposals=ProposalWorker(
                     client,
                     config.thorough_planner(stop),

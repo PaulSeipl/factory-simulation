@@ -87,6 +87,33 @@ def test_a_changed_set_of_operations_is_a_complete_rescheduling():
     assert len(fake.published) == 2 and gone["key"] not in {s.key for s in fake.published[-1].steps}
 
 
+def test_a_changed_set_of_operations_plans_with_the_arrival_planner_a_repair_does_not():
+    """Slice 8: arrivals (any change of the operation set) with `arrival`, every other step with the policy's."""
+    raw, fake, factory = _setup()
+    calls: list[str] = []
+    rule = dispatch_planner(spt)
+
+    def arrival(ci, snapshot, current):
+        calls.append("arrival")
+        return rule(ci, snapshot, current)
+
+    def solver(ci, snapshot, current):
+        calls.append("solver")
+        return rule(ci, snapshot, current)
+
+    # every step past the repair is a complete rescheduling (period 1 minute), so the policy's planner is called
+    policy = ReschedulingPolicy(planner=solver, period=1)
+    anchor = step(factory, policy, None, [], arrival)
+    assert calls == ["arrival"]
+    task = next(t for t in raw["snapshot"]["tasks"] if t["key"] == _print_key(raw))
+    task["expected_end"] = (datetime.fromisoformat(task["expected_end"]) + timedelta(days=1)).isoformat()
+    as_of = datetime.fromisoformat(raw["as_of"]) + timedelta(minutes=5)
+    raw["as_of"] = as_of.isoformat()
+    factory._clock = lambda: as_of
+    step(factory, policy, anchor, [], arrival)
+    assert calls == ["arrival", "solver"]
+
+
 def test_a_plan_breaking_the_facts_is_not_published():
     raw, fake, factory = _setup()
     preps = [t for t in raw["snapshot"]["tasks"] if t["key"].endswith(":DATA_PREP_SEC_MILL")]

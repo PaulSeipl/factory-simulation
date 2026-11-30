@@ -333,6 +333,28 @@ re-solves on arrival. Switch: planning setting *Nesting flow: classic / planned*
   the header while solving, Review, Apply, nesting from the queue's Nesting row, Plan update pending), the
   scenario's count 32 checks / 4.5 min.
 
+### Slice 8: GA rescheduling, CP-SAT arrivals, phantom orders (user, 2026-11-29; each task needs the user's OK)
+
+Decisions (user, 2026-11-29): arrivals are planned by CP-SAT automatically (this relaxes "a long solve is never
+automatic" for arrivals: short limit, frozen horizon, rule fallback); the policy's complete reschedulings by the GA.
+The MES computes the order arrivals per ISO weekday, mean over the last 30 days (arrival = the order became ready for
+planning: GEOMETRY_CALCULATIONS done), and the telescopes of a default order (mean `count(tooth)` per order of the
+same orders, floored). The bridge builds phantom orders from it; they are shown in the planning Gantt as a forecast.
+Claude's choices, accepted with the plan: phantoms per day = the weekday mean rounded; their due date from the
+median lead time; the MES sends a template order (its own route and duration code), the bridge clones it.
+Not the thesis phantom variant (`math/33` §3, open there, full Definition of Done): `src/simulation` is unchanged,
+phantoms are plain orders released at the next working day's start.
+
+- [x] 8.1 Bridge: profile `arrival` (`SchedulerConfig.arrival`, None: `solver`): a step whose set of operations
+  changed plans with it; every other step (repair, the policy's rescheduling) with `solver`.
+- [ ] 8.2 MES: `GET /planning/forecast` (scheduler only): arrivals per weekday, telescopes per order, a template
+  order (keys `forecast:<template>:<TT>`), median lead time in working days; window as a planning setting (30).
+- [ ] 8.3 Bridge: phantoms for the next working day from the forecast, ids `uuid5(date, index)` (stable, so they
+  change the operation set once a day), released at that day's start, own placeholder plate and blank.
+- [ ] 8.4 MES + frontend: `forecast:` keys in `ScheduleIn`, served as forecast steps, greyed out with "Forecast" in
+  the planning Gantt only (not My plan, not the worker's today). Checked in the browser.
+- [ ] 8.5 End-to-end on the demo: forecast, phantoms in the plan, a real arrival, the next day replacing them.
+
 ## Known unknowns (facts to look up, not decisions)
 
 - ~~Does `repair_plan` fail when the current plan holds operations missing from the instance?~~ Moot (7.4): an op
@@ -535,3 +557,4 @@ PR comments read until: 2026-11-24T16:30Z (none from the user since slice 6)
 | 2026-11-25 | 7.6 | MES 4bd7288 | See 7.6 above. Checked in the browser on the scratch DB `mes_demo_76` (dropped after), as admin: planned flow, a "Nesting" row with *Prepare CAD/CAM data for primary part* (13 available) and *Prepare Data for secondary part* (none pending in the demo data), the primary column starting with *Prep mill for the primary parts*, the secondary with *Prepare mill data for secondary*, a nesting card opening *Start task*; classic flow: no row, the columns start with the nesting steps as before; phone width checked; no page errors. Gates: vitest 128, svelte-check 0 errors, eslint / prettier clean on the changed files. |
 | 2026-11-25 | 7.7 | bridge (next commit) | See 7.7 above. Scenario `demo_scenario.py` with the 30 s limit: 32 / 32 in 4.5 min, proposal READY after 148 s. Browser on the scratch DB `mes_demo_77` (dropped after), as admin, DEMO.md step 8 as written: Plan selected for *Pipeline, urgent*, toast *Proposal ready … Review* after 125 s, the proposal page, Apply (*Proposal applied: 1 order(s) planned*), then the queue's Nesting row: *Prepare Data for secondary part* went from *No work pending* to *Available work 1* and opens *Start task* for that order; no page errors. Not walked: forming the print in the nesting dialog (the MES's existing flow; the scenario nests through its services). |
 | 2026-11-25 | review | sim d5427f0, MES 781f622 | Review of both PRs (user: fix as recommended). Sim: a failing `next_wake` no longer ends the bridge; a requested proposal starts when the step fails; a restart with assignments resumes (pins after a restore are the baseline, shortcut noted); CP-SAT stop between two levels (protocol (117)); math hashes. MES: served pins respect a late predecessor; plate rows show a running step; a flow switch discards open proposals; empty scope rejected; plan window capped at the horizon; settings saves send the saved day start (checked in the browser on the running demo: break saved, day start unchanged). Each fix has a test that fails without it (fix 1, 6 by construction). Gates: simulation 1813, bridge 224, MES backend 1315, vitest 128, svelte-check 0 errors. Open: suggestions on plate steps (needs a user decision); not fixed: frozen horizon with CP-SAT/GA on the automatic path, DST drift, restore order (nit), toast and enum rules (nits). |
+| 2026-11-30 | 8.1 | bridge (this commit) | `SchedulerConfig.arrival` and `arrival_planner()`; `factory.step(..., arrival)` plans a changed operation set with it, the runner passes it. Frozen horizon now `ceil(max_solve_seconds / 60)` (was the time limit alone: CP-SAT with the worker objective runs up to five limits, so a step starting during an automatic solve could be moved; the open point of the 2026-11-25 review). `scheduler.json` (GA 30 s, arrival CP-SAT 20 s per level, thorough CP-SAT 360) shipped in the image as `--config`; the image ran with the defaults (rule only) before. Demo config unchanged (rule; CP-SAT per arrival would lengthen the scenario). Gates: bridge 229 passed + 1 skipped, ruff clean; image built, config loads in it. Thesis code unchanged. |

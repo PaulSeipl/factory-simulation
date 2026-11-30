@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+- Arrivals with their own solver (2026-11-30, task 8.1): `SchedulerConfig.arrival` plans a step whose set of
+  operations changed; every other automatic step uses `solver`. The frozen horizon is now the longest solve
+  (`max_solve_seconds`), not one time limit. `scheduler.json` (GA reschedules, CP-SAT plans arrivals and proposals)
+  is the image's configuration; before, the image planned everything with the rule.
+
 - Docker image for the MES (2026-11-27): `Dockerfile` (built from the repository root, both packages installed
   non-editable, runs `mes_bridge.runner` as a non-root user, state in the volume `/data`, secrets only from the
   environment), a root `.dockerignore` that admits only the packages, and `PUBLISH.md` (push to

@@ -16,11 +16,12 @@ Time: minutes since the epoch fixed at the bridge's start (decision 17).
 """
 
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from simulation.check.feasibility import Violation, check_schedule
-from simulation.control.rescheduling import Anchor, ReschedulingPolicy, adapt_plan
+from simulation.control.rescheduling import Anchor, Planner, ReschedulingPolicy, adapt_plan
 from simulation.model.compiled import CompiledInstance, compile_instance
 from simulation.model.schedule import Assignment, Break, Plan
 from simulation.sim.des import PlanNotExecutable
@@ -216,12 +217,16 @@ def _differ(new: dict, old: dict, keys) -> bool:
 
 
 def step(
-    factory: MesFactory, policy: ReschedulingPolicy, anchor: Anchor | None, decisions: list[dict]
+    factory: MesFactory,
+    policy: ReschedulingPolicy,
+    anchor: Anchor | None,
+    decisions: list[dict],
+    arrival: Planner | None = None,
 ) -> Anchor | None:
     """One turn of the planning tool over the MES; returns the anchor for the next turn (None: nothing to plan).
 
     A changed set of operations (or the first turn) is `adapt_plan`'s `arrived` case: a complete rescheduling at once,
-    accepted regardless of the budget. A planner plan the checker rejects (facts that break a model rule, see the
+    accepted regardless of the budget, planned by `arrival` if given (slice 8), else the policy's planner. A planner plan the checker rejects (facts that break a model rule, see the
     known unknowns) is recorded in `factory.rejected`; the factory keeps its plan."""
     changed = factory.refresh()
     if factory.ci is None:  # nothing has arrived
@@ -233,6 +238,8 @@ def step(
         if mapped is not None:
             return mapped
         changed = True  # the mapped plan does not pass the checker: plan the instance anew
+    if changed and arrival is not None:
+        policy = replace(policy, planner=arrival)
     try:
         return adapt_plan(factory.ci, factory, policy, decisions, anchor, arrived=changed)
     except PlanNotExecutable as e:

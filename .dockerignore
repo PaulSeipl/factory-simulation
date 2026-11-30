@@ -6,4 +6,5 @@
 !mes_bridge/pyproject.toml
 !mes_bridge/uv.lock
 !mes_bridge/src
+!mes_bridge/scheduler.json
 **/__pycache__

@@ -67,6 +67,26 @@ def test_two_profiles_fast_for_the_automatic_path_thorough_on_request():
     assert alone.thorough is None and alone.thorough_planner().__qualname__ == "ga_planner"
 
 
+def test_arrivals_plan_with_their_own_profile_else_with_the_solver():
+    """Slice 8: CP-SAT for arrivals, the GA for the policy's reschedulings; without `arrival`, `solver` does both."""
+    c = SchedulerConfig.model_validate(
+        {"solver": {"kind": "ga", "time_limit": 5}, "arrival": {"kind": "cpsat", "time_limit": 20}}
+    )
+    assert c.rescheduling_policy().planner.__qualname__ == "ga_planner"
+    assert c.arrival_planner().__qualname__ == "cpsat_planner"
+    assert SchedulerConfig().arrival_planner() is not None
+    with pytest.raises(ValidationError):
+        SchedulerConfig.model_validate({"arrival": {"kind": "cpsat", "time_limit": 0}})
+
+
+def test_the_shipped_configuration_is_valid():
+    """`scheduler.json` is what the Docker image runs with."""
+    from pathlib import Path
+
+    c = SchedulerConfig.load(Path(__file__).parents[1] / "scheduler.json")
+    assert (c.solver.kind, c.arrival.kind, c.thorough.kind) == ("ga", "cpsat", "cpsat")
+
+
 def test_the_configured_rule_plans_the_one_shot(tmp_path):
     from pathlib import Path
     from datetime import datetime
@@ -204,10 +224,11 @@ def test_the_policy_runs_the_configured_solver():
     ("solver", "minutes"),
     [
         ({"kind": "rule"}, 0),
-        ({"kind": "cpsat", "time_limit": 10}, 1),
+        ({"kind": "cpsat", "time_limit": 10}, 1),  # worker objective: five levels, 50 s
+        ({"kind": "cpsat", "time_limit": 20}, 2),  # 100 s
+        ({"kind": "cpsat", "objective": "makespan", "time_limit": 61}, 2),
         ({"kind": "ga", "time_limit": 60}, 1),
-        ({"kind": "cpsat", "time_limit": 61}, 2),
     ],
 )
-def test_the_frozen_horizon_is_the_time_limit_in_whole_minutes(solver, minutes):
+def test_the_frozen_horizon_is_the_longest_solve_in_whole_minutes(solver, minutes):
     assert SchedulerConfig.model_validate({"solver": solver}).solver.horizon_minutes == minutes

@@ -3,11 +3,13 @@ the MES and sent with the problem. Unknown keys fail loudly.
 
     {"solver": {"kind": "rule", "sequencing": "edd"},
      "thorough": {"kind": "cpsat", "time_limit": 60, "objective": "worker"},
+     "arrival": {"kind": "cpsat", "time_limit": 20, "objective": "worker"},
      "policy": {"max_shift": 60, "period": 480},
      "safety_poll_minutes": 5}
 
 Two solver profiles (task 7.2): `solver` plans every automatic step and must be fast; `thorough` plans only on a
-user's request (a proposal) and may take minutes. Measured on the five-order demo problem (125 operations, 3 workers,
+user's request (a proposal) and may take minutes; `arrival` (slice 8) plans a step whose set of operations changed.
+Measured on the five-order demo problem (125 operations, 3 workers,
 2026-11-24): the EDD rule instantly; CP-SAT with the worker objective found no plan in 10 s and took 92 s at
 `time_limit: 30` and 183 s at 60, since the limit holds per stage of its lexicographic objective, not per solve.
 A thorough solve may take up to 30 min (user, 2026-11-24): the worker objective has up to five levels, so
@@ -91,8 +93,9 @@ class SolverConfig(_Model):
 
     @property
     def horizon_minutes(self) -> int:
-        """The frozen horizon (decision 19): the solve's time limit in whole minutes, rounded up; 0 for a rule."""
-        return 0 if self.kind == "rule" else math.ceil(self.time_limit / 60)
+        """The frozen horizon (decision 19): how long the solve may take (`max_solve_seconds`: CP-SAT's limit per level
+        of the worker objective) in whole minutes, rounded up; 0 for a rule."""
+        return math.ceil(self.max_solve_seconds / 60)
 
     @property
     def max_solve_seconds(self) -> float:
@@ -162,6 +165,10 @@ class SchedulerConfig(_Model):
     # `thorough` only plans what a user requests (a proposal, task 7.3) and may take minutes; None: `solver` does both.
     solver: SolverConfig = SolverConfig()
     thorough: SolverConfig | None = None
+    # slice 8 (user 2026-11-29): a step whose set of operations changed (an arrival, a cancellation, a rework) plans
+    # with `arrival` (CP-SAT), every other automatic step (repair, the policy's rescheduling) with `solver` (the GA);
+    # None: `solver` plans both
+    arrival: SolverConfig | None = None
     # decision 4: both by default; if two solves per step are too slow, FREE can be left out
     variants: tuple[Literal["BOUND", "FREE"], ...] = Field(default=("BOUND", "FREE"), min_length=1)
 
@@ -178,6 +185,10 @@ class SchedulerConfig(_Model):
     def rescheduling_policy(self) -> ReschedulingPolicy:
         """The automatic path: always the fast profile (`solver`), never `thorough`."""
         return ReschedulingPolicy(planner=self.solver.planner(), **self.policy.model_dump())
+
+    def arrival_planner(self) -> Planner:
+        """The planner of a step whose set of operations changed: `arrival`, else `solver`."""
+        return (self.arrival or self.solver).planner()
 
     def thorough_planner(self, stop: threading.Event | None = None) -> Planner:
         """The planner for a requested proposal: `thorough`, else `solver`; `stop` ends a running solve."""
