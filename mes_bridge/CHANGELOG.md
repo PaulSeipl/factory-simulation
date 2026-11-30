@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+- End to end (2026-11-30, task 8.5), two fixes found by it: the plan as executed (`MesFactory.current_plan`) leaves
+  out operations the instance no longer has (yesterday's phantoms, a cancelled order; the repair raised a KeyError);
+  the frozen horizon (`state.with_frozen_horizon`, now with `ci`) no longer freezes an overdue operation (planned
+  before t, not started) at its past start (C6, the arrival plan was rejected), nor its successors, a batch it is
+  in, or an operation the instance no longer has.
 - Forecast keys (2026-11-30, task 8.4): phantom steps are published as `forecast:<id>:<task>` (`phantoms.forecast_keys`,
   in the factory and the proposal worker); the MES (e572ba3) shows them greyed as a forecast in the team plan only.
 - Phantom orders (2026-11-30, task 8.3): the bridge reads `GET /planning/forecast` and plans round(mean of the next

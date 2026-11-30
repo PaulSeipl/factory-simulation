@@ -121,7 +121,7 @@ class SolverConfig(_Model):
             return self.rule_planner()
 
         def planner(ci, snapshot, current):
-            snapshot = with_frozen_horizon(snapshot, current, self.horizon_minutes)
+            snapshot = with_frozen_horizon(ci, snapshot, current, self.horizon_minutes)
             objective = self.objective_for(ci)
             if self.kind == "cpsat":
                 # one solver thread, so a seed reproduces a plan (as the thesis experiments)

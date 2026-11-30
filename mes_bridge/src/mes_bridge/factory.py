@@ -149,6 +149,8 @@ class MesFactory:
         frozen = {(f.order_id, f.op_id): f for f in self.snapshot().frozen}
         out = []
         for a in self._plan:
+            if (a.order_id, a.op_id) not in self.ci.op_index:  # gone from the problem: yesterday's phantom, a cancel
+                continue
             if (f := frozen.get((a.order_id, a.op_id))) is None:
                 out.append(a)
                 continue

@@ -6,7 +6,7 @@ Monday to Friday, so the next working day is Wednesday 2026-11-25.
 """
 
 import json
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from fake_mes import FakeMes
@@ -17,6 +17,7 @@ from test_runner import DATA, POLICY
 from mes_bridge.api import ForecastOut, ProblemOut
 from mes_bridge.assumed import assume_plates
 from mes_bridge.client import MesClient
+from mes_bridge.config import SolverConfig
 from mes_bridge.factory import MesFactory
 from mes_bridge.instance import _blanks, build_instance, epoch_of
 from mes_bridge.phantoms import add_phantoms, next_working_day, phantom_id
@@ -123,6 +124,21 @@ def test_the_scheduler_plans_and_publishes_the_phantoms_once_a_day():
     r.decisions.clear()
     r.tick(now, "event")  # the same phantoms: no complete rescheduling
     assert not [d for d in r.decisions if d["type"] == "REPLAN"], r.decisions
+
+
+def test_the_next_day_plans_without_the_phantoms_of_yesterday():
+    # found end to end (8.5): the plan still held yesterday's phantoms, gone from the problem (KeyError in the repair)
+    raw = _raw()
+    fake, r, now = _factory(raw)
+    r.arrival = SolverConfig(kind="ga", time_limit=1).planner()  # its frozen horizon reads the current plan
+    r.tick(now, "start")
+    published = len(fake.published)
+    tomorrow = now + timedelta(days=1)
+    fake.problem = {**raw, "as_of": tomorrow.isoformat()}  # Thursday's mean is 0: no phantoms
+    r.factory._clock = lambda: tomorrow
+    r.tick(tomorrow, "poll")
+    assert len(fake.published) == published + 1
+    assert not any(k.startswith("forecast:") for k in (s.key for s in fake.published[-1].steps))
 
 
 def test_an_applied_proposal_covers_the_same_phantoms():
