@@ -217,3 +217,4 @@ Every interval that would hit frozen work (an overrun past the window) starts af
 | 2026-11-26 | uncommitted | Hint completion minimizes the first level; its status reported; no solution: the rule plan from the snapshot (FALLBACK) instead of an error (§6). |
 | 2026-11-27 | uncommitted | Symmetry pairs that the hint breaks are left out, so the hint completion is no longer INFEASIBLE with phantoms (§6). |
 | 2026-11-28 | uncommitted | Change budget removed from `solve` and `cpsat_planner` (user); the planner without a solution also reports `solver_status`. |
+| 2026-12-01 | uncommitted | Bug fix: the hint for the next lexicographic level covers only the solved model's variables; a level without variables had added a constant variable whose hint value was read past the end of the response (random, protocol (146)). |

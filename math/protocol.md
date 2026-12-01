@@ -8,6 +8,26 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-12-01 (146) — CP-SAT: random hint between lexicographic levels; refactor of `solve` — uncommitted
+
+Worktree branch `worktree-cpsat-refactor` (from `5298a3a`; numbered after (145) of the main checkout).
+
+- **Decided (user):** refactor `planners/cpsat.py` `solve` (390 lines) into named functions, behavior-preserving,
+  one step at a time; first a safety net; fix the bug the safety net found before the refactor.
+- **Done:** safety net (not committed, it depends on the OR-Tools version): a pytest plugin records per test every
+  `CpSolver.solve` (hash of `str(model.proto)`, parameters, status, objective, hash of the solution) with 1 thread
+  and a deterministic limit of 2.0, over the 29 test files that use CP-SAT (204 tests, 3039 solves); two runs are
+  compared, and every refactor step must leave them unchanged. Coverage of `cpsat.py` on the CP-SAT tests 99% (not
+  reached: 315 horizon assert, 326 spread error, 391 "previous level's solution is lost", 499 frozen overrun past the
+  maximum overtime). Fix: the hint for the next level covers only the variables of the solved model
+  ([12](12_cp-sat.md) §6). Test `test_a_level_without_variables_hints_only_solved_variables` (fails without the fix).- **Found:** two runs of the unchanged code differed in 7 `test_experiment*` tests from the second solve on. Cause:
+  a lexicographic level without variables (a plain int, e.g. no tardiness terms) makes `expr <= value` the Python
+  bool True, and `model.add(True)` adds a constant variable; the loop that hints the next level read `solver.value`
+  of it, past the end of the response (OR-Tools does not check the index): a random hint value, so results with
+  one seed could differ between runs. Affects every run with a lexicographic objective, e.g. the start plan of
+  `experiment.run_one`; the size of the effect on earlier results is not measured (`test_same_seed_same_row` passed).
+- **Open:** whether results in `results/` changed by it (rerun of a small configuration with and without the fix).
+
 ## 2026-11-28 (142) — Slurm array script for 8 CPU threads per run — uncommitted
 
 - **Decided (user):** rebuild `scripts/slurm-array.sh` for the runs with 8 CP-SAT threads (138), for every policy

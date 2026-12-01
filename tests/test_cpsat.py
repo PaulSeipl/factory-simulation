@@ -153,6 +153,30 @@ def test_a_stop_from_another_thread_ends_the_solve_early():
     assert solve(compiled(TOYS[0]), time_limit=5, workers=1, stop=stop).status == "OPTIMAL"  # unset: as before
 
 
+def test_a_level_without_variables_hints_only_solved_variables(monkeypatch):
+    """2026-12-01: a level whose expression is a plain int (e.g. no tardiness terms) made `expr <= value` the bool
+    True, `model.add(True)` a new constant variable, and the hint for the next level read solver.value of it past the
+    end of the response: a random hint value, so two runs with one seed differed."""
+    import dataclasses
+
+    from ortools.sat.python import cp_model
+
+    from simulation.objectives import lexicographic
+
+    value = cp_model.CpSolver.value
+
+    def checked_value(self, x):
+        assert getattr(x, "index", -1) < len(self.response_proto.solution), f"read of {x} past the solution"
+        return value(self, x)
+
+    monkeypatch.setattr(cp_model.CpSolver, "value", checked_value)
+    zero = dataclasses.replace(MAKESPAN, name="zero", cpsat=lambda *_a, **_k: 0, evaluate=lambda *_a, **_k: 0,
+                               spread=lambda _ci: 1)
+    ci = compiled(TOYS[0])
+    result = solve(ci, objective=lexicographic(zero, MAKESPAN), time_limit=5, workers=1)
+    assert result.status == "OPTIMAL" and result.levels[0] == 0
+
+
 def test_a_stop_between_two_levels_still_ends_the_next_level(monkeypatch):
     """Review 2026-11-25: a stop set while the next level is built (no solve running) was lost, and that level ran
     its whole time limit. Set here by the second level's `minimize`, after the loop's check, which then takes a

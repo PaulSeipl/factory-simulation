@@ -396,9 +396,13 @@ def solve(
         values.append(round(solver.value(expr)))
         bounds.append(round(solver.best_objective_bound))
         if i + 1 < len(levels):
+            # only the variables the solution covers: a level without variables is a plain int, `expr <= value` then
+            # the Python bool True, and `model.add(True)` adds a constant variable; solver.value of it reads past the
+            # end of the response and gave a random hint value (2026-12-01, two runs with one seed differed)
+            solved = len(model.proto.variables)
             model.add(expr <= values[-1])
             model.clear_hints()
-            for j in range(len(model.proto.variables)):
+            for j in range(solved):
                 v = model.get_int_var_from_proto_index(j)
                 model.add_hint(v, solver.value(v))
     name = "OPTIMAL" if all(s == cp_model.OPTIMAL for s in statuses) else "FEASIBLE"
