@@ -27,7 +27,13 @@ Worktree branch `worktree-cpsat-refactor` (from `5298a3a`; numbered after (145) 
   `_Vars`; the golden check now also compares every `CpSatResult` of `solve` (without `wall_time`): equal. Commit
   `5d9c908`. Step 3: the level loop as `_solve_levels` (outcome `_Levels`) with `_complete_hint`, `_solve_level`
   (the presolve-off retry), `_keep_previous_level` and `_start_stop_watcher`; golden check equal. The recursion for
-  the capped horizon stays in `solve` (a wrapper would change which calls the check records; 10 lines).- **Found:** two runs of the unchanged code differed in 7 `test_experiment*` tests from the second solve on. Cause:
+  the capped horizon stays in `solve` (a wrapper would change which calls the check records; 10 lines). Commit
+  `ae56ab4`. Step 4: the model building as builders named after their constraints, called in the former order
+  (`_add_operations` C1, C2, C4, C6, C7; `_add_precedences` C3; `_add_runs` C8, C9; `_add_shares` C11;
+  `_add_p_batch_slots` C10; `_s_batch_slots` C15; `_add_frozen_worker_time` C7^o; `_add_symmetry`; `_add_hints`,
+  `_hint_s_batch_slots`), the snapshot's fixed part in `_Frozen`, the model and its variables in `_Build` (replaces
+  `_Vars`); `_s_batch_slots` takes `_Build` instead of nine arguments and a callback. `solve` has 77 lines (was 390).
+  Golden check equal.- **Found:** two runs of the unchanged code differed in 7 `test_experiment*` tests from the second solve on. Cause:
   a lexicographic level without variables (a plain int, e.g. no tardiness terms) makes `expr <= value` the Python
   bool True, and `model.add(True)` adds a constant variable; the loop that hints the next level read `solver.value`
   of it, past the end of the response (OR-Tools does not check the index): a random hint value, so results with
