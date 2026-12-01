@@ -384,31 +384,63 @@ def solve(
             model.add(expr <= values[-1])
             _hint_solution(model, solved, solver, model)
     name = "OPTIMAL" if all(s == cp_model.OPTIMAL for s in statuses) else "FEASIBLE"
+    # `solver` holds the last solution: of `model`, or of its fixed clone (same variable indices) if a level failed
+    variables = _Vars(starts, ends, choice, share_lits, slot_of, s_slots, frozen_workers)
+    schedule = _extract_schedule(ci, solver, variables, frozen, removal)
+    breaks = _extract_breaks(ci, solver, break_vars)
+    value, bound = _value_and_bound(ci, objective, solver, schedule, breaks, statuses, values, bounds)
+    return CpSatResult(name, schedule, value, bound, wall, breaks, tuple(values), wall_limited, completed)
 
-    def chosen(lits) -> str:
-        return next(ci.worker_ids[z] for z, v in lits if solver.boolean_value(v))
 
-    # an s-batch of two or more members: the key of its member with the smallest index (no started batch has it)
+@dataclass(slots=True)
+class _Vars:
+    """The model's decision variables per operation, as the output reads them."""
+    starts: list[cp_model.IntVar]
+    ends: list[cp_model.IntVar]
+    choice: list[list[tuple[int, cp_model.IntVar]]]  # per op: (machine, x_{o,m}); empty without machine
+    share_lits: dict[int, list[list[tuple[int, cp_model.IntVar]]]]  # op -> per share [(worker, v)]
+    slot_of: dict[int, list[tuple[cp_model.IntVar, list]]]  # p- or s-batch op -> [(y_oj, slot's share choice)]
+    s_slots: dict[int, list[tuple]]  # s-batch op -> [(y_oj, slot's share choice, slot id)]
+    frozen_workers: dict[int, list[tuple[int, cp_model.IntVar]]]  # frozen op with a pending removal -> [(worker, v)]
+
+
+def _chosen_worker(ci: CompiledInstance, solver: cp_model.CpSolver, lits) -> str:
+    return next(ci.worker_ids[z] for z, v in lits if solver.boolean_value(v))
+
+
+def _s_batch_ids(ci: CompiledInstance, solver: cp_model.CpSolver, s_slots) -> dict[int, str]:
+    """Per member of an s-batch of two or more: the key of its member with the smallest index (no started batch has
+    it)."""
     by_slot: dict[int, list[int]] = defaultdict(list)
     for o, entries in s_slots.items():
         by_slot[next(slot for y, _, slot in entries if solver.boolean_value(y))].append(o)
-    s_batch_id = {o: "/".join(ci.op_keys[min(ops)]) for ops in by_slot.values() if len(ops) > 1 for o in ops}
+    return {o: "/".join(ci.op_keys[min(ops)]) for ops in by_slot.values() if len(ops) > 1 for o in ops}
+
+
+def _workers_of(ci: CompiledInstance, solver: cp_model.CpSolver, v: _Vars, frozen, removal, o: int) -> list[str]:
+    """The worker per share of operation o: frozen as in the snapshot (a pending removal as chosen), a batch member
+    from its slot, otherwise its own choice."""
+    if o in frozen:
+        ws = list(frozen[o].workers)
+        if o in v.frozen_workers:
+            ws[removal[o][0]] = _chosen_worker(ci, solver, v.frozen_workers[o])
+        elif o in removal:  # a later member of a frozen batch: the removal of its first member
+            first = next(q for q in v.frozen_workers if (frozen[q].machine, frozen[q].start, frozen[q].end)
+                         == (frozen[o].machine, frozen[o].start, frozen[o].end))
+            ws[removal[o][0]] = _chosen_worker(ci, solver, v.frozen_workers[first])
+        return ws
+    if o in v.slot_of:
+        lits = next(sl for y, sl in v.slot_of[o] if solver.boolean_value(y))
+        return [_chosen_worker(ci, solver, share) for share in lits]
+    return [_chosen_worker(ci, solver, share) for share in v.share_lits.get(o, ())]
+
+
+def _extract_schedule(ci: CompiledInstance, solver: cp_model.CpSolver, v: _Vars, frozen, removal) -> list[Assignment]:
+    s_batch_id = _s_batch_ids(ci, solver, v.s_slots)
     schedule = []
     for o in range(ci.n_ops):
-        if o in frozen:
-            ws = list(frozen[o].workers)
-            if o in frozen_workers:
-                ws[removal[o][0]] = chosen(frozen_workers[o])
-            elif o in removal:  # a later member of a frozen batch: the removal of its first member
-                lead = next(q for q in frozen_workers if (frozen[q].machine, frozen[q].start, frozen[q].end)
-                            == (frozen[o].machine, frozen[o].start, frozen[o].end))
-                ws[removal[o][0]] = chosen(frozen_workers[lead])
-        elif o in slot_of:
-            lits = next(sl for y, sl in slot_of[o] if solver.boolean_value(y))
-            ws = [chosen(share) for share in lits]
-        else:
-            ws = [chosen(share) for share in share_lits.get(o, ())]
-        m = next((m for m, x in choice[o] if solver.boolean_value(x)), None)
+        ws = _workers_of(ci, solver, v, frozen, removal, o)
+        m = next((m for m, x in v.choice[o] if solver.boolean_value(x)), None)
         order_id, op_id = ci.op_keys[o]
         # a started share with the snapshot's length where it differs from the planned one (the checker reads it)
         lengths = frozen[o].share_lengths if o in frozen else ()
@@ -416,22 +448,33 @@ def solve(
             lengths = ()
         schedule.append(Assignment(
             order_id=order_id, op_id=op_id, machine=None if m is None else ci.machine_ids[m],
-            start=solver.value(starts[o]), end=solver.value(ends[o]), workers=tuple(ws), share_lengths=lengths,
+            start=solver.value(v.starts[o]), end=solver.value(v.ends[o]), workers=tuple(ws), share_lengths=lengths,
             batch=frozen[o].batch if o in frozen else s_batch_id.get(o),
         ))
-    breaks = tuple(sorted((Break(worker=ci.worker_ids[z], start=b if isinstance(b, int) else solver.value(b))
-                           for z, b in break_vars),
-                          key=lambda b: (b.start, b.worker)))
-    if objective.levels:  # the combined value from the plan (exact Python integers, weights of (O3))
-        value = objective.evaluate(ci, schedule, breaks)
-        # lower bound: the optimal levels before the first one not proven, that one's bound, 0 below (levels >= 0)
-        k = next((i for i, st in enumerate(statuses) if st != cp_model.OPTIMAL), len(levels) - 1)
-        weights = level_weights(ci, levels)
-        bound = sum(w * v for w, v in zip(weights[:k], values[:k], strict=True)) + (
-            weights[k] * bounds[k] if k < len(bounds) else 0)  # a level without solution: no bound from it
-    else:
-        value, bound = round(solver.objective_value), round(solver.best_objective_bound)
-    return CpSatResult(name, schedule, value, bound, wall, breaks, tuple(values), wall_limited, completed)
+    return schedule
+
+
+def _extract_breaks(ci: CompiledInstance, solver: cp_model.CpSolver, break_vars) -> tuple[Break, ...]:
+    """One break per (worker, start); a start is a constant (taken, forced) or a variable."""
+    return tuple(sorted((Break(worker=ci.worker_ids[z], start=b if isinstance(b, int) else solver.value(b))
+                         for z, b in break_vars),
+                        key=lambda b: (b.start, b.worker)))
+
+
+def _value_and_bound(ci: CompiledInstance, objective: Objective, solver: cp_model.CpSolver, schedule, breaks,
+                     statuses, values, bounds) -> tuple[int, int]:
+    """The objective value of the plan and a lower bound on the optimum."""
+    if not objective.levels:
+        return round(solver.objective_value), round(solver.best_objective_bound)
+    # lexicographic: the combined value from the plan (exact Python integers, weights of (O3)); lower bound: the
+    # optimal levels before the first one not proven, that one's bound, 0 below (levels >= 0)
+    value = objective.evaluate(ci, schedule, breaks)
+    levels = objective.levels
+    k = next((i for i, st in enumerate(statuses) if st != cp_model.OPTIMAL), len(levels) - 1)
+    weights = level_weights(ci, levels)
+    bound = sum(w * v for w, v in zip(weights[:k], values[:k], strict=True)) + (
+        weights[k] * bounds[k] if k < len(bounds) else 0)  # a level without solution: no bound from it
+    return value, bound
 
 
 def _new_solver(time_limit: float, workers: int, seed: int, deterministic_time: float | None) -> cp_model.CpSolver:
