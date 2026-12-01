@@ -27,7 +27,7 @@ the commits and the change logs of the component files and are therefore shorter
     `control.phantoms.phantom_planner` sets it (one line).
   - Tests: `tests/test_nesting.py` +10 (signal by hand: 5.76 of 12 telescopes; no print gap: 0; with phantoms:
     8.32 of 14.56; the norm serializes as before; four negative; a run on the dental example, every order by its
-    due date), `tests/test_phantoms.py` +1. `test_nesting`, `test_phantoms`, `test_release`: 70 passed. The (N5)
+    due date, tight capacity: some held back), `tests/test_phantoms.py` +1. `test_nesting`, `test_phantoms`, `test_release`: 70 passed. The (N5)
     tests (budget by hand, bind all equals the static arrivals) pass unchanged.
   - Runner `results/n1-sw/run.py` (copy of `results/norm-sw/run.py`, arm `n1`, policy `rule-phantoms`).
   - math/33 (N7), §5, §6, change log; math/notation.md: $M^{\mathrm{gate}}$, $M^{\mathrm{prt}}$,
@@ -36,11 +36,16 @@ the commits and the change logs of the component files and are therefore shorter
   $\hat\psi = 315$, $p^{\mathrm{prt}} = 111$):**
   - `rule`: budget 13-25 telescopes against a capacity of 39, binds about 3 of 4 orders a day, the pool grows to 9;
     accepted on the measured day: 4 orders, 3 tardy (5 days), lead time 8148 min, mean pool time 2040 min.
-  - `rule-phantoms`: the later phantoms hold only about 700-1700 min of the window, capacity 86-119 telescopes,
-    every order is bound at once; 4 orders, 2 tardy (2 days), lead time 5773 min, pool time 240 min.
-  - The reserves differ by construction: the last plan before $\gamma$ has three phantom days after $\gamma$
-    ($n^{\mathrm{ph}} = 4$ counts $\gamma$), and the truncation keeps only part of the last ones (at $t = 200$:
-    1175, 845, 515 of 1175 mill minutes a day). One seed, one measured day: no conclusion on the policies.
+  - `rule-phantoms`: the later phantoms hold 0-2060 min of the window (1690, 1175, 2055, 2060, 680, 0),
+    capacity 86-119 telescopes, every order is bound at once; 4 orders, 2 tardy (2 days), lead time 5773 min,
+    pool time 240 min.
+  - Why the reserves differ (logged per nesting): today's phantom block (1010-1175 min) is not counted (decided);
+    the truncation "loaded" leaves out whole phantom days whose forming operations start after $t^{\mathrm{cut}}$
+    (at 3120 only two phantom days in the plan of 1680, at 11760 only today's); and the phantom planner cuts at 5
+    working days from its last call, the signal window counts from $\gamma$. Not a bug of (N7); one seed, one
+    measured day: no conclusion on the policies.
+  - Wider tests: `tests/test_experiment.py`, `test_experiment_schoene_welt.py`, `test_arrival_generator.py` 85
+    passed; the run test of (N7) now asserts that the signal holds orders back (tight capacity).
 - **Open:** align the two reserves or not (user); `cpsat-phantoms` with (N7) after the (N5) runs; seeds and days
   of a real comparison; `ExperimentConfig` has no own check for (N7) (it is a `ReleaseNorm`, so the hindsight check
   covers it).
@@ -52,13 +57,18 @@ the commits and the change logs of the component files and are therefore shorter
   without $\kappa_S = \kappa_C = 0$ (9 variants), plus the lexicographic CP-SAT objective and the rule; plain
   CP-SAT with the stability rule and triggered CP-SAT calls, no phantoms; sw-daily-load85/95 with 3 measured days
   and 1 runout day, 10 s per CP-SAT level. The hint completion stays outside the call budget (user, 2026-12-01).
+  Every call gets the same wall clock (user, after the review of the first commit 962075c found 40 s per full
+  call for the lexicographic objective against 30 s for the weighted one): `PolicyConfig.time_limit`, the weighted
+  policies 3 levels at $40/3$ s. Every Slurm submission is checked by a second model first (user, now in
+  CLAUDE.md): no needless blocking of the university's nodes, no unusual commands or extra permissions.
 - **Done:**
   - `experiment.py`: `PolicyConfig.kappa` (three integers $\ge 0$, at least one positive; needs scripted `days`;
     out of the digest while unset). With it the last levels become $f^{\mathrm{w}}$: plain
     $\operatorname{lex}(T, [T^{\mathrm{pr}}], f^{\mathrm{w}})$, with phantoms the phantom tardiness before
     $f^{\mathrm{w}}$, and the short calls $\operatorname{lex}(T, [T^{\mathrm{pr}}], f^{\mathrm{w}})$; the
     budget of a short CP-SAT call is split by its number of levels. New row column `measured_buffer_shortfall`
-    (math/23 (M8'')); the realized schedule is written per run (`plans/<policy>-<seed>-realized.jsonl`) for later
+    (math/23 (M8'')); `PolicyConfig.time_limit` (CP-SAT seconds per level for one policy, planner `cpsat` only,
+    out of the digest while unset); the realized schedule is written per run (`plans/<policy>-<seed>-realized.jsonl`) for later
     metrics such as mill hours in the first days.
   - `scripts/make_kappa_sweep_experiments.py` -> `experiments/sw-kappa-daily-load85.json`,
     `sw-kappa-daily-load95.json` (11 policies x 3 seeds each, 66 runs).

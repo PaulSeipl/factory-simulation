@@ -111,6 +111,9 @@ class PolicyConfig(BaseModel):
     # shortfall and total completion of the real orders, in every call, the triggered ones too (user 2026-12-01).
     # Needs scripted `days`. None: the lexicographic levels overtime, then cutoff buffer
     kappa: tuple[NonNegativeInt, NonNegativeInt, NonNegativeInt] | None = None
+    # CP-SAT seconds per level for this policy (start plan and full reschedulings), instead of the configuration's
+    # time_limit: equal wall clock per call for objectives with fewer levels (user 2026-12-01). None: time_limit
+    time_limit: PositiveFloat | None = None
 
     @model_validator(mode="after")
     def check_search_limits(self):
@@ -125,6 +128,8 @@ class PolicyConfig(BaseModel):
             raise ValueError("patience needs the GA (planner, start or triggered 'ga')")
         if self.triggered is not None and (self.planner not in ("cpsat", "ga") or self.hindsight):
             raise ValueError("triggered needs planner 'cpsat' or 'ga' and the rolling plan (not hindsight)")
+        if self.time_limit is not None and self.planner != "cpsat":
+            raise ValueError("a policy's time_limit is for planner 'cpsat' only")
         if self.kappa is not None and not any(self.kappa):
             raise ValueError(f"kappa {self.kappa}: at least one weight positive")
         if self.robust is not None and not ga:
@@ -262,7 +267,7 @@ class ExperimentConfig(BaseModel):
         unset |= {"trigger_time_limit": True} if self.trigger_time_limit is None else {}  # added 2026-11-30
         for k, p in self.policies.items():
             unset["policies"][k] |= {"triggered"} if p.triggered is None else set()
-            unset["policies"][k] |= {"kappa"} if p.kappa is None else set()  # added 2026-12-01
+            unset["policies"][k] |= {f for f in ("kappa", "time_limit") if getattr(p, f) is None}  # added 2026-12-01
         if self.load_target is None:
             unset["base_load"] = True
         return hashlib.sha256(self.model_dump_json(exclude=unset).encode()).hexdigest()[:12]
@@ -324,12 +329,12 @@ def run_one(config: ExperimentConfig, policy_name: str, seed: int, out: Path) ->
     elif pc.start == "ga":
         start = _ga_start(ci if pc.hindsight else at(0), pc, planner_objective, config, seed)
     else:
-        start = solve(at(0), objective, config.time_limit, config.workers, seed,
+        start = solve(at(0), objective, pc.time_limit or config.time_limit, config.workers, seed,
                       deterministic_time=config.deterministic_time)
     if not start.schedule and start.status != "EMPTY":
         raise RuntimeError(f"{config.name}/{policy_name}/{seed}: no start plan ({start.status})")
     planner = {
-        "cpsat": lambda: cpsat_planner(config.time_limit, config.workers, seed, objective=objective,
+        "cpsat": lambda: cpsat_planner(pc.time_limit or config.time_limit, config.workers, seed, objective=objective,
                                        deterministic_time=config.deterministic_time,
                                        symmetry=phantom_symmetry if pc.phantoms else None),
         "rule": lambda: dispatch_planner(spt, ect),

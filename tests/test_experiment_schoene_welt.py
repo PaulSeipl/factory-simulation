@@ -107,6 +107,13 @@ def test_bad_kappa_rejected(kappa, message):
         config({"p": {"planner": "cpsat", "kappa": kappa}})
 
 
+def test_policy_time_limit_only_for_cpsat():
+    with pytest.raises(ValidationError, match="for planner 'cpsat' only"):
+        config({"p": {"planner": "rule", "time_limit": 5.0}})
+    c = config({"p": {"planner": "cpsat", "time_limit": 5.0}})
+    assert c.digest() != config({"p": {"planner": "cpsat"}}).digest()
+
+
 def test_kappa_needs_scripted_days():
     fields = config({"p": {"planner": "rule"}}).model_dump(mode="json")
     with pytest.raises(ValidationError, match="kappa needs scripted"):
