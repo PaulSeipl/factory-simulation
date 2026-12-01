@@ -4,7 +4,7 @@ the MES and sent with the problem. Unknown keys fail loudly.
     {"solver": {"kind": "rule", "sequencing": "edd"},
      "thorough": {"kind": "cpsat", "time_limit": 60, "objective": "worker"},
      "arrival": {"kind": "cpsat", "time_limit": 20, "objective": "worker"},
-     "policy": {"max_shift": 60, "period": 480},
+     "policy": {"max_shift": 60, "period": 480, "repair_overtime": true},
      "phantoms": true,
      "safety_poll_minutes": 5}
 
@@ -162,6 +162,9 @@ class PolicyConfig(_Model):
     change_budget: int | None = Field(default=None, ge=0)
     period: PositiveInt | None = None  # safety net: a complete rescheduling at least this often
     early_finish: PositiveInt | None = None
+    # the repair may move a step into overtime up to the overtime window; off, a step planned in overtime that moves
+    # by minutes jumps to the next shift (8.5d: up to 4320 min over a weekend, so the GA replans instead)
+    repair_overtime: bool = False
 
 
 class SchedulerConfig(_Model):

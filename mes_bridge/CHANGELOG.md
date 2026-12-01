@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+- `policy.repair_overtime` (2026-12-01, user): the thesis policy's option, on in `scheduler.json`. The repair may move
+  a step into overtime up to the overtime window; off, a step planned in overtime that moved by minutes jumped to the
+  next shift (captured 8.5d: +4320 min over a weekend, so the GA replanned; on: at most 90 min, checker clean).
+  Default off.
 - A run started out of the planned order (2026-12-01, 8.5d): `MesFactory.current_plan` moves its steps not started
   yet (the removal) right behind its started ones when another run is planned before them on that machine; the
   repair orders a machine by planned start and put the other runs inside the started run (C9, the plan was not
