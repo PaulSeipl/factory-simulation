@@ -196,6 +196,7 @@ def phantom_planner(inner: Callable, nesting: Nesting, forecast: dict[int, Seque
         return Plan([a for a in plan.assignments if not is_phantom(a.order_id)], plan.breaks)
 
     planner.phantoms = []
+    nesting.phantom_planner = planner  # the reserve of the capacity signal (N1) is read from its last phantoms
     return planner
 
 

@@ -1,0 +1,16 @@
+{"t": 240, "pool": 0, "bound": 0, "held": 0, "budget": null, "bound_telescopes": 0, "phantoms": null}
+{"t": 1680, "pool": 4, "bound": 4, "held": 0, "budget": [78.41269841269842, 92.22222222222223], "bound_telescopes": 20, "phantoms": {"window": [1440, 11520], "last_call": 472, "per_nesting_time": {"1680": [1175, 0], "3120": [1010, 0], "4560": [680, 0]}}}
+{"t": 3120, "pool": 4, "bound": 4, "held": 0, "budget": [73.57142857142857, 100.39682539682539], "bound_telescopes": 20, "phantoms": {"window": [2880, 12960], "last_call": 1680, "per_nesting_time": {"3120": [1175, 0], "4560": [1175, 0]}}}
+{"t": 4560, "pool": 4, "bound": 4, "held": 0, "budget": [53.80952380952381, 86.42857142857143], "bound_telescopes": 20, "phantoms": {"window": [4320, 14400], "last_call": 4518, "per_nesting_time": {"4560": [1175, 0], "6000": [1010, 0], "10320": [680, 0], "11760": [365, 150]}}}
+{"t": 6000, "pool": 4, "bound": 4, "held": 0, "budget": [49.65079365079365, 86.34920634920636], "bound_telescopes": 20, "phantoms": {"window": [5760, 15840], "last_call": 5931, "per_nesting_time": {"6000": [1175, 0], "10320": [1175, 0], "11760": [515, 0], "13200": [370, 0]}}}
+{"t": 10320, "pool": 4, "bound": 4, "held": 0, "budget": [68.74603174603175, 108.25396825396825], "bound_telescopes": 20, "phantoms": {"window": [10080, 20160], "last_call": 6393, "per_nesting_time": {"10320": [1010, 0], "11760": [680, 0]}}}
+{"t": 11760, "pool": 4, "bound": 4, "held": 0, "budget": [75.57142857142857, 119.04761904761905], "bound_telescopes": 20, "phantoms": {"window": [11520, 21600], "last_call": 10621, "per_nesting_time": {"11760": [1010, 0]}}}
+{"t": 13200, "pool": 0, "bound": 0, "held": 0, "budget": null, "bound_telescopes": 0, "phantoms": null}
+{"t": 14640, "pool": 0, "bound": 0, "held": 0, "budget": null, "bound_telescopes": 0, "phantoms": null}
+{"t": 16080, "pool": 0, "bound": 0, "held": 0, "budget": null, "bound_telescopes": 0, "phantoms": null}
+{"t": 20400, "pool": 0, "bound": 0, "held": 0, "budget": null, "bound_telescopes": 0, "phantoms": null}
+{"t": 21840, "pool": 0, "bound": 0, "held": 0, "budget": null, "bound_telescopes": 0, "phantoms": null}
+{"t": 23280, "pool": 0, "bound": 0, "held": 0, "budget": null, "bound_telescopes": 0, "phantoms": null}
+{"t": 24720, "pool": 0, "bound": 0, "held": 0, "budget": null, "bound_telescopes": 0, "phantoms": null}
+{"t": 26160, "pool": 0, "bound": 0, "held": 0, "budget": null, "bound_telescopes": 0, "phantoms": null}
+{"t": 30480, "pool": 0, "bound": 0, "held": 0, "budget": null, "bound_telescopes": 0, "phantoms": null}

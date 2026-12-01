@@ -8,6 +8,183 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-12-01 (151) — Decision criterion for the release norm (N5) and its Slurm runs — uncommitted
+
+- **Decided (user, 2026-12-01, session "N1 Kapazitätssignal"; fixed before any further result is looked at):**
+  - Candidate: norm 3 working days + reserve (arm `norm3` of (149)) against bind all (`none`), nothing else.
+  - Measurement: paired (same scenario per seed), seeds 1-5, policies `rule` and `cpsat-phantoms`,
+    `sw-daily-load95`, 5 measured + 2 run-out days, over the orders accepted on the measured days (`by_acceptance`).
+    All 20 runs on abakus21/22 (one machine type per table); the local seed-3 runs of (149) are not mixed in.
+  - Main metric: `acc_tardy_days` (the count of tardy orders saturates at load 95 %: 20 of 20 for CP-SAT in (149)).
+  - The norm enters the main experiments only if all four hold:
+    1. the main metric falls by at least 15 % on the mean over the seeds, for both policies (15 %: clearly above
+       CP-SAT's run-to-run spread, about 7 % in (144)/(149));
+    2. it is lower in at least 4 of the 5 seeds, for both policies;
+    3. guard: `acc_broken_promises` does not rise on the mean;
+    4. guard: `acc_max_pool_time` stays at most 2 working days in every run (else the waiting only moves from the
+       shop into the pool; the seed-3 runs of (149) had 4-5 days and would fail it).
+  - Otherwise: release "bind all" in the main experiments; the norm goes into the thesis as an explored variant.
+  - The 15 % and the 2 days are a proposal of the session, accepted by the user; not derived.
+- **Done:**
+  - `results/norm-crit/run.py`: copy of `results/norm-sw/run.py` (that folder belongs to the (149) session), arms
+    limited to `norm3` and `none`, the code otherwise the same; no source file changed.
+  - `results/norm-crit/slurm.sh`: array 0-3 on abakus21/22, 8 CPUs per task, `--time=12:00:00`; task t runs the runs
+    t, t+4, ... (CP-SAT first: 3, 3, 2, 2 CP-SAT runs per task), skips a run whose row file exists, writes one log per
+    run next to the results. `DRY=1` lists the runs without running them.
+  - Checked locally: the dry listing of all four tasks (20 runs, each once); `rule` with `none` and `norm3`, 1 + 1
+    days, seed 1, both write their row (outputs deleted afterwards, so the cluster does not skip them).
+- **Review (second model, Sonnet, 2026-12-01):** no blocker apart from the missing commit; resources as the reviewed
+  `scripts/slurm-array.sh` (4 x 8 cores, 12 h against about 5.2 h worst case per task on laptop times), writes only
+  in `results/norm-crit/`, no two tasks share a file, the configuration is the decided one. Fixed after it: the row
+  is written atomically (temp file and rename), `DRY=1` no longer touches the logs. Kept as known limits: the skip
+  ignores the commit (delete the rows before a rerun on a new commit), no claim files (check `squeue` before a
+  resubmit), runtime on abakus21/22 not measured.
+- **Open:** commit and push the code state (the (N7) changes and the runner are uncommitted; the cluster checks out a
+  commit); after the runs, evaluate the criterion in
+  `results/norm-crit/` (no table script yet).
+
+## 2026-12-01 (150) — Capacity signal (N7) closed: explored, not pursued — uncommitted
+
+- **Decided (user, 2026-12-01, session "N1 Kapazitätssignal"):** stop the work on the release side; (N7) is closed as
+  explored, not pursued. No reserve alignment. The phantoms (N6) stay relevant for realistic completion dates
+  (Fidentis). The free mill and print capacity for nesting is taken as planner-independent (aggregate, as (N5)).
+- **Done:** math/33 header, (N7) status, §6 "closed" bullet with the reasons, change log. No code change; `source`
+  `"plan"` in `ReleaseNorm` and `Nesting._signal` with their tests stay (default `"wip"`, the (N5) path unchanged).
+- **Found (reasons, see (148)):** the reserve with phantoms depends on the truncation of (N6) (window end from the
+  last call, whole days dropped in a loaded shop: 0-2060 against 5040 min), so the two arms were not comparable;
+  each fix exposed a further coupling; no measured gain (smoke runs, 1 seed, 1 measured day).
+- **Open:** fix beforehand the criterion by which the (N5) runs (entry (149)) decide whether a release norm enters the
+  main experiments, else release "bind all"; judge phantoms by the promises (`acc_broken_promises`), not by the
+  release; thesis: (N7) as an explored approach with its reasons (modeling chapter, order release).
+
+## 2026-12-01 (149) — Release norm (N5) in the schöne Welt, sw-daily-load95 — uncommitted
+
+**Decided (user, 2026-11-30 and 2026-12-01; answers in `results/norm-sw/decisions.md`):**
+- Norm (N5) with window 2 working days and the reserve of the forecast (4 orders of 5 a day). After the smoke test
+  the user added the looser 3 days + reserve.
+- Held-back orders keep their due date from acceptance (as `Nesting` does). The measured orders are those
+  accepted on the measured days. Lead time and pool time count from acceptance.
+- Scenario `sw-daily-load95`, seed 3, 5 measured + 2 run-out days; policies `rule` and `cpsat-phantoms`. A no-norm
+  reference was rerun with the same runner, because the short runs of (144) kept no schedule or instance.
+- Boundary planner/nesting (user question, answered from [33](33_order-release-interface.md) §1): nesting is the
+  release function above the planner. The planner's only output to it is the capacity signal (N1). Nesting in the
+  experiments is the fixed stand-in (N4).
+- The conflict with (124) (the same norm for every planner): keep both as variants. (N5) is the planner-independent
+  reference; (N1) from each planner's own plan was built in its own session, see (148).
+
+**Done:**
+- `results/norm-sw/run.py` builds the norm variants by `model_copy` on the loaded `ExperimentConfig`. No source file
+  changed. `run_one` accepts a norm together with `days` unchanged.
+- Norm parameters:
+  - $\overline{\mathrm{cap}} = 1500$: `average_daily_capacity(cal, 180, machines=2, overtime=False)`, with the night
+    run $(160 + 200)/2$ of a 4 × 5 day, as in (118) and (122).
+  - $\hat\psi = 315$: `default_order_load`, 5 telescopes nested alone.
+  - `quota_size` 5: the telescopes per default order in `Nesting.budget`. Left at its default of 4, the budget in
+    telescopes would be 20 % too small.
+- The runner patches `execute`, `_reschedule`, `stable_planner` and `Nesting.bind`. It streams the reschedulings
+  and the nesting decisions as JSONL, and measures by acceptance day (`by_acceptance`).
+- `results/norm-sw/table.py` writes `table.md`. There, "held" means a pool time above 240 min, the normal wait from
+  acceptance at 08:00 to nesting at 12:00.
+
+**Found** (orders accepted on the 5 measured days, one seed):
+
+| policy | release | tardy | tardy days | lead time [d] | broken promises | overtime [min] | held | mean / max pool [d] | replans |
+|---|---|---|---|---|---|---|---|---|---|
+| rule | bind all | 17 | 57 | 9.24 | 18 | 451 | 0 | 0.17 / 0.17 | 80 |
+| rule | 2 d + reserve | 19 | 70 | 10.37 | 15 | 242 | 20 | 4.22 / 5.17 | 53 |
+| rule | 3 d + reserve | 17 | 42 | 7.95 | 20 | 540 | 11 | 1.57 / 4.17 | 72 |
+| cpsat-phantoms | bind all | 20 | 95 | 11.69 | 20 | 447 | 0 | 0.17 / 0.17 | 87 |
+| cpsat-phantoms | 2 d + reserve | 20 | 102 | 13.07 | 20 | 179 | 20 | 4.57 / 5.17 | 95 |
+| cpsat-phantoms | 3 d + reserve | 20 | 69 | 9.96 | 20 | 383 | 12 | 1.97 / 5.17 | 166 |
+
+- **2 days + reserve is too tight.** The budget $3000 - 1260 - \mathrm{wip}$ is about 1000 min (16 telescopes, 3
+  orders) at $\mathrm{wip} \approx 700$. The norm releases below the arrival rate, already in the warm-up. The pool
+  grows, and release then comes mostly from the timing rule. The rule gets worse (57 → 70 tardy days). CP-SAT stays
+  about unchanged: 95 → 102 lies within its run-to-run spread (95 here against 89 in (144); wall clock with 8 threads,
+  not reproducible, (124)). Overtime halves for both: the waiting moves from the shop to the pool.
+- **3 days + reserve shortens tardiness and lead time for both policies:**
+  - rule: 57 → 42 tardy days, lead time 9.24 → 7.95 days;
+  - cpsat-phantoms: 95 → 69 tardy days, lead time 11.69 → 9.96 days.
+  - The number of tardy orders stays the same (17, 20).
+- **The rule stays better than CP-SAT with phantoms in every arm** (42 against 69 tardy days with 3 d + reserve). The
+  hypothesis of (144) holds only partly: the norm removes part of CP-SAT's loss, but not the gap. That fits (146):
+  CP-SAT leaves capacity idle.
+- **Measuring by release misleads with a norm.** `experiment.measured` selects the orders by release, so held
+  orders fall out of the window. Example, rule with 2 d + reserve:
+  - by release: 13 orders, 11 tardy, 18 tardy days;
+  - by acceptance: 20 orders, 19 tardy, 70 tardy days.
+- **Cost:** cpsat-phantoms with 3 d + reserve needed 166 reschedulings (93 min) against 87 (61 min). Almost all
+  extra calls are triggers (`work_shift` 135, `night_loss` 137 against 69 and 65).
+- **Limits:**
+  - One seed, so not significant.
+  - The arms ran on three code states (`5298a3a+dirty`, `26ff914+dirty`, `62abc4d+dirty`). Checked by diff:
+    - `planners/cpsat.py` and `control/rescheduling.py` are unchanged.
+    - In `experiment.py` the triggered budget `limit / len(short.levels)` still gives limit / 2 with the stability
+      rule. (O9) applies only with `kappa`, (N7) only with `source="plan"`.
+    - The (145) hint fix was already in the bind-all CP-SAT run: 1 FALLBACK there, against 12 in (144).
+    - Only the dirty state before 26ff914 cannot be diffed exactly.
+  - The (N7) smoke runs of the other session (`results/n1-sw/`, 12:24–12:49) ran at the same time as
+    cpsat-phantoms with 2 d + reserve (12:15–13:20). CPU contention weakens that arm's wall-limited CP-SAT calls.
+  - cpsat-phantoms with 3 d + reserve doubled the triggers. The cause is not separated: the run itself, or load on
+    the laptop.
+  - Lead times are in calendar days.
+  - The norm counts the WIP at nominal durations, while the run realizes about × 1.22 at load 95, the same bias as
+    the planner.
+
+**Follow-up (user questions, 2026-12-01):**
+
+- **Trigger cascades.** The extra reschedulings are cascades, not extra disturbances. Measured as reschedulings
+  less than 30 min after the previous one:
+
+  | arm | quick / all |
+  |---|---|
+  | cpsat-phantoms, 3 d + reserve | 101 / 166 |
+  | cpsat-phantoms, bind all | 31 / 87 |
+  | rule | 19 / 80 |
+
+  Mechanism, from `norm3-cpsat-phantoms-3-decisions.jsonl`, day 9, $t = 13177$–$13198$, 11 complete reschedulings
+  in 21 minutes:
+  1. A running operation overruns minute by minute. Each repair then shifts the plan by 1 min.
+  2. Once the delay crosses a boundary (shift end, break window, a worker share that no longer fits), the shift
+     repair moves whole chains by up to 3990 min with a 160 min night loss. The repair keeps the order per machine
+     and worker, so one missed slot drags the chain.
+  3. `work_shift` and `night_loss` fire. The short call (real tardiness, promises; no buffer level) plans with zero
+     margin again.
+  4. The next overrun minute tips it again.
+
+  Why this arm cascades more is not separated.
+- **CP-SAT status** (complete reschedulings, OPTIMAL / all):
+
+  | arm | arrival | triggered | wall-limited triggered | FALLBACK |
+  |---|---|---|---|---|
+  | bind all | 3 / 11 | 16 / 76 | 60 | 1 |
+  | 2 d + reserve | 3 / 14 | 42 / 81 | 39 | 0 |
+  | 3 d + reserve | 2 / 14 | 38 / 152 | 114 | 0 |
+
+- **Flow time** (user: lex(sum C_k, overtime), triggered calls too, cpsat-phantoms, bind all; arm `flow` of
+  `results/norm-sw/run.py`). It patches `ex.phantom_objective` and `ex.lexicographic`, with no source change.
+  Phantoms count in $\sum C_k$; promises are still made and measured, but are no level.
+  - Tardiness: 20 of 20 tardy (unchanged), 57 tardy days against 95 with the lexicographic objective, equal to the
+    rule (57).
+  - Lead time 9.32 days against 11.69; broken promises 13 against 20; overtime 141 min against 447, the lowest of
+    all arms.
+  - Solver: no call OPTIMAL (80 triggered, all at the wall limit). Cascades 34 of 91, so no damping.
+  - Reading (own): a level that rewards finishing early helps CP-SAT more than the norm. This fits (146)/(147),
+    which say nothing rewarded early work.
+  - The rule with 3 d + reserve (42) stays the best arm. One seed.
+
+**Open:**
+- **For the session "Experimente Slurm":** `experiment.measured` should select by acceptance as soon as a norm is
+  used.
+- More seeds with 3 d + reserve. Possibly 4 days or a window without a reserve.
+- The comparison (N5) against (N7) from (148) on the same arms.
+- Flow time with the 3 d + reserve norm and with more seeds; a cascade guard (a minimum time between triggered
+  calls, or slack in the short objective).
+- The supervisor point of (144), whether the schöne-Welt runs release with a norm: suggest 3 d + reserve.
+- [33](33_order-release-interface.md) §6 "Parametrization of the norm" should get the schöne-Welt result.
+
+---
+
 ## 2026-12-01 (148) — Capacity signal (N1) from the plan as release variant (N7) — uncommitted
 
 - **Decided (user, 2026-12-01, session "N1 Kapazitätssignal"):** (N1) becomes rule (N7) of math/33, a variant next
@@ -25,7 +202,7 @@ the commits and the change logs of the component files and are therefore shorter
     the dump at `"wip"` (hashes of the (N5) configurations unchanged).
   - `control.nesting.Nesting._signal`, called by `Nesting.budget` for `"plan"`; `Nesting.phantom_planner`;
     `control.phantoms.phantom_planner` sets it (one line).
-  - Tests: `tests/test_nesting.py` +10 (signal by hand: 5.76 of 12 telescopes; no print gap: 0; with phantoms:
+  - Tests: `tests/test_nesting.py` +11 (signal by hand: 5.76 of 12 telescopes; no print gap: 0; a gap only at night: 0; with phantoms:
     8.32 of 14.56; the norm serializes as before; four negative; a run on the dental example, every order by its
     due date, tight capacity: some held back), `tests/test_phantoms.py` +1. `test_nesting`, `test_phantoms`, `test_release`: 70 passed. The (N5)
     tests (budget by hand, bind all equals the static arrivals) pass unchanged.
@@ -39,14 +216,18 @@ the commits and the change logs of the component files and are therefore shorter
   - `rule-phantoms`: the later phantoms hold 0-2060 min of the window (1690, 1175, 2055, 2060, 680, 0),
     capacity 86-119 telescopes, every order is bound at once; 4 orders, 2 tardy (2 days), lead time 5773 min,
     pool time 240 min.
-  - Why the reserves differ (logged per nesting): today's phantom block (1010-1175 min) is not counted (decided);
-    the truncation "loaded" leaves out whole phantom days whose forming operations start after $t^{\mathrm{cut}}$
+  - Why the reserves differ (logged per nesting): both leave out today's nesting (its phantom block, 1010-1175
+    min, is what the orders bound now replace; user: correct), so that is not a cause. The truncation "loaded" leaves out whole phantom days whose forming operations start after $t^{\mathrm{cut}}$
     (at 3120 only two phantom days in the plan of 1680, at 11760 only today's); and the phantom planner cuts at 5
     working days from its last call, the signal window counts from $\gamma$. Not a bug of (N7); one seed, one
     measured day: no conclusion on the policies.
   - Wider tests: `tests/test_experiment.py`, `test_experiment_schoene_welt.py`, `test_arrival_generator.py` 85
     passed; the run test of (N7) now asserts that the signal holds orders back (tight capacity).
-- **Open:** align the two reserves or not (user); `cpsat-phantoms` with (N7) after the (N5) runs; seeds and days
+- **Follow-up (user, same day):** the print gap must start within a shift: `gap` now takes the first start in
+  $[h^{\mathrm{S}}, h^{\mathrm{E}})$ of a working day (`calendar.shift_window`, no overtime, setup as one minute);
+  test `test_signal_print_gap_must_start_in_a_shift`. The smoke rows above are from before this fix. The reserve
+  alignment is to be discussed first (user).
+- **Open:** align the two reserves or not (user, discuss first); `cpsat-phantoms` with (N7) after the (N5) runs; seeds and days
   of a real comparison; `ExperimentConfig` has no own check for (N7) (it is a `ReleaseNorm`, so the hindsight check
   covers it).
 

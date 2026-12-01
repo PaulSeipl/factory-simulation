@@ -7,10 +7,12 @@ on the gated machines minus the reserve for the orders forecast for the next nes
 order is bound (the reference that must equal the static arrivals). The planning tool never sees the pool.
 """
 
+import re
 from collections.abc import Sequence
+from itertools import dropwhile, takewhile
 
 from simulation.arrival_generator import ArrivalParams, _nesting_stream, arrival_orders, assemble
-from simulation.calendar import day_index, day_start, is_working_day
+from simulation.calendar import day_index, day_start, is_working_day, shift_window
 from simulation.carrier_generator import CarrierGeneratorParams, generate_carrier_instance
 from simulation.model.compiled import compile_instance
 from simulation.model.instance import Calendar, Instance
@@ -31,6 +33,9 @@ class Nesting:
                         if i >= params.backlog]
         self._times = _nesting_stream(params)
         self.next = next(self._times)  # the next nesting time
+        # the phantom planner of the run (N6), set by `phantom_planner`: its last phantoms hold the reserve of the
+        # capacity signal (N1); None: no phantoms, the forecast is the reserve
+        self.phantom_planner = None
 
     @property
     def done(self) -> bool:
@@ -43,9 +48,12 @@ class Nesting:
         return assemble(self.params, self.data | {"orders": orders}, self.size)
 
     def budget(self, t: int, after: int, plan: Sequence[Assignment], snap: Snapshot) -> tuple[float, float] | None:
-        """(budget, capacity) in telescopes at nesting time t (N5); None without a norm (bind all)."""
+        """(budget, capacity) in telescopes at nesting time t: the norm (N5) or the capacity signal (N1); None without
+        a norm (bind all)."""
         if (norm := self.params.norm) is None:
             return None
+        if norm.source == "plan":
+            return self._signal(t, after, plan, snap)
         frozen = {(f.order_id, f.op_id): f for f in snap.frozen}
         wip = 0
         for a in plan:  # minutes still to process on the gated machines: planned, or the rest of a running one
@@ -56,6 +64,51 @@ class Nesting:
         capacity = norm.window_days * norm.capacity_per_day - reserve
         per_telescope = norm.default_load / self.params.quota_size
         return (capacity - wip) / per_telescope, capacity / per_telescope
+
+    def _signal(self, t: int, after: int, plan: Sequence[Assignment], snap: Snapshot) -> tuple[float, float]:
+        """(N1), user 2026-12-01: the free minutes on the gated machines in the window from today's shift start to the
+        shift start `window_days` working days later, read from the current plan (frozen operations at their realized
+        or expected times, clipped to the window), minus the reserve: the phantoms of the nesting days after t (today's
+        are replaced by the orders bound now), or, if the last plan has none, the forecast of every nesting day after
+        t in the window times the default load. Budget at most 0 (only the timing rule binds) if no print run fits in
+        a free gap of a printer that starts within a shift before the next nesting `after`."""
+        from simulation.control.phantoms import PREFIX, _working_day_end  # here: phantoms imports this module
+
+        norm, cal = self.params.norm, self.params.base.calendar
+        lo, hi = day_start(cal, day_index(cal, t)) + cal.shift_start, _working_day_end(cal, t, norm.window_days)
+        frozen = {(f.order_id, f.op_id): f for f in snap.frozen}
+        real = [(a.machine, f.start, f.end) if (f := frozen.get((a.order_id, a.op_id))) else (a.machine, a.start, a.end)
+                for a in plan]
+        phantoms = getattr(self.phantom_planner, "phantoms", None) or []
+        later = [(a.machine, a.start, a.end) for a in phantoms if int(re.match(rf"{PREFIX}(\d+)", a.order_id)[1]) > t]
+
+        def minutes(ops):
+            return sum(max(0, min(e, hi) - max(s, lo)) for m, s, e in ops if m in norm.machines)
+
+        if phantoms:
+            reserve = minutes(later)
+        else:  # no phantom planner, or its last plan has no phantoms (e.g. the fallback of the inner planner)
+            days = takewhile(lambda g: g < hi, dropwhile(lambda g: g <= t, _nesting_stream(self.params)))
+            reserve = sum(norm.forecast.get(day_index(cal, g) % 7, 0.0) for g in days) * norm.default_load
+
+        def in_shift(x):  # earliest start >= x within a working day's shift (a worker sets the print up, user 2026-12-01)
+            # shortcut: the setup counts as one minute at shift end, no overtime; take the real setup if prints are tight
+            return shift_window(cal, x, 1, cal.shift_end)
+
+        def gap(printer):  # a free interval of print_run minutes on the printer that starts in a shift before `after`
+            free = t
+            for s, e in sorted((s, e) for m, s, e in real + later if m == printer and e > t):
+                if (c := in_shift(free)) + norm.print_run <= s:
+                    return c < after
+                free = max(free, e)
+            return in_shift(free) < after
+
+        capacity = norm.window_days * norm.capacity_per_day - reserve
+        free = capacity - minutes(real)
+        if not any(gap(p) for p in norm.printers):
+            free = min(free, 0)
+        per_telescope = norm.default_load / self.params.quota_size
+        return free / per_telescope, capacity / per_telescope
 
     def bind(self, t: int, plan: Sequence[Assignment], snap: Snapshot) -> Instance | None:
         """Nesting at t (must be `self.next`): bind orders of the pool; the grown instance, or None if none."""

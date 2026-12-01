@@ -324,3 +324,13 @@ def test_a_hint_breaking_a_symmetry_pair_is_completed(hint_against_symmetry):
     assert r.hint_completion in ("OPTIMAL", "FEASIBLE") and r.status in ("OPTIMAL", "FEASIBLE")
     broken = _broken(c, hint, pairs)
     assert _broken(c, r.schedule, [p for p in pairs if p not in broken]) == []
+
+
+def test_the_phantom_planner_hands_its_phantoms_to_nesting():
+    # the reserve of the capacity signal (N1, math/33) is read from the phantoms of the last plan
+    n = nesting()
+    ci = compile_instance(n.instance())
+    planner = phantom_planner(dispatch_planner(spt, ect), n, FORECAST)
+    assert n.phantom_planner is planner
+    planner(ci, snap(ci, 0), [])
+    assert n.phantom_planner.phantoms and all(is_phantom(a.order_id) for a in n.phantom_planner.phantoms)
