@@ -313,12 +313,7 @@ def solve(
 
     if horizon - t > horizon_bound(ci):  # the spreads of the lexicographic weights rely on it (math/06 section 4)
         raise AssertionError(f"horizon {horizon} - t {t} exceeds the bound {horizon_bound(ci)}")
-    solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = time_limit  # per level of a lexicographic objective
-    if deterministic_time is not None:
-        solver.parameters.max_deterministic_time = deterministic_time
-    solver.parameters.num_workers = workers
-    solver.parameters.random_seed = seed
+    solver = _new_solver(time_limit, workers, seed, deterministic_time)  # the time limit is per level
     # a lexicographic objective level by level (math/06 (O3)): minimize level i, keep it at most at its value, hint
     # the solution to the next level; no weights, so no large coefficients. Exact if every level is solved to optimum
     levels = objective.levels or (objective,)
@@ -345,22 +340,11 @@ def solve(
             # complete hint gives the first solution directly. An infeasible hint is left as it is. The completion
             # minimizes the first level over the free variables (2026-11-26: without an objective it placed the new
             # orders anywhere, late, and with phantoms the search did not repair that within the limit)
-            fixed = model.clone()
-            fixed.clear_hints()
-            for j, value in zip(model.proto.solution_hint.vars, model.proto.solution_hint.values, strict=True):
-                fixed.add(fixed.get_int_var_from_proto_index(j) == value)
-            completion = cp_model.CpSolver()
-            completion.parameters.max_time_in_seconds = time_limit
-            completion.parameters.num_workers = workers
-            completion.parameters.random_seed = seed
-            if deterministic_time is not None:
-                completion.parameters.max_deterministic_time = deterministic_time
+            fixed = _fixed_to_hint(model)
+            completion = _new_solver(time_limit, workers, seed, deterministic_time)
             completed = completion.status_name(completion.solve(fixed))
             if completed in ("OPTIMAL", "FEASIBLE"):
-                model.clear_hints()
-                for j in range(len(model.proto.variables)):
-                    model.add_hint(model.get_int_var_from_proto_index(j),
-                                   completion.value(fixed.get_int_var_from_proto_index(j)))
+                _hint_solution(model, len(model.proto.variables), completion, fixed)
             wall += completion.wall_time
         status = solver.solve(model)
         wall += solver.wall_time
@@ -382,10 +366,7 @@ def solve(
             # no solution of this level within the limit although the previous level's solution is hinted (seen on
             # the schöne Welt, 2026-11-26): keep that solution, by solving the model with every variable fixed to
             # it, so the solver holds it for the output; the lower levels stay unoptimized
-            fixed = model.clone()
-            fixed.clear_hints()
-            for j, value in zip(model.proto.solution_hint.vars, model.proto.solution_hint.values, strict=True):
-                fixed.add(fixed.get_int_var_from_proto_index(j) == value)
+            fixed = _fixed_to_hint(model)
             fixed.clear_objective()
             if solver.solve(fixed) not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
                 raise RuntimeError(f"level {level.name}: the previous level's solution is lost")
@@ -401,10 +382,7 @@ def solve(
             # end of the response and gave a random hint value (2026-12-01, two runs with one seed differed)
             solved = len(model.proto.variables)
             model.add(expr <= values[-1])
-            model.clear_hints()
-            for j in range(solved):
-                v = model.get_int_var_from_proto_index(j)
-                model.add_hint(v, solver.value(v))
+            _hint_solution(model, solved, solver, model)
     name = "OPTIMAL" if all(s == cp_model.OPTIMAL for s in statuses) else "FEASIBLE"
 
     def chosen(lits) -> str:
@@ -454,6 +432,33 @@ def solve(
     else:
         value, bound = round(solver.objective_value), round(solver.best_objective_bound)
     return CpSatResult(name, schedule, value, bound, wall, breaks, tuple(values), wall_limited, completed)
+
+
+def _new_solver(time_limit: float, workers: int, seed: int, deterministic_time: float | None) -> cp_model.CpSolver:
+    solver = cp_model.CpSolver()
+    solver.parameters.max_time_in_seconds = time_limit
+    if deterministic_time is not None:
+        solver.parameters.max_deterministic_time = deterministic_time
+    solver.parameters.num_workers = workers
+    solver.parameters.random_seed = seed
+    return solver
+
+
+def _fixed_to_hint(model: cp_model.CpModel) -> cp_model.CpModel:
+    """A copy of `model` without hints, with every hinted variable fixed to its hint value."""
+    fixed = model.clone()
+    fixed.clear_hints()
+    for j, value in zip(model.proto.solution_hint.vars, model.proto.solution_hint.values, strict=True):
+        fixed.add(fixed.get_int_var_from_proto_index(j) == value)
+    return fixed
+
+
+def _hint_solution(model: cp_model.CpModel, n: int, solver: cp_model.CpSolver, solved: cp_model.CpModel) -> None:
+    """Replace the hints of `model` by the solution `solver` found for `solved` (`model` or a clone of it), for the
+    first n variables: only those the solution covers (a variable added after the solve has no value)."""
+    model.clear_hints()
+    for j in range(n):
+        model.add_hint(model.get_int_var_from_proto_index(j), solver.value(solved.get_int_var_from_proto_index(j)))
 
 
 def _calendar(model, ci: CompiledInstance, snapshot: Snapshot | None, horizon: int, per_worker, frozen_time,

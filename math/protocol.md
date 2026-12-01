@@ -20,7 +20,9 @@ Worktree branch `worktree-cpsat-refactor` (from `5298a3a`; numbered after (145) 
   compared, and every refactor step must leave them unchanged. Coverage of `cpsat.py` on the CP-SAT tests 99% (not
   reached: 315 horizon assert, 326 spread error, 391 "previous level's solution is lost", 499 frozen overrun past the
   maximum overtime). Fix: the hint for the next level covers only the variables of the solved model
-  ([12](12_cp-sat.md) §6). Test `test_a_level_without_variables_hints_only_solved_variables` (fails without the fix).- **Found:** two runs of the unchanged code differed in 7 `test_experiment*` tests from the second solve on. Cause:
+  ([12](12_cp-sat.md) §6). Test `test_a_level_without_variables_hints_only_solved_variables` (fails without the fix).
+  Commit `af74219`. Refactor step 1: the duplicated code as `_new_solver`, `_fixed_to_hint`, `_hint_solution`; the
+  golden runs before and after are equal (0 of 205 tests differ).- **Found:** two runs of the unchanged code differed in 7 `test_experiment*` tests from the second solve on. Cause:
   a lexicographic level without variables (a plain int, e.g. no tardiness terms) makes `expr <= value` the Python
   bool True, and `model.add(True)` adds a constant variable; the loop that hints the next level read `solver.value`
   of it, past the end of the response (OR-Tools does not check the index): a random hint value, so results with
