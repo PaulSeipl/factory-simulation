@@ -26,7 +26,8 @@ import threading
 import time
 from collections import defaultdict
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from functools import partial
 from typing import TYPE_CHECKING
 
 from ortools.sat.python import cp_model
@@ -313,83 +314,139 @@ def solve(
 
     if horizon - t > horizon_bound(ci):  # the spreads of the lexicographic weights rely on it (math/06 section 4)
         raise AssertionError(f"horizon {horizon} - t {t} exceeds the bound {horizon_bound(ci)}")
-    solver = _new_solver(time_limit, workers, seed, deterministic_time)  # the time limit is per level
-    # a lexicographic objective level by level (math/06 (O3)): minimize level i, keep it at most at its value, hint
-    # the solution to the next level; no weights, so no large coefficients. Exact if every level is solved to optimum
     levels = objective.levels or (objective,)
     if not objective.levels and objective.spread(ci) >= 2**53:  # solver values are doubles: exact only below 2^53
         raise ValueError(f"objective {objective.name}: spread {objective.spread(ci)} too large for exact values")
-    values, bounds, statuses, wall, wall_limited, completed = [], [], [], 0.0, False, ""
-    if stop is not None:  # an engineering hook, not part of the model: the caller no longer wants the plan
-        def watch():  # bounded by the longest solve (each level and its presolve-off retry)
-            if stop.wait(2 * time_limit * len(levels) + 1):
-                # stop_search is lost while no level is solving (between two levels): repeat it until the next
-                # level's solve has seen it; the loop checks `stop` before each level, so one more level at most
-                for _ in range(STOP_REPEATS):
-                    solver.stop_search()
-                    time.sleep(0.1)
-        threading.Thread(target=watch, daemon=True).start()
-    for i, level in enumerate(levels):
-        if stop is not None and stop.is_set():
-            return CpSatResult("STOPPED", [], None, None, wall, wall_limited=True)
-        expr = level.cpsat(model, ci, starts, ends, horizon, calendar_vars)
-        model.minimize(expr)
-        if i == 0 and hint and len(model.proto.solution_hint.vars):
-            # complete the hint: from about five days of orders CP-SAT does not complete a partial hint within the limit
-            # although it is feasible (2026-11-26); with the hinted variables fixed the rest is found at once, and a
-            # complete hint gives the first solution directly. An infeasible hint is left as it is. The completion
-            # minimizes the first level over the free variables (2026-11-26: without an objective it placed the new
-            # orders anywhere, late, and with phantoms the search did not repair that within the limit)
-            fixed = _fixed_to_hint(model)
-            completion = _new_solver(time_limit, workers, seed, deterministic_time)
-            completed = completion.status_name(completion.solve(fixed))
-            if completed in ("OPTIMAL", "FEASIBLE"):
-                _hint_solution(model, len(model.proto.variables), completion, fixed)
-            wall += completion.wall_time
+    new_solver = partial(_new_solver, time_limit, workers, seed, deterministic_time)  # the time limit is per level
+    solver = new_solver()
+    if stop is not None:
+        _start_stop_watcher(solver, stop, 2 * time_limit * len(levels) + 1)
+    run = _solve_levels(model, solver, new_solver, levels,
+                        lambda level: level.cpsat(model, ci, starts, ends, horizon, calendar_vars),
+                        complete_hint=bool(hint), deterministic_time=deterministic_time, stop=stop)
+    if run.stopped:
+        return CpSatResult("STOPPED", [], None, None, run.wall, wall_limited=True)
+    if run.failed is not None:
+        return CpSatResult(run.failed, [], None, None, run.wall, wall_limited=run.wall_limited,
+                           hint_completion=run.completed)
+    name = "OPTIMAL" if all(s == cp_model.OPTIMAL for s in run.statuses) else "FEASIBLE"
+    # `solver` holds the last solution: of `model`, or of its fixed clone (same variable indices) if a level failed
+    variables = _Vars(starts, ends, choice, share_lits, slot_of, s_slots, frozen_workers)
+    schedule = _extract_schedule(ci, solver, variables, frozen, removal)
+    breaks = _extract_breaks(ci, solver, break_vars)
+    value, bound = _value_and_bound(ci, objective, solver, schedule, breaks, run.statuses, run.values, run.bounds)
+    return CpSatResult(name, schedule, value, bound, run.wall, breaks, tuple(run.values), run.wall_limited,
+                       run.completed)
+
+
+@dataclass(slots=True)
+class _Levels:
+    """The outcome of solving the levels of an objective."""
+    statuses: list[int] = field(default_factory=list)  # per level solved (the last FEASIBLE if it kept the previous)
+    values: list[int] = field(default_factory=list)  # the solver's value per level with a solution of its own
+    bounds: list[int] = field(default_factory=list)
+    wall: float = 0.0
+    wall_limited: bool = False  # see CpSatResult
+    completed: str = ""  # status of the hint completion; "" without one
+    failed: str | None = None  # the status name if the first level found no solution
+    stopped: bool = False  # `stop` was set
+
+
+def _start_stop_watcher(solver: cp_model.CpSolver, stop: threading.Event, timeout: float) -> None:
+    """An engineering hook, not part of the model: the caller no longer wants the plan. `timeout` bounds the
+    thread by the longest solve (each level and its presolve-off retry)."""
+    def watch():
+        if stop.wait(timeout):
+            # stop_search is lost while no level is solving (between two levels): repeat it until the next
+            # level's solve has seen it; the loop checks `stop` before each level, so one more level at most
+            for _ in range(STOP_REPEATS):
+                solver.stop_search()
+                time.sleep(0.1)
+    threading.Thread(target=watch, daemon=True).start()
+
+
+def _complete_hint(model: cp_model.CpModel, completion: cp_model.CpSolver) -> str:
+    """Complete a partial hint: from about five days of orders CP-SAT does not complete a partial hint within the
+    limit although it is feasible (2026-11-26); with the hinted variables fixed the rest is found at once, and a
+    complete hint gives the first solution directly. An infeasible hint is left as it is. The completion minimizes
+    the first level (already the model's objective) over the free variables (2026-11-26: without an objective it
+    placed the new orders anywhere, late, and with phantoms the search did not repair that within the limit).
+    Returns the completion's status name."""
+    fixed = _fixed_to_hint(model)
+    completed = completion.status_name(completion.solve(fixed))
+    if completed in ("OPTIMAL", "FEASIBLE"):
+        _hint_solution(model, len(model.proto.variables), completion, fixed)
+    return completed
+
+
+def _solve_level(model: cp_model.CpModel, solver: cp_model.CpSolver, retry_infeasible: bool) -> tuple[int, float]:
+    """Solve; with `retry_infeasible` an INFEASIBLE is solved again without presolve: the previous level's solution
+    satisfies this model, so INFEASIBLE is wrong, but OR-Tools 9.15 presolve can reject a bound at exactly the
+    optimum (protocol 2026-11-11 (40)). Returns the status and the wall time."""
+    status = solver.solve(model)
+    wall = solver.wall_time
+    if status == cp_model.INFEASIBLE and retry_infeasible:
+        solver.parameters.cp_model_presolve = False
         status = solver.solve(model)
         wall += solver.wall_time
+        solver.parameters.cp_model_presolve = True
+    return status, wall
+
+
+def _keep_previous_level(model: cp_model.CpModel, solver: cp_model.CpSolver, level: Objective) -> float:
+    """No solution of this level within the limit although the previous level's solution is hinted (seen on the
+    schöne Welt, 2026-11-26): keep that solution, by solving the model with every variable fixed to it, so the
+    solver holds it for the output; the lower levels stay unoptimized. Returns the wall time."""
+    fixed = _fixed_to_hint(model)
+    fixed.clear_objective()
+    if solver.solve(fixed) not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+        raise RuntimeError(f"level {level.name}: the previous level's solution is lost")
+    return solver.wall_time
+
+
+def _solve_levels(model: cp_model.CpModel, solver: cp_model.CpSolver, new_solver: Callable[[], cp_model.CpSolver],
+                  levels: Sequence[Objective], expression: Callable[[Objective], cp_model.LinearExprT], *,
+                  complete_hint: bool, deterministic_time: float | None, stop: threading.Event | None) -> _Levels:
+    """A lexicographic objective level by level (math/06 (O3)): minimize level i, keep it at most at its value, hint
+    the solution to the next level; no weights, so no large coefficients. Exact if every level is solved to optimum.
+    `expression(level)` builds a level's term in the model; before the first level a partial hint is completed."""
+    run = _Levels()
+    for i, level in enumerate(levels):
         if stop is not None and stop.is_set():
-            return CpSatResult("STOPPED", [], None, None, wall, wall_limited=True)
-        if status == cp_model.INFEASIBLE and i > 0:
-            # the previous level's solution satisfies this model, so INFEASIBLE is wrong: OR-Tools 9.15 presolve
-            # can reject a bound at exactly the optimum (protocol 2026-11-11 (40)); retry this level without presolve
-            solver.parameters.cp_model_presolve = False
-            status = solver.solve(model)
-            wall += solver.wall_time
-            solver.parameters.cp_model_presolve = True
+            run.stopped = True
+            return run
+        expr = expression(level)
+        model.minimize(expr)
+        if i == 0 and complete_hint and len(model.proto.solution_hint.vars):
+            completion = new_solver()
+            run.completed = _complete_hint(model, completion)
+            run.wall += completion.wall_time
+        status, wall = _solve_level(model, solver, retry_infeasible=i > 0)
+        run.wall += wall
+        if stop is not None and stop.is_set():
+            run.stopped = True
+            return run
         if status in (cp_model.FEASIBLE, cp_model.UNKNOWN):  # stopped by a limit, not by a proof
-            wall_limited |= deterministic_time is None or solver.response_proto.deterministic_time < deterministic_time
+            run.wall_limited |= (deterministic_time is None
+                                 or solver.response_proto.deterministic_time < deterministic_time)
         if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
             if i == 0:
-                return CpSatResult(solver.status_name(status), [], None, None, wall, wall_limited=wall_limited,
-                                   hint_completion=completed)
-            # no solution of this level within the limit although the previous level's solution is hinted (seen on
-            # the schöne Welt, 2026-11-26): keep that solution, by solving the model with every variable fixed to
-            # it, so the solver holds it for the output; the lower levels stay unoptimized
-            fixed = _fixed_to_hint(model)
-            fixed.clear_objective()
-            if solver.solve(fixed) not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
-                raise RuntimeError(f"level {level.name}: the previous level's solution is lost")
-            wall += solver.wall_time
-            statuses.append(cp_model.FEASIBLE)
+                run.failed = solver.status_name(status)
+                return run
+            run.wall += _keep_previous_level(model, solver, level)
+            run.statuses.append(cp_model.FEASIBLE)
             break
-        statuses.append(status)
-        values.append(round(solver.value(expr)))
-        bounds.append(round(solver.best_objective_bound))
+        run.statuses.append(status)
+        run.values.append(round(solver.value(expr)))
+        run.bounds.append(round(solver.best_objective_bound))
         if i + 1 < len(levels):
             # only the variables the solution covers: a level without variables is a plain int, `expr <= value` then
             # the Python bool True, and `model.add(True)` adds a constant variable; solver.value of it reads past the
             # end of the response and gave a random hint value (2026-12-01, two runs with one seed differed)
             solved = len(model.proto.variables)
-            model.add(expr <= values[-1])
+            model.add(expr <= run.values[-1])
             _hint_solution(model, solved, solver, model)
-    name = "OPTIMAL" if all(s == cp_model.OPTIMAL for s in statuses) else "FEASIBLE"
-    # `solver` holds the last solution: of `model`, or of its fixed clone (same variable indices) if a level failed
-    variables = _Vars(starts, ends, choice, share_lits, slot_of, s_slots, frozen_workers)
-    schedule = _extract_schedule(ci, solver, variables, frozen, removal)
-    breaks = _extract_breaks(ci, solver, break_vars)
-    value, bound = _value_and_bound(ci, objective, solver, schedule, breaks, statuses, values, bounds)
-    return CpSatResult(name, schedule, value, bound, wall, breaks, tuple(values), wall_limited, completed)
+    return run
 
 
 @dataclass(slots=True)
