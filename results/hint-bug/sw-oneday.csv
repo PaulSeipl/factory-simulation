@@ -1,0 +1,2 @@
+variant,cpsat_file,seed,seconds,start_status,start_levels,start_bound,reschedulings,planned_makespan,makespan,total_tardiness,tardy_orders,max_lateness,tardy_days,overtime,mean_start_deviation,machine_changes,swaps,wall_limited_reschedulings
+timing,buggy,1,3059.4,OPTIMAL,0 0 0 0 0,0,29,1993,75191,77509,16,14471,43,2636,0,0,0,27

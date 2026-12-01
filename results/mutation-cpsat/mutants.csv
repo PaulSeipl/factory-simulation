@@ -1,0 +1,26 @@
+mutant,constraint,killed,first_failing_test,summary,seconds
+C1,C1 one machine,True,tests/test_cpsat.py::test_toy_optimum_matches_brute_force[toy-3x3-cold],core: 1 failed in 2.34s,4
+C2,C2 duration on its machine,True,tests/test_cpsat.py::test_toy_optimum_matches_brute_force[toy-3x3-cold],core: 1 failed in 2.34s,4
+C1',C1' fixed duration without machine,True,tests/test_cpsat_workers.py::test_worker_takes_other_work_during_the_rest[share0-25],"core: 1 failed, 14 passed in 19.37s",21
+C3,C3 precedence,True,tests/test_cpsat.py::test_toy_optimum_matches_brute_force[toy-3x3-cold],core: 1 failed in 2.02s,4
+C4C6,"C4 release, C6 not before t",True,tests/test_cpsat.py::test_toy_optimum_matches_brute_force[toy-dag-3x4-cold],"core: 1 failed, 2 passed in 8.92s",11
+C5,C5 machine no-overlap,True,tests/test_cpsat.py::test_toy_optimum_matches_brute_force[toy-3x3-cold],core: 1 failed in 3.11s,6
+C7m,C7 frozen operation blocks its machine,True,tests/test_cpsat.py::test_optimum_from_a_snapshot,"core: 1 failed, 9 passed in 22.41s",26
+C8,C8 one machine per run,True,tests/test_s_batch_cpsat.py::test_hint_with_several_s_batches_per_family_gives_a_solution_at_once,"core: 1 failed, 81 passed in 52.14s",55
+C9,C9 run blocks its machine,True,tests/test_cpsat_workers.py::test_hand_optimum_carriers,"core: 1 failed, 19 passed in 32.01s",35
+C10cap,C10 p-batch capacity,True,tests/test_phantoms.py::test_cpsat_with_phantoms_gives_a_feasible_plan_of_the_real_orders,"core: 1 failed, 99 passed in 114.20s (0:01:54)",116
+C10start,C10 p-batch member starts with its slot,True,tests/test_cpsat_workers.py::test_hand_optimum_carriers,"core: 1 failed, 19 passed in 18.46s",21
+C11,C11 one worker per share,True,tests/test_cpsat_workers.py::test_worker_takes_other_work_during_the_rest[share0-25],"core: 1 failed, 14 passed in 22.42s",25
+C12,C12 worker no-overlap,True,tests/test_cpsat_workers.py::test_worker_takes_other_work_during_the_rest[share0-25],"core: 1 failed, 14 passed in 28.86s",32
+C7w,C7 started share occupies its worker,True,tests/test_cpsat_workers.py::test_pending_removal_from_a_hand_snapshot[busy1],"core: 1 failed, 22 passed in 29.12s",32
+C7o,C7^o pending removal gets a worker,True,tests/test_cpsat_workers.py::test_forced_overstay_from_a_snapshot,"core: 1 failed, 20 passed in 22.43s",25
+C13night,C13 night and weekend,True,tests/test_cpsat_calendar.py::test_a_share_that_does_not_fit_goes_to_the_next_day_after_the_break,"core: 1 failed, 41 passed in 21.13s",22
+C13ot,C13 overtime limit per day,True,tests/test_worker_objective.py::test_overtime_only_when_it_is_worth_a_day[theta0-1-0],"core: 1 failed, 110 passed in 83.57s (0:01:23)",85
+C14,C14 break blocks its worker,True,tests/test_cpsat_calendar.py::test_the_break_separates_the_shares_of_one_worker[workers0-390],"core: 1 failed, 38 passed in 24.43s",26
+C7b,C7^b taken break blocks its worker,True,tests/test_cpsat_calendar.py::test_plans_from_disturbed_calendar_snapshots_are_accepted[toy-noon-one-worker-0],"core: 1 failed, 51 passed in 29.89s",32
+C6b,C6^b break not before t,True,tests/test_cpsat_calendar.py::test_pending_removal_postpones_the_break,"core: 1 failed, 48 passed in 31.72s",35
+C15end,C15 member ends with its slot,True,tests/test_s_batch_cpsat.py::test_hand_optimum,"core: 1 failed, 71 passed in 33.15s",35
+C15setup,C15 setup once per s-batch,True,tests/test_s_batch_cpsat.py::test_hand_optimum,"core: 1 failed, 71 passed in 23.59s",25
+C15cap,C15 s-batch capacity in units,True,tests/test_s_batch_cpsat.py::test_hand_optimum,"core: 1 failed, 71 passed in 22.22s",24
+C10cap-only,"C10 p-batch capacity, link kept",True,tests/test_phantoms.py::test_cpsat_with_phantoms_gives_a_feasible_plan_of_the_real_orders,"core: 1 failed, 99 passed in 58.19s",59
+C15cap-only,"C15 s-batch capacity, link kept",True,tests/test_s_batch_cpsat.py::test_capacity_keeps_them_apart,"core: 1 failed, 72 passed in 21.69s",23

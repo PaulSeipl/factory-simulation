@@ -8,6 +8,48 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-12-01 (147) — Effect of the hint bug; CP-SAT model against the math; mutation test of the tests — uncommitted
+
+- **Decided (user):** measure the effect of the bug of (146) on a small configuration; check the CP-SAT model
+  against `math/`; check whether each test tests the right thing.
+- **Done:** `results/hint-bug/` (`measure.py`, `compare.py`, `probe.py`; CSV per configuration): the code before
+  the fix (`git archive 5298a3a src` in front of PYTHONPATH) twice against the fixed code, one thread,
+  deterministic limit. `results/mutation-cpsat/mutate.py`: 25 mutants of `cpsat.py`, each removing or weakening
+  one constraint, run against the CP-SAT tests (`mutants.csv`). Read the CP-SAT tests against their claims and
+  [12](12_cp-sat.md) against the code.
+- **Found (bug effect):** the bug fires only when a lexicographic level has no variables (`probe.py` counts them).
+  `tiny` (configuration of `tests/test_experiment.py`, no due dates): once per run, in the start plan; 30 seeds,
+  all rows equal in all three variants. `arrivals-rate4` (one thread): never fires (0 of 71 solves), 10 seeds equal.
+  schöne Welt (`sw-daily-undisturbed`, first 40 solves): 2 constant levels (`cpsat`), 3 (`cpsat-phantoms`), so it
+  fires there; but the `sw-*` configurations use 8 threads and a wall-clock limit of 30 s per call (with
+  `deterministic_time` 300 the wall clock decides; one run with work limit 5: 27 of 29 reschedulings stopped by
+  the wall clock, 51 min), so their results are not reproducible per seed anyway and the random hint only adds
+  to that noise; not measured further. No measured effect on any reproducible configuration.
+- **Found (model against the math):** the model implements C1–C15, C6$^b$, C7, C7$^b$, C7$^o$, C14$^f$ as
+  [12](12_cp-sat.md) §3, §7, §7a, §7b state. Text of [12](12_cp-sat.md) that contradicts the code or a later section
+  (reported, not changed): §2 horizon without $t$, the frozen part and the calendar (§7, §7b have them); §3 hint of
+  s-batches "slot of its member with the smallest index" (2026-11-19), replaced by the rank rule of §6 (2026-11-26);
+  §3 p-batch families also need equal shares in the code (`_p_batch_families` key), not stated; §4 "combined as one
+  weighted sum", but the levels are solved one after another ([06](06_due-dates.md) §4 states that); §6 "never worse
+  than the rule ... not guaranteed, neither implemented", but for the makespan with a hint the horizon cap of §3 is
+  that upper bound; §7 "the planner returns the current plan" and §7b "raises `RuntimeError`" without a solution,
+  but with workers and a calendar it returns the rule plan (FALLBACK, §6); §7a "raise `NotImplementedError` until
+  Task 4", obsolete. Code notes: a used p-batch slot may stay empty (C15 requires a member, C10 does not; harmless,
+  it only blocks); `_add_frozen_worker_time` counts runs by object identity of the `forced_removals` entries
+  (correct, since members of a run share one tuple, but fragile).
+- **Found (tests):** every mutant is killed (25 of 25), so no constraint can be removed unnoticed. C8 and the C10
+  capacity are killed only by large integration tests (schöne Welt s-batch hint; phantoms), not by a hand-computed
+  case. Claims stronger than the asserts: `test_cpsat_calendar::test_execute_with_cpsat_rescheduling` allows every
+  C14 violation (the comment: only breaks realized after 13:00); `test_worker_takes_other_work_during_the_rest` ("the
+  rules agree") checks only feasibility of the rule plan; `test_later_level_survives_a_wrong_presolve_infeasible`
+  does not assert that the retry ran (passes also when OR-Tools fixes presolve, then the branch is untested);
+  `test_hint_with_several_s_batches_per_family_gives_a_solution_at_once` does not assert `hint_completion`;
+  `test_warm_start_on_mk10_not_worse_than_the_best_rule` holds by construction (horizon cap). Fragile:
+  `test_a_lexicographic_level_without_solution_keeps_the_previous_one` needs level 3 to fail at work limit 0.05
+  (an OR-Tools version may solve it). Not tested: the spread `ValueError` and the horizon assert of `solve`.
+- **Open:** fix the [12](12_cp-sat.md) text (user to decide); hand tests for C8 and the C10 capacity; the weak asserts
+  above.
+
 ## 2026-12-01 (146) — CP-SAT: random hint between lexicographic levels; refactor of `solve` — `af74219`, `8499870`, `5d9c908`, `ae56ab4`, `a936811`
 
 Worktree branch `worktree-cpsat-refactor` (from `5298a3a`; numbered after (145) of the main checkout).
