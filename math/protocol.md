@@ -45,7 +45,10 @@ Worktree branch `worktree-cpsat-refactor` (from `5298a3a`; numbered after (145) 
 - **Open:** whether results in `results/` changed by the bug (rerun of a small configuration with and without the
   fix). Four lines of `cpsat.py` are still reached by no test (see Done), so the golden check does not cover them.
   Merge into `main`: the main checkout has uncommitted entries (143)–(145) above (142), so the top of this file
-  conflicts. No thesis section affected (§5 is implementation, no model change).
+  conflicts. Thesis: §5 is implementation (no model change); the chapters in `../seipl27/Text` report no CP-SAT
+  numbers yet (grep 2026-12-01), so the bug moved no written number, but results computed before `af74219` with a
+  lexicographic objective must not go into it unchecked. Error path only: `_hinted_worker_time` now runs only with
+  a calendar (before, a hint with an unknown worker raised also without one).
 
 ## 2026-11-28 (142) — Slurm array script for 8 CPU threads per run — uncommitted
 
