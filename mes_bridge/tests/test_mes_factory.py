@@ -159,3 +159,37 @@ def test_a_step_started_by_another_worker_is_planned_with_that_worker():
     for a in factory.current_plan():
         if (a.order_id, a.op_id) in frozen and a.workers:
             assert other in a.workers
+
+
+def test_a_run_started_out_of_the_planned_order_keeps_its_machine_in_the_repair():
+    """Found end to end (8.5c, captured live): the plan had two other runs on the printer before this one; a worker
+    started it first. The run holds the printer until its removal (C9), so the repair must keep its removal right
+    behind its started print, not after the other runs (the checker rejected the repaired plan, BOUND did not
+    publish)."""
+    from simulation.check.feasibility import check_schedule
+    from simulation.model.schedule import Assignment, Break
+    from simulation.planners.repair import repair_plan
+
+    cap = json.loads((DATA / "repair_run_started_out_of_order.json").read_text(encoding="utf-8"))
+    as_of = datetime.fromisoformat(cap["problem"]["as_of"])
+    client = MesClient(FakeMes(cap["problem"]))
+    client.login("scheduler", "pw")
+    factory = MesFactory(
+        client, epoch=datetime.fromisoformat(cap["epoch"]), variant=cap["variant"], clock=lambda: as_of
+    )
+    breaks = [Break(**b) for b in cap["breaks"]]
+    factory.restore([Assignment(**a) for a in cap["plan"]], breaks, None)
+    factory.refresh()
+    ci, snap = factory.ci, factory.snapshot()
+    repaired = repair_plan(ci, snap, factory.current_plan(), breaks)
+    assert check_schedule(ci, repaired.assignments, snap, repaired.breaks) == []
+
+
+def test_a_run_started_in_the_planned_order_keeps_its_planned_steps():
+    raw, fake, factory = _setup()  # the print is running
+    step(factory, POLICY, None, [])
+    started = {(f.order_id, f.op_id) for f in factory.snapshot().frozen}
+    planned = {(a.order_id, a.op_id): a for a in factory._plan}
+    rest = [a for a in factory.current_plan() if (a.order_id, a.op_id) not in started]
+    assert any(a.order_id.startswith("R:") for a in rest)  # the running print's removal
+    assert all(a == planned[a.order_id, a.op_id] for a in rest)

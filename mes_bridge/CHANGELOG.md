@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+- A run started out of the planned order (2026-12-01, 8.5d): `MesFactory.current_plan` moves its steps not started
+  yet (the removal) right behind its started ones when another run is planned before them on that machine; the
+  repair orders a machine by planned start and put the other runs inside the started run (C9, the plan was not
+  published). Test with the captured live case (`tests/data/repair_run_started_out_of_order.json`).
 - The runner logs why a plan was not published (2026-12-01): up to five of its violations, `  not published: [C..]`,
   after the step's line (found end to end, 8.5b: a rejected step said only "1 not published").
 - End to end (2026-11-30, task 8.5), two fixes found by it: the plan as executed (`MesFactory.current_plan`) leaves

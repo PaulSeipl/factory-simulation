@@ -166,7 +166,34 @@ class MesFactory:
                     }
                 )
             )
-        return out
+        return self._started_runs_first(out, frozen)
+
+    def _started_runs_first(self, plan: list[Assignment], frozen: dict) -> list[Assignment]:
+        """A run started out of the planned order (a worker took another print first; the DES never does) holds its
+        machine until its removal (C9), but its removal is still planned after the runs planned before it, and the
+        repair orders a machine by planned start (found end to end, 8.5c: C9, the plan not published). Then its steps
+        not started yet move to its latest started step's start, planned length kept, so they come right behind it;
+        the repair places them anew anyway. A run started in the planned order is left as planned."""
+        assert self.ci is not None
+        at = {(a.order_id, a.op_id): i for i, a in enumerate(plan)}
+        for group in self.ci.machine_groups:
+            keys = {self.ci.op_keys[o] for o in group if self.ci.op_keys[o] in at}
+            started = [plan[at[k]] for k in keys if k in frozen]
+            rest = [plan[at[k]] for k in keys if k not in frozen]
+            if not started or not rest:
+                continue
+            machine, s, last = started[0].machine, max(a.start for a in started), max(a.start for a in rest)
+            if not any(  # another run's step planned on this machine before the rest of the started run
+                a.machine == machine
+                and (a.order_id, a.op_id) not in keys
+                and (a.order_id, a.op_id) not in frozen
+                and a.start < last
+                for a in plan
+            ):
+                continue
+            for a in rest:
+                plan[at[a.order_id, a.op_id]] = a.model_copy(update={"start": s, "end": s + a.end - a.start})
+        return plan
 
     def current_breaks(self) -> Sequence[Break]:
         return self._breaks
