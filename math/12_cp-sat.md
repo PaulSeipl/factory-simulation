@@ -47,6 +47,25 @@ The objective is a parameter (`simulation.objectives.Objective`): a pair of an e
 
 `simulation.planners.cpsat.solve(ci, objective=MAKESPAN, time_limit=10.0, workers=8, seed=0) -> CpSatResult` with `status` (CP-SAT status name), `schedule` (list of `Assignment`, empty without solution), `objective`, `bound` (best proven lower bound) and `wall_time`.
 
+**Code structure** (2026-12-01, protocol (146)). `solve` builds the model with one function per constraint group, then solves it level by level, then reads the plan from the solution. The builders run in a fixed order, because the order of the variables and constraints in the model steers CP-SAT's search: reordering them changes results under a time limit, even though no constraint changes. `_Frozen` holds the snapshot's fixed part (frozen operations, pending removals, their ends, $t$). `_Build` holds the model and its variables: $S_o$, $C_o$, $x_{o,m}$, the worker literals, the batch slots, and the intervals per machine and per worker.
+
+| Constraints | Function |
+|---|---|
+| horizon $H$ | `_horizon` |
+| C1, C2, C1', C4, C6 (free operations); C7 (frozen operations) | `_add_operations` (`_add_free_operation`, `_add_frozen_operation`) |
+| C3 | `_add_precedences` |
+| C8, C9 | `_add_runs` |
+| C11 (one worker per share) | `_add_shares`; for operations outside a batch `_add_operation_shares` |
+| C10 (p-batch slots) | `_p_batch_families`, `_add_p_batch_slots` |
+| C15 (s-batch slots) | `_s_batch_slots` |
+| C5, C12 | `add_no_overlap` in `solve` |
+| C7$^o$ (frozen worker time, pending removals) | `_add_frozen_worker_time` |
+| symmetry pairs (§6) | `_add_symmetry` |
+| C13, C14, C14$^f$ (§7b) | `_calendar` |
+| hint (§6) | `_add_hints`, `_hint_s_batch_slots`, `_hinted_worker_time` |
+| levels of (O3), hint completion (§6) | `_solve_levels` (`_complete_hint`, `_solve_level`, `_keep_previous_level`) |
+| output | `_extract_schedule`, `_extract_breaks`, `_value_and_bound` |
+
 Verification (`tests/test_cpsat.py`):
 
 - **Independent optimality check** on the toy instances: a brute force enumerates every machine assignment and every precedence-respecting order and starts each operation as early as possible. Every semi-active schedule arises this way, and for a regular criterion such as the makespan an optimal schedule is semi-active (Dauzère-Pérès et al., 2024, p. 414). Results: toy-3x3 optimum 10, toy-dag-3x4 optimum 11; CP-SAT reports OPTIMAL with the same values.
@@ -217,4 +236,5 @@ Every interval that would hit frozen work (an overrun past the window) starts af
 | 2026-11-26 | uncommitted | Hint completion minimizes the first level; its status reported; no solution: the rule plan from the snapshot (FALLBACK) instead of an error (§6). |
 | 2026-11-27 | uncommitted | Symmetry pairs that the hint breaks are left out, so the hint completion is no longer INFEASIBLE with phantoms (§6). |
 | 2026-11-28 | uncommitted | Change budget removed from `solve` and `cpsat_planner` (user); the planner without a solution also reports `solver_status`. |
-| 2026-12-01 | uncommitted | Bug fix: the hint for the next lexicographic level covers only the solved model's variables; a level without variables had added a constant variable whose hint value was read past the end of the response (random, protocol (146)). |
+| 2026-12-01 | `af74219` | Bug fix: the hint for the next lexicographic level covers only the solved model's variables; a level without variables had added a constant variable whose hint value was read past the end of the response (random, protocol (146)). |
+| 2026-12-01 | `8499870`, `5d9c908`, `ae56ab4`, `a936811` | Refactor without a model change: `solve` (390 lines) split into named builders, the level loop and the output (§5 code structure); the models and every `CpSatResult` on the 205 CP-SAT tests are unchanged (protocol (146)). |

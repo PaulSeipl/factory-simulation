@@ -8,7 +8,7 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
-## 2026-12-01 (146) — CP-SAT: random hint between lexicographic levels; refactor of `solve` — uncommitted
+## 2026-12-01 (146) — CP-SAT: random hint between lexicographic levels; refactor of `solve` — `af74219`, `8499870`, `5d9c908`, `ae56ab4`, `a936811`
 
 Worktree branch `worktree-cpsat-refactor` (from `5298a3a`; numbered after (145) of the main checkout).
 
@@ -33,13 +33,19 @@ Worktree branch `worktree-cpsat-refactor` (from `5298a3a`; numbered after (145) 
   `_add_p_batch_slots` C10; `_s_batch_slots` C15; `_add_frozen_worker_time` C7^o; `_add_symmetry`; `_add_hints`,
   `_hint_s_batch_slots`), the snapshot's fixed part in `_Frozen`, the model and its variables in `_Build` (replaces
   `_Vars`); `_s_batch_slots` takes `_Build` instead of nine arguments and a callback. `solve` has 77 lines (was 390).
-  Golden check equal.- **Found:** two runs of the unchanged code differed in 7 `test_experiment*` tests from the second solve on. Cause:
+  Golden check equal. Commit `a936811`. Step 5: [12](12_cp-sat.md) §5 "Code structure" (constraint to function),
+  change-log rows in [12](12_cp-sat.md) and [08](08_serial-batches.md). No new symbols ([notation](notation.md)
+  unchanged).
+- **Found:** two runs of the unchanged code differed in 7 `test_experiment*` tests from the second solve on. Cause:
   a lexicographic level without variables (a plain int, e.g. no tardiness terms) makes `expr <= value` the Python
   bool True, and `model.add(True)` adds a constant variable; the loop that hints the next level read `solver.value`
   of it, past the end of the response (OR-Tools does not check the index): a random hint value, so results with
   one seed could differ between runs. Affects every run with a lexicographic objective, e.g. the start plan of
   `experiment.run_one`; the size of the effect on earlier results is not measured (`test_same_seed_same_row` passed).
-- **Open:** whether results in `results/` changed by it (rerun of a small configuration with and without the fix).
+- **Open:** whether results in `results/` changed by the bug (rerun of a small configuration with and without the
+  fix). Four lines of `cpsat.py` are still reached by no test (see Done), so the golden check does not cover them.
+  Merge into `main`: the main checkout has uncommitted entries (143)–(145) above (142), so the top of this file
+  conflicts. No thesis section affected (§5 is implementation, no model change).
 
 ## 2026-11-28 (142) — Slurm array script for 8 CPU threads per run — uncommitted
 
