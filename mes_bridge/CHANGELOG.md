@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+- Demo scenario, overtime check (2026-12-01, user): after the overrun print (step 7), both variants' attended steps
+  must lie inside the day plus overtime, from the problem's calendar as the bridge maps it; the detail counts the
+  steps in overtime. The scenario runs on the wall clock, so it cannot force a repair into overtime: 34 / 34 passed
+  with 0 steps in overtime. The helper was checked offline on a made-up plan (past overtime, before the day, a Saturday).
 - `policy.repair_overtime` (2026-12-01, user): the thesis policy's option, on in `scheduler.json`. The repair may move
   a step into overtime up to the overtime window; off, a step planned in overtime that moved by minutes jumped to the
   next shift (captured 8.5d: +4320 min over a weekend, so the GA replanned; on: at most 90 min, checker clean).

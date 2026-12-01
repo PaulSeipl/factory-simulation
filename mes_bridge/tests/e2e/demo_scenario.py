@@ -15,7 +15,8 @@ each step through the HTTP API, and checks what the plan shows afterwards:
  4. a new break window (planning settings): re-solved, every break inside the new window
  5. a worker starts the first planned step: it shows as started (MES fact), the plan stays consistent
  6. they finish it
- 7. the print is started and handed off with a run of 2000 min, far longer than planned: its successors move
+ 7. the print is started and handed off with a run of 2000 min, far longer than planned: its successors move;
+    in both variants every attended step stays inside the day plus overtime (`repair_overtime` may use it)
  8. a printer goes DOWN: nothing is planned on it any more
 10. (before 9) a proposal (task 7.3): the planned nesting flow, *Plan selected* for the urgent pipeline order, solved
     in the background with the thorough profile, applied: the order is planned and the bridge continues from it
@@ -37,6 +38,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -143,6 +145,40 @@ def break_clashes(plan):
             if s0 < b1 and b0 < s1:
                 out.append((s["key"], b["start"]))
     return out
+
+
+def working_hours(env):
+    """The bridge's day from the problem it plans (instance.py `_calendar`): day start, shift end (daily minutes plus
+    the break), the end of overtime, the workdays (ISO), all from the scheduler's view."""
+    sched = Mes()
+    sched.login(os.environ.get("SCHEDULER_USERNAME", "scheduler"), env["MES_SCHEDULER_PASSWORD"])
+    inst = sched.call("GET", "/planning/problem")["instance"]
+    c = inst["calendar"]
+    daily = Counter(w["daily_minutes"] for w in inst["workers"]).most_common(1)[0][0]
+    days = Counter(tuple(sorted(w["workdays"])) for w in inst["workers"]).most_common(1)[0][0]
+    h, m, _ = map(int, c["day_start"].split(":"))
+    start = h * 60 + m
+    end = start + daily + c["break_minutes"]
+    return start, end, end + c.get("max_overtime_minutes", 0), set(days)
+
+
+def outside_hours(plan, hours):
+    """Attended steps outside their worker's day plus overtime, and how many reach into overtime."""
+    start, end, over, days = hours
+    bad, in_over = [], 0
+    for s in plan["steps"]:
+        if not s["worker_id"]:
+            continue
+        s0, s1 = ts(s["start"]).astimezone(TZ), ts(s.get("attended_end") or s["end"]).astimezone(TZ)
+        if s["status"] in STARTED:  # a fact, not planned
+            continue
+        a = s0.hour * 60 + s0.minute
+        b = a + int((s1 - s0).total_seconds() // 60)
+        if s0.isoweekday() not in days or a < start or b > over:
+            bad.append((s["key"], f"{s0:%a %H:%M}-{s1:%H:%M}"))
+        elif b > end:
+            in_over += 1
+    return bad, in_over
 
 
 def breaks_in(plan, earliest, latest):
@@ -330,6 +366,12 @@ def scenario(mes, env, bridge_state):
           f"{len(after)} successors, order finish {succ_before.astimezone(TZ):%a %H:%M} -> "
           f"{succ_after.astimezone(TZ):%a %H:%M}, too early {early[:3]}")  # fmt: skip
     check("7 no attended step over a break", not break_clashes(b7), str(break_clashes(b7)[:3]))
+    # the repair may move a step into overtime (`repair_overtime`), never past it nor out of the day
+    hours = working_hours(env)
+    for v, plan in (("BOUND", b7), ("FREE", mes.plan("FREE"))):
+        bad, in_over = outside_hours(plan, hours)
+        check(f"7 {v}: every attended step inside the day plus overtime", not bad,
+              f"{in_over} step(s) in overtime, outside: {bad[:3]}")  # fmt: skip
 
     # 8 a printer down
     with SessionLocal() as db:
