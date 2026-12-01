@@ -97,3 +97,30 @@ def test_a_short_run_per_policy_kind(tmp_path):
         row = run_one(c, p, 1, tmp_path)
         assert row["measured_orders"] == 4 and row["measured_tardy"] >= 0 and row["arrival_reschedulings"] >= 1
         assert ("measured_broken_promises" in row) == c.policies[p].stable
+
+
+@pytest.mark.parametrize(("kappa", "message"), [((0, 0, 0), "at least one weight positive"),
+                                                 ((5, -1, 1), "greater than or equal to 0"),
+                                                 ((5, 2), "Field required")])
+def test_bad_kappa_rejected(kappa, message):
+    with pytest.raises(ValidationError, match=message):
+        config({"p": {"planner": "cpsat", "kappa": kappa}})
+
+
+def test_kappa_needs_scripted_days():
+    fields = config({"p": {"planner": "rule"}}).model_dump(mode="json")
+    with pytest.raises(ValidationError, match="kappa needs scripted"):
+        ExperimentConfig.model_validate(fields | {"days": None, "policies": {"p": {"planner": "cpsat",
+                                                                                  "kappa": (5, 2, 1)}}})
+
+
+def test_weighted_tail_with_triggered_cpsat_runs(tmp_path):
+    """math/06 (O9) as the last level, in the triggered calls too; the digest tells it from the lexicographic one."""
+    pol = {"planner": "cpsat", "stable": True, "triggered": "cpsat", "max_night_loss": 60}
+    c = config({"lex": pol, "w": pol | {"kappa": (5, 2, 1)}},
+               days={"kind": "constant", "warmup": 1, "measure": 1, "runout": 0}, sigma=0.2, q=0.5, load_target=0.95,
+               time_limit=5, deterministic_time=0.3, trigger_time_limit=1.5)
+    row = run_one(c, "w", 1, tmp_path)
+    assert row["measured_orders"] == 4 and row["reschedulings"] >= 1
+    lex, w = (c.model_copy(update={"policies": {"p": c.policies[k]}}).digest() for k in ("lex", "w"))
+    assert lex != w

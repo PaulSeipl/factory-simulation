@@ -56,6 +56,7 @@ from simulation.objectives import (
     phantom_objective,
     planner_scenarios,
     promise_tardiness,
+    weighted_tail,
     worker_objective_with_slack,
 )
 from simulation.planners.buffer import inflate, quantile_factor, shorten
@@ -106,6 +107,10 @@ class PolicyConfig(BaseModel):
     # configuration's trigger_time_limit per call and only the tardiness levels (real orders, then promises).
     # None: `planner` for every call
     triggered: Literal["cpsat", "ga"] | None = None
+    # weights (kappa_O, kappa_S, kappa_C) of the weighted last level of math/06 (O9): overtime, cutoff-buffer
+    # shortfall and total completion of the real orders, in every call, the triggered ones too (user 2026-12-01).
+    # Needs scripted `days`. None: the lexicographic levels overtime, then cutoff buffer
+    kappa: tuple[NonNegativeInt, NonNegativeInt, NonNegativeInt] | None = None
 
     @model_validator(mode="after")
     def check_search_limits(self):
@@ -120,6 +125,8 @@ class PolicyConfig(BaseModel):
             raise ValueError("patience needs the GA (planner, start or triggered 'ga')")
         if self.triggered is not None and (self.planner not in ("cpsat", "ga") or self.hindsight):
             raise ValueError("triggered needs planner 'cpsat' or 'ga' and the rolling plan (not hindsight)")
+        if self.kappa is not None and not any(self.kappa):
+            raise ValueError(f"kappa {self.kappa}: at least one weight positive")
         if self.robust is not None and not ga:
             raise ValueError(f"robust '{self.robust}' needs the GA (planner or start 'ga')")
         if self.robust == "buffer" and self.start != "ga":
@@ -216,6 +223,8 @@ class ExperimentConfig(BaseModel):
             raise ValueError("give the scripted days either in `days` or in `arrivals.days`")
         if bad := sorted(k for k, p in self.policies.items() if p.phantoms is not None and self.days is None):
             raise ValueError(f"policies {bad}: phantoms need scripted `days` (their forecast)")
+        if bad := sorted(k for k, p in self.policies.items() if p.kappa is not None and self.days is None):
+            raise ValueError(f"policies {bad}: kappa needs scripted `days` (the objective of math/06 (O9))")
         if bad := sorted(k for k, p in self.policies.items() if (p.stable or p.phantoms) and p.hindsight):
             raise ValueError(f"policies {bad}: phantoms and the stability rule are for the rolling plan, not hindsight")
         return self
@@ -253,6 +262,7 @@ class ExperimentConfig(BaseModel):
         unset |= {"trigger_time_limit": True} if self.trigger_time_limit is None else {}  # added 2026-11-30
         for k, p in self.policies.items():
             unset["policies"][k] |= {"triggered"} if p.triggered is None else set()
+            unset["policies"][k] |= {"kappa"} if p.kappa is None else set()  # added 2026-12-01
         if self.load_target is None:
             unset["base_load"] = True
         return hashlib.sha256(self.model_dump_json(exclude=unset).encode()).hexdigest()[:12]
@@ -289,8 +299,14 @@ def run_one(config: ExperimentConfig, policy_name: str, seed: int, out: Path) ->
     inst = nesting.instance() if nesting else generate_arrival_instance(arrivals)
     ci, at = compile_instance(inst), compile_visible(inst)
     promises: dict[str, int] = {}  # promised shipping cutoffs (math/05 (O8)), filled by the stability rule
+    real = lambda k: not is_phantom(k)  # noqa: E731
+    promise = [promise_tardiness(promises)] if pc.stable else []
+    tail = [weighted_tail(config.buffer, real, pc.kappa)] if pc.kappa is not None else []  # math/06 (O9)
     if days is None:
         objective = worker_objective_with_slack(config.buffer)
+    elif tail:  # the weighted last level instead of overtime, then cutoff buffer
+        phantom = [on_orders(TOTAL_TARDINESS, is_phantom, "phantom")] if pc.phantoms is not None else []
+        objective = lexicographic(on_orders(TOTAL_TARDINESS, real, "real"), *promise, *phantom, *tail)
     elif pc.phantoms is not None:
         objective = phantom_objective(config.buffer, is_phantom, promises if pc.stable else None)
     else:
@@ -322,11 +338,10 @@ def run_one(config: ExperimentConfig, policy_name: str, seed: int, out: Path) ->
         "mcts": lambda: mcts_planner(objective, MctsParams(iterations=pc.iterations, time_limit=config.time_limit)),
     }[pc.planner]()
     if pc.triggered is not None:  # after a disturbance: the tardiness levels only, one budget per call
-        short = lexicographic(on_orders(TOTAL_TARDINESS, lambda k: not is_phantom(k), "real"),
-                              *([promise_tardiness(promises)] if pc.stable else []))
+        short = lexicographic(on_orders(TOTAL_TARDINESS, real, "real"), *promise, *tail)  # with kappa: (O9)'s tail
         limit = config.trigger_time_limit
         if pc.triggered == "cpsat":  # the budget split evenly over the levels (CP-SAT's limit is per level)
-            triggered = cpsat_planner(limit / (2 if pc.stable else 1), config.workers, seed, objective=short,
+            triggered = cpsat_planner(limit / len(short.levels or (short,)), config.workers, seed, objective=short,
                                       deterministic_time=config.deterministic_time,
                                       symmetry=phantom_symmetry if pc.phantoms else None)
         else:
@@ -357,6 +372,8 @@ def run_one(config: ExperimentConfig, policy_name: str, seed: int, out: Path) ->
     plans = out / config.name / "plans"
     plans.mkdir(parents=True, exist_ok=True)
     write_jsonl(result.history, plans / f"{policy_name}-{seed}.jsonl")
+    # the realized schedule, so that later metrics (e.g. machine hours per day) need no rerun (user 2026-11-26)
+    write_jsonl((a.model_dump(mode="json") for a in result.schedule), plans / f"{policy_name}-{seed}-realized.jsonl")
     return {"config": config.name, "config_hash": config.digest(), "commit": commit, "host": socket.gethostname(),
             "policy": policy_name, "seed": seed, "orders": len(inst.orders), "operations": ci.n_ops,
             "start_status": start.status, "start_levels": " ".join(map(str, start.levels)), "start_bound": start.bound,
@@ -364,12 +381,15 @@ def run_one(config: ExperimentConfig, policy_name: str, seed: int, out: Path) ->
             "bottleneck_load": bottleneck_load(result.schedule)} | run_metrics(ci, start.schedule, result) | (
         {"mean_pool_time": sum(o.arrival - o.accepted for o in inst.orders) / len(inst.orders),
          "max_pool_time": max(o.arrival - o.accepted for o in inst.orders)} if nesting is not None else {}) | (
-        measured(ci, inst, arrivals, days, result.schedule, promises, pc.stable) if days is not None else {})
+        measured(ci, inst, arrivals, days, result.schedule, promises, pc.stable, config.buffer)
+        if days is not None else {})
 
 
-def measured(ci, inst, arrivals: ArrivalParams, days: Days, schedule, promises: dict[str, int], stable: bool) -> dict:
+def measured(ci, inst, arrivals: ArrivalParams, days: Days, schedule, promises: dict[str, int], stable: bool,
+             buffer: int) -> dict:
     """Metrics over the orders nested on the measured days (math/23): count, tardy orders, missed cutoffs, mean
-    lead time from acceptance (minutes), and with the stability rule the orders shipping after their promise."""
+    lead time from acceptance (minutes), the cutoff-buffer shortfall (minutes, math/04 (O7)), and with the stability
+    rule the orders shipping after their promise."""
     times = nesting_times(arrivals, 10**7)
     lo, hi = times[days.warmup], times[days.warmup + days.measure - 1]
     ends, cal = order_ends(ci, schedule), ci.calendar
@@ -377,7 +397,9 @@ def measured(ci, inst, arrivals: ArrivalParams, days: Days, schedule, promises: 
     late = [days_late(cal, o.due_date, ends[o.id]) for o in orders]
     return {"measured_orders": len(orders), "measured_tardy": sum(x > 0 for x in late),
             "measured_tardy_days": sum(late),
-            "measured_lead_time": round(sum(ends[o.id] - o.accepted for o in orders) / max(1, len(orders)), 1)} | (
+            "measured_lead_time": round(sum(ends[o.id] - o.accepted for o in orders) / max(1, len(orders)), 1),
+            "measured_buffer_shortfall": on_orders(cutoff_slack(buffer), {o.id for o in orders}.__contains__,
+                                                   "measured").evaluate(ci, schedule)} | (
         {"measured_broken_promises": sum(next_cutoff(cal, ends[o.id]) > promises[o.id] for o in orders
                                          if o.id in promises)} if stable else {})
 

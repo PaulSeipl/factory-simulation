@@ -49,7 +49,9 @@ $$N_M = \big\lvert \{ o \in O : \hat m(o) \neq m^0(o) \} \big\rvert$$
 $$\bar F^{\mathrm{acc}} = \frac{1}{|\mathcal{K}|} \sum_{k \in \mathcal{K}} \big(\hat C_k - A^{\mathrm{acc}}_k\big)$$
 and $N_C^{\mathrm{arr}} \le N_C$, the complete reschedulings triggered by an arrival (`mean_lead_time`, `arrival_reschedulings`).
 
-(M8') Pool time (experiment runner, with the release during the run, [33](33_order-release-interface.md) (N5)): mean and largest minutes from acceptance to binding, $A_k - A^{\mathrm{acc}}_k$ (`mean_pool_time`, `max_pool_time`); the part of the lead time (M8) spent waiting for nesting. With an empty start plan (nothing known at 0) the deviations from it (M3) are 0.
+(M8') Pool time (experiment runner, with the release during the run, [33](33_order-release-interface.md) (N5)): mean and largest minutes from acceptance to binding, $A_k - A^{\mathrm{acc}}_k$ (`mean_pool_time`, `max_pool_time`); the part of the lead time (M8) spent waiting for nesting.
+
+(M8'') Cutoff-buffer shortfall of the orders nested on the measured days (scripted days, 2026-12-01): $\sum_k \mathrm{sh}_k$ of [04](04_workers.md) (O7) on the realized schedule, in minutes (`measured_buffer_shortfall`). The realized schedule is written next to the plan history (`plans/<policy>-<seed>-realized.jsonl`), so metrics such as machine hours per day can be computed later without a rerun. With an empty start plan (nothing known at 0) the deviations from it (M3) are 0.
 
 (M9) Bottleneck load (experiment runner): the largest share of the realized makespan that one machine is busy, $\max_m \sum_{o : \hat m(o) = m} (\hat C_o - \hat S_o) / \hat C_{\max}$, around the clock (machines may run at night); a rough load indicator for comparing load levels, not a utilization within the shifts.
 
@@ -116,3 +118,4 @@ CP-SAT, which minimizes the makespan only, has the lowest makespan but a higher 
 | 2026-10-30 | 17d05a8–28ac70f | M6 due-date metrics (total tardiness, tardy orders, maximum lateness); test with hand values (a3 overrun, due dates 10/11/10: lateness 4, 5, 0). |
 | 2026-10-30 | 17d05a8–28ac70f | Stability measures of Shiau et al. (2026) recorded as candidates (Kendall concordance for sequences). |
 | 2026-11-28 | 5298a3a | `accepted_reschedulings` removed with the change budget (user). |
+| 2026-12-01 | uncommitted | (M8'') cutoff-buffer shortfall of the measured orders; realized schedule written per run. |

@@ -189,7 +189,9 @@ only; both as in [05](05_rescheduling-frozen-part.md) §6);
 phantom tardiness, overtime and cutoff buffer are left out. CP-SAT splits the budget evenly over these levels
 (`cpsat_planner(trigger_time_limit / levels, ...)`, its limit is per level). `PolicyConfig.triggered` chooses the
 planner of these calls (`"cpsat"`, or `"ga"`: [14](14_genetic-algorithm.md) §3b); `planners/by_trigger.py` picks it
-per call. Assumption: the plan of a short call stays in force until the next trigger or arrival; the levels left
+per call. With `PolicyConfig.kappa` (2026-12-01) the weighted last level $f^{\mathrm{w}}$ of
+[06](06_due-dates.md) (O9) follows: $\operatorname{lex}(T,\ T^{\mathrm{pr}},\ f^{\mathrm{w}})$, and the budget is
+split over these 2 or 3 levels. Assumption: the plan of a short call stays in force until the next trigger or arrival; the levels left
 out are optimized again at the next nesting or arrival call.
 
 ## 8. Assumptions and open points
@@ -236,3 +238,4 @@ out are optimized again at the next nesting or arrival call.
 | 2026-11-27 | uncommitted | Symmetry pairs that the hint breaks are left out, so the hint completion is no longer INFEASIBLE with phantoms (§6). |
 | 2026-11-28 | 5298a3a | Change budget removed from `solve` and `cpsat_planner` (user); the planner without a solution also reports `solver_status`. |
 | 2026-11-30 | uncommitted | §7c: short calls after a disturbance (`trigger_time_limit`, tardiness levels only, `PolicyConfig.triggered`, `planners/by_trigger.py`). |
+| 2026-12-01 | uncommitted | §7c: with `PolicyConfig.kappa` the short calls end with the weighted level (O9) of math/06; budget split by the number of levels. |

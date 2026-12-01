@@ -8,6 +8,130 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-12-01 (148) — Capacity signal (N1) from the plan as release variant (N7) — uncommitted
+
+- **Decided (user, 2026-12-01, session "N1 Kapazitätssignal"):** (N1) becomes rule (N7) of math/33, a variant next
+  to the norm (N5). Window $n^{\mathrm{win}} = 5$ working days, one sum (user: the goal is to finish an order in 5
+  days; the 2 days came from the norm). Reserve with phantoms: what the phantoms of the nesting days after $\gamma$
+  occupy in the window; today's phantoms do not count (replaced by the orders bound now). Without phantoms: the
+  forecast of every nesting day in the window times $\hat\psi$ (4 days $\times$ 4 orders $\times$ 315 min). Printer:
+  a yes/no gap of one default print run before the next nesting (user chose it over leaving the printer out); no
+  gap: budget 0, only the timing rule binds. Nesting consumes the budget by (N4) unchanged. Nominal durations, the
+  bias at load 95 % documented, not corrected. One line in `phantoms.py` hands the phantom planner to nesting (user
+  approved; the hint handling is untouched). Smoke tests with `rule` and `rule` inside the phantom planner;
+  `cpsat-phantoms` only after the (N5) runs (CPU).
+- **Done:**
+  - `arrival_generator.ReleaseNorm`: `source` (`"wip"` | `"plan"`), `printers`, `print_run`, validation, left out of
+    the dump at `"wip"` (hashes of the (N5) configurations unchanged).
+  - `control.nesting.Nesting._signal`, called by `Nesting.budget` for `"plan"`; `Nesting.phantom_planner`;
+    `control.phantoms.phantom_planner` sets it (one line).
+  - Tests: `tests/test_nesting.py` +10 (signal by hand: 5.76 of 12 telescopes; no print gap: 0; with phantoms:
+    8.32 of 14.56; the norm serializes as before; four negative; a run on the dental example, every order by its
+    due date), `tests/test_phantoms.py` +1. `test_nesting`, `test_phantoms`, `test_release`: 70 passed. The (N5)
+    tests (budget by hand, bind all equals the static arrivals) pass unchanged.
+  - Runner `results/n1-sw/run.py` (copy of `results/norm-sw/run.py`, arm `n1`, policy `rule-phantoms`).
+  - math/33 (N7), §5, §6, change log; math/notation.md: $M^{\mathrm{gate}}$, $M^{\mathrm{prt}}$,
+    $\mathrm{win}_\gamma$, $p^{\mathrm{prt}}$, $O^{\mathrm{ph}}_{>\gamma}$.
+- **Found (smoke, `sw-daily-load95`, seed 3, 1 measured + 1 run-out day; $\overline{\mathrm{cap}} = 1500$,
+  $\hat\psi = 315$, $p^{\mathrm{prt}} = 111$):**
+  - `rule`: budget 13-25 telescopes against a capacity of 39, binds about 3 of 4 orders a day, the pool grows to 9;
+    accepted on the measured day: 4 orders, 3 tardy (5 days), lead time 8148 min, mean pool time 2040 min.
+  - `rule-phantoms`: the later phantoms hold only about 700-1700 min of the window, capacity 86-119 telescopes,
+    every order is bound at once; 4 orders, 2 tardy (2 days), lead time 5773 min, pool time 240 min.
+  - The reserves differ by construction: the last plan before $\gamma$ has three phantom days after $\gamma$
+    ($n^{\mathrm{ph}} = 4$ counts $\gamma$), and the truncation keeps only part of the last ones (at $t = 200$:
+    1175, 845, 515 of 1175 mill minutes a day). One seed, one measured day: no conclusion on the policies.
+- **Open:** align the two reserves or not (user); `cpsat-phantoms` with (N7) after the (N5) runs; seeds and days
+  of a real comparison; `ExperimentConfig` has no own check for (N7) (it is a `ReleaseNorm`, so the hindsight check
+  covers it).
+
+## 2026-12-01 (147) — Weight sweep of (O9) in the experiment runner — uncommitted
+
+- **Decided (user, through the other session):** a weight sweep of the weighted last level (O9) of math/06 on
+  Slurm, 3 seeds only; grid $\kappa_O \in \{1, 5, 25\}$, $\kappa_S \in \{0, 2\}$, $\kappa_C \in \{0, 1\}$
+  without $\kappa_S = \kappa_C = 0$ (9 variants), plus the lexicographic CP-SAT objective and the rule; plain
+  CP-SAT with the stability rule and triggered CP-SAT calls, no phantoms; sw-daily-load85/95 with 3 measured days
+  and 1 runout day, 10 s per CP-SAT level. The hint completion stays outside the call budget (user, 2026-12-01).
+- **Done:**
+  - `experiment.py`: `PolicyConfig.kappa` (three integers $\ge 0$, at least one positive; needs scripted `days`;
+    out of the digest while unset). With it the last levels become $f^{\mathrm{w}}$: plain
+    $\operatorname{lex}(T, [T^{\mathrm{pr}}], f^{\mathrm{w}})$, with phantoms the phantom tardiness before
+    $f^{\mathrm{w}}$, and the short calls $\operatorname{lex}(T, [T^{\mathrm{pr}}], f^{\mathrm{w}})$; the
+    budget of a short CP-SAT call is split by its number of levels. New row column `measured_buffer_shortfall`
+    (math/23 (M8'')); the realized schedule is written per run (`plans/<policy>-<seed>-realized.jsonl`) for later
+    metrics such as mill hours in the first days.
+  - `scripts/make_kappa_sweep_experiments.py` -> `experiments/sw-kappa-daily-load85.json`,
+    `sw-kappa-daily-load95.json` (11 policies x 3 seeds each, 66 runs).
+  - Tests (`tests/test_experiment_schoene_welt.py`): bad kappa rejected (three cases), kappa without scripted days
+    rejected, a short run with kappa and triggered CP-SAT, digest differs from the lexicographic policy.
+  - math/12 §7c, math/06 (O9) implementation note, math/23 (M8''), change logs.
+- **Open:** submission on Slurm (not yet done); mill busy hours of the first 3 working days are to be computed from
+  the realized schedules after the runs.
+
+## 2026-12-01 (146) — Plan views of the short smoke runs; CP-SAT leaves capacity idle; weighted last level (O9) — uncommitted
+
+**Decided (user):**
+- The rule result is reliable (one seed, but the rule was never better than CP-SAT before): CP-SAT's loss has a cause.
+- The schöne-Welt runs without a norm are an open point for the supervisor ((144)); a test of the norm runs in its own session ("Norm mit den Tagesvarianten").
+- Slack matters most for rescheduling in an uncertain factory, the more so as it is a trigger.
+- A weighted last level instead of the lexicographic tail, weights $(\kappa_O, \kappa_S, \kappa_C) = (5, 2, 1)$ for a first test.
+- A weight sweep on a smaller instance, 3 seeds, computed on Slurm (the laptop is overloaded).
+
+**Decided (own, reported):**
+- The day views reuse `viz.shift_bars`; `Bar` gets the field `owner`, so that bars can be colored by carrier and order.
+
+**Done:**
+- `results/smoke-141/run.py` now writes the phantom part of every call (with workers), the realized plan and the final instance, under its own prefix. Short runs (5 + 2 days, sw-daily-load95, seed 3):
+  - `viz-rule`;
+  - `viz-cpsat-phantoms`, old hint;
+  - `vizfix-cpsat-phantoms`, with the hint fix of (145);
+  - `viz-cpsat`, no phantoms (counter-check).
+- Plots in `results/smoke-141/fig/`:
+  - `plot_plans.py`: realized plan, busy hours, planned margin, phantom plans, realized margin;
+  - `plot_days.py`: a day matrix with 5 working days per image, and one image per call with 3 working days and the phantoms hatched, indexed in `calls.csv`.
+- (O9) in `simulation.objectives`: `TOTAL_COMPLETION`, `weighted`, `weighted_tail`. [06](06_due-dates.md) §4, §5 and change log; [notation](notation.md) $\kappa_O, \kappa_S, \kappa_C, f^{\mathrm{w}}, \mathcal{K}^r$.
+- Tests in `tests/test_worker_objective.py`: hand values, 4 negative tests of the weights, and the overtime trade-off on two orders (CP-SAT value = evaluated); 35 passed.
+- The sweep was handed to the session "Experimente Slurm":
+  - instance sw-daily-load95 and -load85, 3 measured days + 1 run-out day;
+  - weights $\kappa_O \in \{1, 5, 25\}$, $\kappa_S \in \{0, 2\}$, $\kappa_C \in \{0, 1\}$, without $\kappa_S = \kappa_C = 0$;
+  - plus the lexicographic objective and the rule;
+  - plain CP-SAT, 10 s per level, 66 runs.
+
+**Found:**
+
+| run | tardy (of 20) | tardy days | broken promises | overtime | reschedulings | FALLBACK |
+|---|---|---|---|---|---|---|
+| rule | 17 | 57 | 18 | 451 | 80 | – |
+| CP-SAT + phantoms, old hint | 20 | 85 | 18 | 284 | 95 | 12 |
+| CP-SAT + phantoms, hint fix | 20 | 78 | 20 | 626 | 122 | 1 |
+| CP-SAT, no phantoms | 20 | 88 | 20 | 608 | 129 | 3 |
+
+The plain CP-SAT run shared the CPU with a run of the norm session from 11:13 on, so its numbers are distorted.
+
+- **Not the phantoms:** without phantoms CP-SAT ends as badly. The phantoms do not help here either. In 27 of the 95 calls with the old hint there were none:
+  - 12 FALLBACK;
+  - 15 where truncation "loaded" dropped every phantom day, because the backlog pushes their print behind the window.
+- **Nothing rewards early work:**
+  - CP-SAT plans every order with a margin of about 0 h; under the rule the early cohorts get +50 to +90 h.
+  - Up to day 10 the mills run 102 h with CP-SAT against 112 h with the rule. On days 1–3, mill1 runs 3–4.6 h a day with CP-SAT against 5–12.5 h with the rule.
+  - Prints are bundled: none on day 1, over 11 h on days 2 and 15.
+  - Unattended prints start late in the night (P3R1: set up at 16:42–17:05, print at 19:33; P5R1: set up Friday, printed Monday 03:16), since the removal falls on the next morning either way.
+  - Phantoms use mill2 about 4 times as often as mill1, although both mills are eligible. My reading: with no reward for early work, the solver's search order decides [uncertain].
+- **Why:**
+  - 81 of 92 calls are triggered and run lex(real T, promises) only: no slack, no overtime.
+  - In arrival calls the slack is the fifth of five levels of 30 s each (shortfall up to 6705 min).
+  - With the hint fix, overtime grows from 284 to 626, since triggered calls set it freely.
+- **No comparison:** `_reschedule` keeps the planner's plan without comparing it with the repaired one. The user suggests keeping the repair when it is better on the real orders.
+
+**Open:**
+- The sweep (Slurm session); the weights $\kappa$ are an own setting without a source [uncertain].
+- Repair against the new plan, compared on the real orders (needs the objective from `run_one`).
+- A term that rewards early starts of unattended runs (the late night print is not caught by $\sum C_k$).
+- The distribution over days and workers as an objective (user: balance between flow time and a fair distribution).
+- Thesis: sections that describe the objective of the rolling plan.
+
+---
+
 ## 2026-11-30 (145) — Phantom hint without the phantoms of the last plan — uncommitted
 
 - **Decided (user):** the phantom wrapper hints only the current plan of the real orders; the phantoms are placed by
