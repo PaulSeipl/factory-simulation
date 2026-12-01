@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- The runner logs why a plan was not published (2026-12-01): up to five of its violations, `  not published: [C..]`,
+  after the step's line (found end to end, 8.5b: a rejected step said only "1 not published").
 - End to end (2026-11-30, task 8.5), two fixes found by it: the plan as executed (`MesFactory.current_plan`) leaves
   out operations the instance no longer has (yesterday's phantoms, a cancelled order; the repair raised a KeyError);
   the frozen horizon (`state.with_frozen_horizon`, now with `ci`) no longer freezes an overdue operation (planned

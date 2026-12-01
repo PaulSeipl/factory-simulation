@@ -147,6 +147,11 @@ class Runner:
             f"{now.isoformat()} {reason}: {len(merged)} events, {published} published, {rejected} not published"
             + (f", {kept} kept alive" if kept else "")
         )
+        for violations in self.factory.rejected[before[0] :]:  # why (found end to end, 8.5b)
+            for v in violations[:5]:
+                self.log(f"  not published: [{v.constraint}] {v.message[:300]}")
+            if len(violations) > 5:
+                self.log(f"  not published: and {len(violations) - 5} more")
 
     def _take_applied(self, now: datetime) -> None:
         """An applied proposal is the current plan: continue from it (the step after it repairs, it does not replan

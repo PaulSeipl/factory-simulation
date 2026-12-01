@@ -272,6 +272,17 @@ def test_the_first_tick_after_restore_republishes():
     assert f2.last_published_at == t[0]
 
 
+def test_a_plan_not_published_logs_its_violations():
+    # found end to end (8.5b): "1 not published" alone did not say why
+    fake, r, now, lines = _runner()
+    preps = [t for t in fake.problem["snapshot"]["tasks"] if t["key"].endswith(":DATA_PREP_SEC_MILL")]
+    preps[1]["started_at"], preps[1]["finished_at"] = preps[0]["started_at"], preps[0]["finished_at"]
+    r.tick(now, "event")
+    assert "1 not published" in lines[0]
+    assert lines[1:] and all(line.startswith("  not published: ") for line in lines[1:]), lines
+    assert len(lines) <= 7  # at most five violations and the rest counted
+
+
 def test_a_failing_settings_call_does_not_break_the_tick():
     fake, r, t, lines = _clocked()
     fake.settings_status = 500
