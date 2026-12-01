@@ -256,4 +256,4 @@ candidates.
 | 2026-11-22 | uncommitted | §5a M3: comparison at 60 s against rule, CP-SAT and three GA variants (`notebooks/mcts_compare.py`). |
 | 2026-11-22 | uncommitted | §5: rollouts resume from the root's checkpoint (`dispatch_until`); same plans, about 2× faster. |
 | 2026-11-22 | uncommitted | §2, §3, §5b M4: overtime in the action (`MctsParams.overtime`, overtime candidates of the dispatcher); comparison rerun. |
-| 2026-11-28 | uncommitted | Change budget removed (user). |
+| 2026-11-28 | 5298a3a | Change budget removed (user). |

@@ -193,6 +193,36 @@ only).
 - **In the experiments** ([07](07_order-arrivals.md) §6): planner `"ga"`, a generation limit decides the result and
   the wall clock is a safety net; `planner.last["wall_limited"]` is true if the wall clock ended the search before the
   generation limit (as for CP-SAT).
+- **Parallel ranking, master-slave** (2026-11-30, user): with `GaParams.workers` $> 1$ the chromosomes of one
+  generation (and the random part of the initial population) are decoded and ranked in that many worker processes
+  (`joblib`, loky backend; it serializes the objective's closures with cloudpickle). Only the objective values travel
+  back; the parent decodes a chromosome again only when it becomes the incumbent. The parent draws every chromosome
+  of a generation before ranking any, which uses the random numbers in the same order as the serial loop: with a
+  generation limit and no time limit the result equals the serial one (`test_parallel_ranking_gives_the_serial_result`).
+  The time limit is then checked after every generation instead of after every decode, so a call can overrun it by
+  one generation. The algorithm is unchanged; the parallel version only evaluates more chromosomes per second. An
+  island model (several populations that exchange individuals) would change the algorithm; Defersha & Rooyani
+  (2020, Zotero `3YCCVJP7`, PDF p. 13) use one for their FJSP GA on 48 CPUs and report a gain from it. A source for
+  the master-slave scheme itself is not in the library **[uncertain]**.
+  Measured on the laptop (sw-peak-load95, a real call with 358 operations): one decode and evaluation takes 6 to
+  18 ms, sending instance, snapshot and objective (30 to 90 kB) to 8 workers and back 35 to 60 ms (2.2 s on the
+  first call: the workers import the package; `warm_workers` starts them when the planner is built). In 10 s,
+  8 workers ranked 1375 chromosomes (14 generations) against 413 (3 generations) serially, a factor of 3.3, below
+  the 5 to 6 the times above suggest (the seeding with the rule plans stays serial; 12 logical cores under other
+  load). Not measured on the cluster.
+- **Time limit and patience instead of a generation limit** (2026-11-30, user): in the schöne-Welt experiments the
+  GA stops at its time limit or after $N^{\mathrm{pat}} = 20$ generations without a better incumbent (own first
+  guess); `PolicyConfig.generations` is optional when `patience` is set. With the generation limit of 15 the GA
+  ended long before the wall clock CP-SAT gets, so the two did not compete on the same time.
+  `planner.last["wall_limited"]` is now true only if the time limit ended the search (`GaResult.timed_out`), not
+  when the patience did.
+- **Triggered reschedulings** (2026-11-30, user): with `PolicyConfig.triggered = "ga"` a CP-SAT policy hands each
+  rescheduling after a disturbance (triggers, none of them an arrival, `Snapshot.triggers`) to the GA, with
+  `trigger_time_limit` per call and only the tardiness levels; the counterpart with CP-SAT is in
+  [12](12_cp-sat.md) §7c. Both get the same wall clock; CP-SAT uses its 8 threads, the GA 8 worker processes.
+  These calls also stop as soon as the incumbent has value 0 (`GaParams.target = 0`, a lower bound of both
+  tardiness levels); CP-SAT stops there by itself, since it proves the bound. Other GA calls have no target: some
+  objectives can be negative.
 - **Population size** (2026-11-24, script `scripts/ga_population.py`): the first 10 rescheduling calls of one
   episode (dental workers, $\sigma = 0.45$, seed 1), each solved again with $(N^{\mathrm{pop}}, \text{generations})$
   and one GA seed. The GA scores all five levels in one search (the combined value of `lexicographic`); CP-SAT solves
@@ -698,6 +728,8 @@ Own reading of 4 episodes per planner; the history is the plan in force, not the
   evaluate each other (PDF pp. 3, 9); average and pessimistic fitness criteria (abstract, PDF p. 1) (§4a).
 - Sankary & Ostfeld (2018, Zotero `8M4VZ6UA`): resampling a small suite of scenarios in each generation of an EA
   (PDF p. 4) (§6).
+- Defersha & Rooyani (2020, Zotero `3YCCVJP7`): parallel island model with migration for an FJSP GA on 48 CPUs
+  (PDF p. 13) (§3b, the alternative not chosen).
 - Own modeling: the decoder is the project's dispatcher; the delay window applied to runs, p- and s-batches and
   workers; the overtime key; the join key; the initial population from the rule plans.
 
@@ -724,4 +756,5 @@ Own reading of 4 episodes per planner; the history is the plan in force, not the
 | 2026-11-22 | uncommitted | §5d: GA, CP-SAT and rule rescheduling with arrivals in the DES; `horizon_bound` cached per instance; `ga_planner.last["wall_limited"]`. |
 | 2026-11-22 | uncommitted | §5e: plan history of the rescheduling runs, animation and metrics over time (`viz.plan_at`, `viz.plot_plan_state`). |
 | 2026-11-27 | uncommitted | Inner planner of the phantom wrapper ([33](33_order-release-interface.md) (N6)): no change to the GA; the hint is the warm start. |
-| 2026-11-28 | uncommitted | Change budget removed (`solve_ga`, `ga_planner`, `budget_excess`, `over_budget`; user); the rank is the objective value. |
+| 2026-11-28 | 5298a3a | Change budget removed (`solve_ga`, `ga_planner`, `budget_excess`, `over_budget`; user); the rank is the objective value. |
+| 2026-11-30 | uncommitted | §3b: master-slave ranking (`GaParams.workers`, `warm_workers`, joblib), `GaResult.timed_out`; GA without generation limit (time limit and patience 20) in the sw experiments; GA as the planner of triggered reschedulings (`PolicyConfig.triggered`), stop at value 0 there (`GaParams.target`). |

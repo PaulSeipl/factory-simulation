@@ -340,12 +340,12 @@
     },
     "ga": {
       "planner": "ga",
-      "generations": 15,
+      "patience": 20,
       "stable": true
     },
     "ga-phantoms": {
       "planner": "ga",
-      "generations": 15,
+      "patience": 20,
       "phantoms": "loaded",
       "stable": true
     }

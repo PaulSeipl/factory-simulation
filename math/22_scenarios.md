@@ -87,4 +87,4 @@ Tests (`tests/test_scenario.py`): same seed same factors, other seed other facto
 | 2026-11-18 | uncommitted | Keyed streams per operation (`keyed=True`), default unchanged. |
 | 2026-11-18 | uncommitted | s-batch: setup with the factor of the first member, members without setup with their own. |
 | 2026-11-09 | ef6f798 | Symbols renamed (protocol 2026-11-09 (24)): maximum early / late offset $a$, $b$ → $\Delta^{-}_{\max}$, $\Delta^{+}_{\max}$ ($b$ is the carrier, $a$ the prefix/suffix length). |
-| 2026-11-28 | uncommitted | Mean factor $\bar\varepsilon = U^{\mathrm{tgt}} / U^{0}$ for a target utilization (`sample_scenario(mean=)`, `ExperimentConfig.load_target`, `base_load`; user). |
+| 2026-11-28 | 5298a3a | Mean factor $\bar\varepsilon = U^{\mathrm{tgt}} / U^{0}$ for a target utilization (`sample_scenario(mean=)`, `ExperimentConfig.load_target`, `base_load`; user). |

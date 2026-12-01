@@ -115,4 +115,4 @@ CP-SAT, which minimizes the makespan only, has the lowest makespan but a higher 
 | 2026-10-30 | 17d05a8–28ac70f | Definition of the sequence deviation of Wu et al. (1993) read and recorded. |
 | 2026-10-30 | 17d05a8–28ac70f | M6 due-date metrics (total tardiness, tardy orders, maximum lateness); test with hand values (a3 overrun, due dates 10/11/10: lateness 4, 5, 0). |
 | 2026-10-30 | 17d05a8–28ac70f | Stability measures of Shiau et al. (2026) recorded as candidates (Kendall concordance for sequences). |
-| 2026-11-28 | uncommitted | `accepted_reschedulings` removed with the change budget (user). |
+| 2026-11-28 | 5298a3a | `accepted_reschedulings` removed with the change budget (user). |

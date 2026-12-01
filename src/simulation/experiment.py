@@ -52,12 +52,14 @@ from simulation.objectives import (
     cutoff_slack,
     expected,
     lexicographic,
+    on_orders,
     phantom_objective,
     planner_scenarios,
     promise_tardiness,
     worker_objective_with_slack,
 )
 from simulation.planners.buffer import inflate, quantile_factor, shorten
+from simulation.planners.by_trigger import by_trigger
 from simulation.planners.cpsat import CpSatResult, cpsat_planner, solve
 from simulation.planners.dispatching import dispatch_planner, ect, spt
 from simulation.planners.ga import GaParams, ga_planner, solve_ga
@@ -80,8 +82,8 @@ class PolicyConfig(BaseModel):
     max_night_loss: NonNegativeInt | None = None
     early_finish: PositiveInt | None = None
     max_buffer_loss: NonNegativeInt | None = None
-    # GA only, and required there: generations per complete rescheduling (decide the result, as CP-SAT's
-    # deterministic time does; the configuration's time_limit is the wall-clock safety net)
+    # GA only: generations per complete rescheduling (decide the result, as CP-SAT's deterministic time does; the
+    # configuration's time_limit is the wall-clock safety net). The GA needs generations, patience or both
     generations: PositiveInt | None = None
     # MCTS only, and required there: iterations per decision N^it (decide the result, as generations do)
     iterations: PositiveInt | None = None
@@ -100,16 +102,24 @@ class PolicyConfig(BaseModel):
     phantoms: Literal["empty", "loaded"] | None = None
     # the stability rule of math/05 §3: frozen horizon of one working day and promised shipping cutoffs (O8)
     stable: bool = False
+    # the planner of a rescheduling after a disturbance (triggers, none an arrival; user 2026-11-30), with the
+    # configuration's trigger_time_limit per call and only the tardiness levels (real orders, then promises).
+    # None: `planner` for every call
+    triggered: Literal["cpsat", "ga"] | None = None
 
     @model_validator(mode="after")
     def check_search_limits(self):
-        ga = "ga" in (self.planner, self.start)
-        if ga != (self.generations is not None):
-            raise ValueError("generations is required for the GA (planner or start 'ga') and only allowed there")
+        ga = "ga" in (self.planner, self.start, self.triggered)
+        if ga and self.generations is None and self.patience is None:
+            raise ValueError("the GA (planner, start or triggered 'ga') needs generations, patience or both")
+        if self.generations is not None and not ga:
+            raise ValueError("generations needs the GA (planner, start or triggered 'ga')")
         if (self.planner == "mcts") != (self.iterations is not None):
             raise ValueError("iterations is required for planner 'mcts' and only allowed there")
         if self.patience is not None and not ga:
-            raise ValueError("patience needs the GA (planner or start 'ga')")
+            raise ValueError("patience needs the GA (planner, start or triggered 'ga')")
+        if self.triggered is not None and (self.planner not in ("cpsat", "ga") or self.hindsight):
+            raise ValueError("triggered needs planner 'cpsat' or 'ga' and the rolling plan (not hindsight)")
         if self.robust is not None and not ga:
             raise ValueError(f"robust '{self.robust}' needs the GA (planner or start 'ga')")
         if self.robust == "buffer" and self.start != "ga":
@@ -188,6 +198,9 @@ class ExperimentConfig(BaseModel):
     # CP-SAT threads per call (start plan and rescheduling). Above 1 the result is not reproducible: it depends on
     # thread timing, so the machine and its load enter the plans (one machine type per table, scripts/README.md)
     workers: PositiveInt = 1
+    # per rescheduling after a disturbance (PolicyConfig.triggered), wall clock for the whole call, CP-SAT and GA alike
+    # (user 2026-11-30); CP-SAT splits it evenly over its levels
+    trigger_time_limit: PositiveFloat | None = None
     # scripted arrivals (schöne Welt); then nesting binds every order and the objective is that of the rolling plan
     # (real tardiness, [promises], [phantoms], overtime, cutoff buffer; math/33 §4). None: `arrivals` as given
     days: Days | None = None
@@ -205,6 +218,12 @@ class ExperimentConfig(BaseModel):
             raise ValueError(f"policies {bad}: phantoms need scripted `days` (their forecast)")
         if bad := sorted(k for k, p in self.policies.items() if (p.stable or p.phantoms) and p.hindsight):
             raise ValueError(f"policies {bad}: phantoms and the stability rule are for the rolling plan, not hindsight")
+        return self
+
+    @model_validator(mode="after")
+    def check_triggered(self):
+        if (self.trigger_time_limit is None) != all(p.triggered is None for p in self.policies.values()):
+            raise ValueError("trigger_time_limit is required for policies with `triggered` and only allowed there")
         return self
 
     @property
@@ -231,6 +250,9 @@ class ExperimentConfig(BaseModel):
             unset["policies"][k] |= {f for f in ("max_work_shift", "max_night_loss", "early_finish", "max_buffer_loss")
                                      if getattr(p, f) is None}  # added 2026-11-29
         unset |= {f: True for f in ("days", "load_target") if getattr(self, f) is None}  # added 2026-11-28
+        unset |= {"trigger_time_limit": True} if self.trigger_time_limit is None else {}  # added 2026-11-30
+        for k, p in self.policies.items():
+            unset["policies"][k] |= {"triggered"} if p.triggered is None else set()
         if self.load_target is None:
             unset["base_load"] = True
         return hashlib.sha256(self.model_dump_json(exclude=unset).encode()).hexdigest()[:12]
@@ -245,11 +267,12 @@ def _ga_start(ci: CompiledInstance, pc: PolicyConfig, objective, config: Experim
     rho = quantile_factor(config.sigma, pc.alpha) if pc.robust == "buffer" else 1.0
     limit = config.hindsight_time_limit if pc.hindsight else config.time_limit
     t0 = time.perf_counter()
-    r = solve_ga(inflate(ci, rho), objective, GaParams(generations=pc.generations, time_limit=limit, seed=seed, patience=pc.patience))
+    r = solve_ga(inflate(ci, rho), objective, GaParams(generations=pc.generations, time_limit=limit, seed=seed,
+                                                       patience=pc.patience, workers=config.workers))
     plan = shorten(ci, r.plan.assignments, r.plan.breaks) if rho > 1 else r.plan.assignments
     return CpSatResult(status="GA", schedule=plan, objective=r.value, bound=None,
                        wall_time=time.perf_counter() - t0, breaks=r.plan.breaks,
-                       wall_limited=r.generations < pc.generations)
+                       wall_limited=r.timed_out)
 
 
 def run_one(config: ExperimentConfig, policy_name: str, seed: int, out: Path) -> dict:
@@ -295,9 +318,21 @@ def run_one(config: ExperimentConfig, policy_name: str, seed: int, out: Path) ->
                                        symmetry=phantom_symmetry if pc.phantoms else None),
         "rule": lambda: dispatch_planner(spt, ect),
         "ga": lambda: ga_planner(planner_objective, GaParams(generations=pc.generations, time_limit=config.time_limit,
-                                                     seed=seed, patience=pc.patience)),
+                                                     seed=seed, patience=pc.patience, workers=config.workers)),
         "mcts": lambda: mcts_planner(objective, MctsParams(iterations=pc.iterations, time_limit=config.time_limit)),
     }[pc.planner]()
+    if pc.triggered is not None:  # after a disturbance: the tardiness levels only, one budget per call
+        short = lexicographic(on_orders(TOTAL_TARDINESS, lambda k: not is_phantom(k), "real"),
+                              *([promise_tardiness(promises)] if pc.stable else []))
+        limit = config.trigger_time_limit
+        if pc.triggered == "cpsat":  # the budget split evenly over the levels (CP-SAT's limit is per level)
+            triggered = cpsat_planner(limit / (2 if pc.stable else 1), config.workers, seed, objective=short,
+                                      deterministic_time=config.deterministic_time,
+                                      symmetry=phantom_symmetry if pc.phantoms else None)
+        else:
+            triggered = ga_planner(short, GaParams(generations=pc.generations, time_limit=limit, seed=seed,
+                                                   patience=pc.patience, workers=config.workers, target=0))
+        planner = by_trigger(planner, triggered)
     if pc.phantoms is not None:  # the forecast: every nesting weekday the mean day
         forecast = dict.fromkeys(arrivals.nesting_days, (days.size,) * days.orders)
         planner = phantom_planner(planner, nesting, forecast, truncation=pc.phantoms)

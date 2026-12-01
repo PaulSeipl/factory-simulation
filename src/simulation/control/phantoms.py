@@ -2,8 +2,8 @@
 
 A wrapper around any complete-rescheduling planner (CP-SAT, GA): before each call it adds the orders forecast for
 the next nesting days as phantoms, then removes them from the plan it returns. The DES and the checker never see a
-phantom; the phantom part of the last plan is kept on the planner (`planner.phantoms`) for display and as the hint
-of the next call.
+phantom; the phantom part of the last plan is kept on the planner (`planner.phantoms`) for display. The hint of the
+next call is the current plan of the real orders alone (the phantoms are not repaired with it, see the planner).
 
 Each phantom day is nested on its own with the default carriers (its own plates, its own print run). To keep the
 model small, a phantom gets only part of its route:
@@ -116,9 +116,11 @@ class PhantomDay:
                    _contract(route, {op["id"] for op in route} - keep)]
             # the due date of the kept part: the first cutoff at or after due - rest (a due date must be a cutoff,
             # V11); against the rest as a time lag this is lenient by less than a day (the lag shifts every counted
-            # cutoff, the rounding only the first)
+            # cutoff, the rounding only the first). Not before the release (V10): in a loaded shop the rest can exceed
+            # due - release (smoke run 2026-11-30, load 95 %); the phantom is then late at its first cutoff
             rest = order_end[o["id"]] - done
-            out.append(o | {"operations": ops, "due_date": next_cutoff(self.cal, o["due_date"] - rest)})
+            due = next_cutoff(self.cal, max(o["due_date"] - rest, o["release"]))
+            out.append(o | {"operations": ops, "due_date": due})
         return out
 
 
@@ -180,8 +182,10 @@ def phantom_planner(inner: Callable, nesting: Nesting, forecast: dict[int, Seque
             return plan
         grown = _grown(real, parts)
         ci_all = compile_instance(grown)
-        hint = [*current, *(a for a in planner.phantoms if (a.order_id, a.op_id) in ci_all.op_index and a.start >= t)]
-        plan = inner(ci_all, snapshot, hint)
+        # the hint is the current plan of the real orders alone (2026-11-30, protocol 145): the phantoms of the last
+        # plan were not repaired with it, so after a disturbance they overlapped the shifted real operations and the
+        # hint completion was INFEASIBLE; the completion (CP-SAT) or the encoding (GA) places the phantoms itself
+        plan = inner(ci_all, snapshot, current)
         planner.last = getattr(inner, "last", None)
         if (planner.last or {}).get("status") == "FALLBACK":
             # the inner planner gave up and planned by the rule, which treats the phantoms as real orders and lets

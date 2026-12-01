@@ -8,7 +8,108 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
-## 2026-11-28 (142) — Slurm array script for 8 CPU threads per run — uncommitted
+## 2026-11-30 (145) — Phantom hint without the phantoms of the last plan — uncommitted
+
+- **Decided (user):** the phantom wrapper hints only the current plan of the real orders; the phantoms are placed by
+  the hint completion (CP-SAT) or ranked last by the encoding (GA).
+- **Done:** `control/phantoms.py` (`phantom_planner`: `inner(ci_all, snapshot, current)` instead of the current plan
+  plus `planner.phantoms`; module docstring); test `test_the_hint_holds_the_real_orders_alone`
+  (`tests/test_phantoms.py`, 19 passed); math/33 §3 item 5, §5 and change log.
+- **Found:** in the short CP-SAT smoke run (protocol (144), sw-daily-load95, seed 3) all 12 FALLBACKs of the 81
+  triggered calls had an INFEASIBLE hint completion, 48 of 81 had one. Cause, from the checker on the hint
+  (scratchpad diagnosis, not kept): the shift repair moves only the real orders, the phantoms of the last plan
+  kept their times, so the hint had machine (C9) and worker (C12) overlaps, each between a phantom and a real
+  operation. With the real plan alone as hint the completion was OPTIMAL in all 3 FALLBACK cases tested (t = 6012,
+  14635, 14833; levels [15, 17], [57, 57], [50, 39] instead of no plan) and in 3 early cases gave the same values as
+  before. Repairing the combined plan (`repair_plan`) does not help: in 2 of 5 cases it raised "the orders per
+  machine and worker contain a cycle" (the order is read from the overlapping start times), in 2 a phantom
+  operation stayed inside a real run (C9), in 1 no overlap was left and the completion was still INFEASIBLE (not
+  clarified; the diagnosis passed no breaks to the repair). The hint completion has its own time limit outside
+  the call budget: a triggered call took about 31 s with a budget of 30 s (up to 45 s possible), while the GA
+  gets exactly the budget.
+- **Open:** the hint completion stays outside the call budget (user 2026-12-01: not counted in). The short smoke run again with the fix (FALLBACK count, tardiness). Arrival and nesting calls lose the
+  warm start of the phantoms; effect not measured.
+
+## 2026-11-30 (144) — Smoke runs of the new triggers; phantom due date before release — uncommitted
+
+**Decided:** keep the triggers of (141) as they are for now (user); the time limit of triggered calls is set by the
+session "Experimente Slurm" (143). Floor the moved phantom due date at the release (Claude, bug fix).
+
+**Done:** smoke runs `results/smoke-141/run.py` on `sw-daily-load95`, seed 3, configs before (143). Fix in
+`PhantomDay.truncated` (`src/simulation/control/phantoms.py`): $d^{\mathrm{ph}}_k$ is the first cutoff at or after
+$\max(d_k - p^{\mathrm{tail}}_k, r_k)$ ([33](33_order-release-interface.md) §3 item 3). New test
+`test_a_rest_longer_than_the_due_window_keeps_the_due_date_at_the_release`; `tests/test_phantoms.py` 18 passed.
+
+**Found:**
+- Rule: 189 complete reschedulings (29 arrival, 160 triggered; `work_shift` 150, `night_loss` 135,
+  `buffer_loss` 48, `early_finish` 5), against 394 with `max_shift`. Measured: 78 of 80 orders tardy, 852 tardy
+  days, 75 broken promises, overtime 773. The rule still collapses at 95 % (bias, [22](22_scenarios.md)).
+  Wall time 108 min against 56 min before, with fewer reschedulings; not separated whether from CPU contention with
+  the parallel CP-SAT run or from the cost of the trigger metrics at every repair.
+- CP-SAT with phantoms: crashed after 237 min at $t = 25955$ (day ≈ 18) with V10 on a phantom order
+  ("due date 24720 before release 26160"). With truncation "loaded" at 95 % the phantom waits behind the backlog,
+  so the rest exceeds $d_k - r_k$. Up to the crash: 137 reschedulings (13 arrival, 124 triggered; `night_loss` 113,
+  `work_shift` 108, `buffer_loss` 45, `early_finish` 2), ≈ 7 triggered per day, triggered calls at the 120 s wall
+  limit. No final row.
+
+- Short smoke run with the fix (user: run locally, shorter; `run.py <policy> 5 2`: 5 measured + 2 run-out days,
+  configs of (143), files `results/smoke-141/short-*`): CP-SAT with phantoms 92 reschedulings (11 arrival, 81
+  triggered), wall time 50 min (triggered calls 1613 s, arrival calls 974 s); 12 of the 81 triggered calls end as
+  FALLBACK after ≈ 16 s (no plan within the short limit, so the rule plan of the real orders alone). Rule: 80
+  reschedulings (11 arrival, 69 triggered), 6 min. Measured (20 orders, one seed): CP-SAT with phantoms 20 tardy,
+  89 tardy days, 20 broken promises; rule 17 tardy, 57 tardy days, 18 broken promises. At 95 % with the bias the
+  phantoms take capacity the real orders lack; one seed, not significant.
+
+**Open:** **for the supervisor (user 2026-11-30):** the schöne-Welt runs release without a norm (nesting binds all,
+`run_one`; set in the implementation of (140), not decided by the user). With a norm the backlog at 95 % would wait
+before release instead of in the plan, where it competes with the phantoms; earlier runs (notebook 09): the norm
+helps the rule and makes the GA worse. A test of the norm with the day variants runs in its own session.
+Whether the short limit of triggered calls is too short for CP-SAT with phantoms (15 % FALLBACK; per the session
+"Experimente Slurm" every FALLBACK has an infeasible hint, the hint is the cause); profile the trigger metrics if
+the wall time stays doubled; Slurm runs with phantoms started on the old code must be restarted.
+
+---
+
+## 2026-11-30 (143) — Short reschedulings after disturbances, parallel GA, GA without generation limit — uncommitted
+
+- **Decided (user):** a rescheduling triggered by a disturbance gets one wall-clock budget per call, the same for
+  CP-SAT and the GA (30 s, after the smoke runs below; 60 s would have been allowed), with only the tardiness levels; nesting and
+  arrival calls keep 30 s per level and every level. Both variants run as separate policies. The GA runs in
+  parallel (master-slave, chosen after a measurement, with joblib) and stops at its time limit or after 20
+  generations without improvement (patience 20, first guess) instead of a generation limit; in triggered calls also
+  at value 0. Under disturbance only 10 seeds in `one_day` and `daily` (seeds 1 to 10, so `one_day` uses the first
+  10 of its 20 variant days).
+- **Done:**
+  - `planners/ga.py`: `GaParams.workers` (master-slave ranking in joblib worker processes, only the values travel
+    back), `warm_workers`, `GaResult.timed_out`; `wall_limited` of the GA planner now means "the time limit ended it".
+  - `planners/by_trigger.py`: `by_trigger(planned, triggered)` by `Snapshot.triggers`.
+  - `experiment.py`: `ExperimentConfig.trigger_time_limit`, `PolicyConfig.triggered` ("cpsat" or "ga"), both out
+    of the hash while unset; the GA needs generations, patience or both; GA calls get `config.workers` processes;
+    `_ga_start` reads `timed_out` (it compared with a generation limit that may now be None).
+  - `scripts/make_schoene_welt_experiments.py`: GA policies with patience 20, no generation limit; under
+    disturbance `trigger_time_limit` 30 and 10 seeds in `one_day` and `daily`, `cpsat` and `cpsat-phantoms` with `triggered: "cpsat"`, new `cpsat-ga` and
+    `cpsat-phantoms-ga` with `triggered: "ga"`. `experiments/sw-*.json` regenerated (hashes changed).
+  - `GaParams.target`: stop once the incumbent reaches it; 0 for the triggered GA calls (both levels are tardiness,
+    so 0 is a lower bound).
+  - `pyproject.toml`, `uv.lock`: joblib 1.6.0 (with cloudpickle 3.1.3).
+  - `math/12_cp-sat.md` §7c, `math/14_genetic-algorithm.md` §3b, change logs.
+  - Tests: parallel = serial result with a generation limit, `timed_out`, `workers` 0 rejected, the target stops
+    after the seeding (`tests/test_ga.py`); planner choice by trigger (`tests/test_by_trigger.py`); triggered
+    settings rejected,
+    patience-only GA runs, the triggered planner runs only after disturbances, hash (`tests/test_experiment.py`).
+- **Found:** the objectives hold lambdas and closures, so the standard `pickle` (spawn, forkserver) cannot send
+  them; loky's cloudpickle can. On the laptop one decode costs 6 to 18 ms, a transfer to 8 workers 35 to 60 ms; 8
+  workers gave 3.3 times the evaluations of the serial GA in 10 s (math/14 §3b). With the generation limit of 15 the
+  GA ended long before CP-SAT's wall clock, so the old sw policies did not compare the two on the same time.
+  Smoke runs of the other session (sw-daily-load95, seed 3, old configurations): the rule 160 triggered of 189
+  complete reschedulings, 78 of 80 orders tardy; cpsat-phantoms until its crash at day 18 (protocol 144) about 7
+  triggered calls a day, each at the old 120 s limit, FEASIBLE. Under 95 % load the value 0 is out of reach, so
+  every triggered call uses its whole budget: about 200 per run, 1.7 h at 30 s.
+- **Open:** the rule run took 108 min against 56 min before (other load on the laptop or the trigger metrics in
+  every repair; not clarified). Speedup not measured on the cluster. The load85/95 configurations are not to be submitted yet (the
+  robustness question for the supervisor, protocol (141)). Patience 20 is a guess.
+
+## 2026-11-28 (142) — Slurm array script for 8 CPU threads per run — 5298a3a
 
 - **Decided (user):** rebuild `scripts/slurm-array.sh` for the runs with 8 CP-SAT threads (138), for every policy
   (the start plan is CP-SAT in each).
@@ -22,7 +123,7 @@ the commits and the change logs of the component files and are therefore shorter
 - **Open:** not yet run on the cluster: whether `--hint=nomultithread` gives 8 whole cores and whether `--time-min`
   fits a task before the reservation. The runs are split by index, not on demand: tasks with long runs end last.
 
-## 2026-11-29 (141) — Triggers in working time, lost night runs, buffer trigger — uncommitted
+## 2026-11-29 (141) — Triggers in working time, lost night runs, buffer trigger — 5298a3a
 
 - **Decided (user):** under disturbance a trigger stays, but `max_shift` in calendar minutes overstates a move over
   the night (a few shift minutes count as ~15 h), while a run that loses its night really loses machine time; a
@@ -43,7 +144,7 @@ the commits and the change logs of the component files and are therefore shorter
   the load target stays so, or the planner gets the known mean (scaled durations); the thresholds; a smoke run with
   the new triggers.
 
-## 2026-11-28 (140) — Schöne-Welt experiments for Slurm: day scenarios, target load, phantoms and stability in the runner — uncommitted
+## 2026-11-28 (140) — Schöne-Welt experiments for Slurm: day scenarios, target load, phantoms and stability in the runner — 5298a3a
 
 - **Decided (user):** experiments on the Slurm nodes with the scenarios (1) constant schöne Welt, (2) one deviating
   day (20 seeds averaging to the schöne Welt), (3) every day a variant (20 seeds), (4) new: load peak (one week 5
@@ -70,7 +171,7 @@ the commits and the change logs of the component files and are therefore shorter
 - **Open:** the smoke runs of CP-SAT and the GA at full size; the run times per policy before submitting; the
   time-limit split by trigger (Slurm session); whether `max_shift` 120 is the right trigger under disturbance.
 
-## 2026-11-28 (139) — Change budget removed; the frozen horizon keeps the breaks too — uncommitted
+## 2026-11-28 (139) — Change budget removed; the frozen horizon keeps the breaks too — 5298a3a
 
 - **Decided (user):** remove the stability check $\kappa$ (change budget) from [05](05_rescheduling-frozen-part.md),
   CP-SAT and the GA; the breaks in the frozen horizon are fixed too, where possible; a test that the fixed operations
@@ -93,7 +194,7 @@ the commits and the change logs of the component files and are therefore shorter
 - **Open:** the experiment CSVs of `experiments/results/` still have `accepted_reschedulings` (old rows; new rows
   lack it). Thesis: no section on the change budget found (`grep` over `../seipl27/**/*.tex`).
 
-## 2026-11-28 (138) — Several CP-SAT threads in the experiments, for the Slurm runs — uncommitted
+## 2026-11-28 (138) — Several CP-SAT threads in the experiments, for the Slurm runs — 03fd1fa
 
 - **Decided (user):** CP-SAT runs with several threads in the experiments so that it finds useful plans in a
   realistic time; the tables average over more seeds instead of repeating a seed. 8 threads (recommended: the
@@ -114,7 +215,7 @@ the commits and the change logs of the component files and are therefore shorter
   `--cpus-per-task=8 --hint=nomultithread`, several runs per task; `slurm.md` (`quota` does not exist there).
   (4) `notebooks/phantom_runs.py` takes `os.cpu_count()` threads, on a Slurm node all CPUs of the node.
 
-## 2026-11-28 (137) — Stability rule for every planner: frozen horizon and promises — uncommitted
+## 2026-11-28 (137) — Stability rule for every planner: frozen horizon and promises — 03fd1fa
 
 - **Decided (user):** a stability rule before the experiment, the same for CP-SAT and the GA. Not the start-time
   deviation as a level (later operations may change); instead a soft frozen horizon (the next orders not thrown

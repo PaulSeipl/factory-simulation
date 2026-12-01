@@ -161,16 +161,23 @@ carriers (user). To keep the model small (user's choice of levers, 2026-11-26):
 3. **Rest as due-date shift:** with $C^{\mathrm{kept}}_k$ the latest end of a kept operation of $k$ in the plan alone,
    the rest $p^{\mathrm{tail}}_k = C^{\mathrm{al}}_k - C^{\mathrm{kept}}_k$ is a lower bound on the time still needed,
    and the phantom's due date is
-   $$d^{\mathrm{ph}}_k = \min\{c \in \text{cutoffs} : c \ge d_k - p^{\mathrm{tail}}_k\}$$
+   $$d^{\mathrm{ph}}_k = \min\{c \in \text{cutoffs} : c \ge \max(d_k - p^{\mathrm{tail}}_k,\ r_k)\}$$
    i.e. the rest acts as a time lag after the kept part without being a model element. The rounding (a due date
    must be a cutoff, V11) is lenient by less than a day: the lag would shift every counted cutoff, the rounding
-   only the first.
+   only the first. The floor $r_k$ (release) keeps V10 ($d_k \ge r_k$): in a loaded shop the rest can exceed
+   $d_k - r_k$, and the phantom is then late from its first cutoff on (smoke run 2026-11-30, load 95 %).
 4. **Symmetry:** two carriers of one phantom day with the same operations, durations and due dates, and two
    phantom orders on the same carriers, are interchangeable; the first operation of the lower-numbered one starts
    first, $S_a \le S_b$. Plates swapped together with their orders keep the order within each plate, so both
    kinds of constraint hold in a mirror image of every plan.
-5. **Hint:** the phantoms of the last plan keep their IDs (nesting time and number), so they are hinted as they
-   were; new ones are completed by the hint completion of [12](12_cp-sat.md) §6.
+5. **Hint:** the current plan of the real orders alone; all phantoms are placed by the hint completion of
+   [12](12_cp-sat.md) §6 (the GA: ranked last in the encoding). Until 2026-11-30 the phantoms of the last plan
+   were hinted as they were (they keep their IDs). The shift repair moves only the real orders, so after a
+   disturbance the shifted real operations overlapped the old phantom slots on machines (C9) and workers (C12)
+   and the hint completion was INFEASIBLE; in the CP-SAT smoke run at 95 % load 12 of 81 triggered calls then
+   found no plan within the short limit (FALLBACK). Repairing the combined plan does not help: its order per
+   machine and worker, read from the overlapping start times, contains cycles or keeps a phantom operation inside
+   a real run (protocol (145)).
 
 ## 4. Objective function
 
@@ -240,7 +247,7 @@ phantom day; `truncated(t_cut)`), `phantom_planner(inner, nesting, forecast, day
 ($n^{\mathrm{ph}} = 4$, $n^{\mathrm{cut}} = 5$, own defaults: the last of four phantom days then keeps about one
 working day of its route), `is_phantom` (owner IDs `F<nesting time>_<i>`, `F<t>C<j>`, `F<t>B<j>`, `F<t>R<j>`),
 `phantom_symmetry` (pairs for `solve(symmetry=...)`, `cpsat_planner(symmetry=...)`); `planner.phantoms` holds the
-phantom part of the last plan (for display, e.g. to show the reserved slots; and as the next hint). Runs:
+phantom part of the last plan (for display, e.g. to show the reserved slots; not the next hint, §3 item 5). Runs:
 `notebooks/phantom_runs.py`, notebook `10_phantoms` (proof of concept 5 + 3 days; full run 20 + 5 days).
 `objectives.on_orders(objective, keep, label)` (an objective over a subset of the orders: the others count as without
 due date) and `phantom_objective(buffer, is_phantom)`. Works for any planner with the interface
@@ -335,4 +342,6 @@ Checked in Zotero (collection MA), 2026-11-16; full references in [references.md
 | 2026-11-26 | uncommitted | (N6) phantoms in the plan: planner wrapper, truncation, due-date shift, symmetry, hint; objective with phantoms (§4); not a format feature (user decisions). |
 | 2026-11-26 | uncommitted | (N6) truncation variant "loaded": the cut from one rule plan of work in progress and all phantom days (user, to compare). |
 | 2026-11-27 | uncommitted | The GA as inner planner of the phantom wrapper; run modes with the GA (user). |
-| 2026-11-28 | uncommitted | Promises ([05](05_rescheduling-frozen-part.md) (O8)) are read from the plan with phantoms; `phantom_objective(..., promises)` puts their level right below the real tardiness (user). |
+| 2026-11-28 | 03fd1fa | Promises ([05](05_rescheduling-frozen-part.md) (O8)) are read from the plan with phantoms; `phantom_objective(..., promises)` puts their level right below the real tardiness (user). |
+| 2026-11-30 | uncommitted | Phantom due date floored at the release (V10); crash of the CP-SAT smoke run with truncation "loaded" at load 95 % (protocol (144)). |
+| 2026-11-30 | uncommitted | §3 item 5: the hint is the plan of the real orders alone, no phantoms of the last plan (INFEASIBLE hint completion after disturbances, protocol (145)). |
