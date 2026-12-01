@@ -84,7 +84,8 @@ cd $SIM\mes_bridge
 It may start before the MES; it waits for it. Within about 20 s it prints `BOUND start ...: 1 published` and the
 same line for FREE. `demo_config.json` plans every automatic step with the EDD rule (earliest due date first,
 instant) and keeps CP-SAT (worker objective) as the thorough profile, which runs only for a proposal (step 8): 30 s per
-objective level, so at most 2.5 min (about 2.5 min measured with the demo orders); its policy reschedules completely when a repair shifts a step by more than 60 min. Leave out `--config`
+objective level, so at most 2.5 min (about 2.5 min measured with the demo orders); its policy reschedules completely when a repair shifts a step by more than 60 min, and its repair may move a step
+into overtime (`repair_overtime`). Leave out `--config`
 to see the SPT rule instead. The
 bridge writes every decision to `$env:TEMP\mes_demo\state\<variant>\decisions.jsonl`: REPAIR or REPLAN, why, how
 many steps moved, the solver's status. That file is handy to show next to the UI.
