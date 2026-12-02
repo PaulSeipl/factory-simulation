@@ -8,7 +8,36 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
-## 2026-12-01 (147) — Effect of the hint bug; CP-SAT model against the math; mutation test of the tests — uncommitted
+## 2026-12-02 (148) — math/12 in line with the code; tests for the C10 capacity and the frozen horizon — uncommitted
+
+- **Decided (user):** fix the seven passages of [12](12_cp-sat.md) listed in (147); small hand tests for C8 and the
+  C10 capacity; tighten the weak asserts; check the frozen horizon (C7$^h$) too.
+- **Done:** [12](12_cp-sat.md): §2 the horizon of the static model, with pointers to §3 (cap), §7 (snapshot), §7b
+  (calendar); §3 p-batch families need equal shares, the s-batch hint by rank (§6); §4 levels solved one after
+  another, weights only for the reported value and bound; §6 the makespan cap guarantees "not worse than the hint";
+  §7, §7b FALLBACK to the rule plan; §7a the obsolete `NotImplementedError` removed; change-log row. Tests:
+  `test_batches::test_cpsat_batching_by_hand` with capacity 2 (three carriers, by hand: two in [5, 15), one in
+  [15, 25), makespan 26; 27 the other way round) and the oven starts asserted in every case;
+  `test_stability::test_what_no_longer_fits_the_snapshot_stays_free` (t = 1, nothing started: nothing planned at 0
+  is fixed) and `test_after_a_free_operation_its_machine_stays_free` (toy-carriers, R1's setup free: R2 on the same
+  printer stays free although independent); negative tests `test_an_objective_too_large_for_exact_values_is_refused`
+  and `test_a_horizon_above_its_bound_is_refused`. Tightened: the calendar `execute` test allows only C14 reports of
+  breaks after 13:00; the curing test asserts SPT's 35 (the comment claimed the rules agree; SPT packs first and
+  misses 25); the presolve test asserts that a level was retried without presolve; the s-batch hint test asserts
+  `hint_completion`; the level-without-solution test says why it may fail on another OR-Tools version; the mk10
+  warm-start comment says the cap makes it hold by construction. Mutation script extended by seven mutants of the
+  frozen horizon (`control/stability.py`, `sim/snapshot.py`).
+- **Found:** C8 had a hand test already (`test_carriers::test_cpsat_optimum_by_hand` kills the mutant): the finding
+  of (147) came from running the mutants on eight test files only; no new C8 test. The C10 capacity had none that
+  binds (capacity 3 for three carriers, or none): now killed by the capacity-2 case. Frozen horizon: the code
+  (`frozen_keys`, `with_frozen_horizon`) matches C7$^h$ of [05](05_rescheduling-frozen-part.md) §3; of seven mutants
+  two survived all CP-SAT tests (only a prefix per machine; only what fits the started part): the `nesting` fixture
+  has no machine with two independent fixed operations and no plan before $t$; both are killed by the new tests.
+  The horizon is the same minute of the next working day ($t^{\mathrm{fr}}$, `same_time_working_days_later`), not
+  the current shift.
+- **Open:** none from (147). Whether the horizon should be the current shift instead of one working day (user).
+
+## 2026-12-01 (147) — Effect of the hint bug; CP-SAT model against the math; mutation test of the tests — `dc8499a`
 
 - **Decided (user):** measure the effect of the bug of (146) on a small configuration; check the CP-SAT model
   against `math/`; check whether each test tests the right thing.

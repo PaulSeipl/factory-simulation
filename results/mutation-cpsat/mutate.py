@@ -79,14 +79,33 @@ MUTANTS = [
     ("C15cap-only", "C15 s-batch capacity, link kept", "<= limit * used[j])  # units <= c_s",
      "<= 10**6 * used[j])  # units <= c_s"),
 ]
+# the frozen horizon (math/05 C7^h) lives in control/stability.py, outside the CP-SAT model: (id, rule, old, new, file)
+STABILITY = Path("simulation") / "control" / "stability.py"
+MUTANTS += [
+    ("H-pbatch", "C7^h p-batch steps stay open", " or ci.batch_capacity[o] > 1\n", "\n", STABILITY),
+    ("H-preds", "C7^h every predecessor started or fixed",
+     "                    or not all(ci.op_keys[q] in started or ci.op_keys[q] in keep for q in ci.predecessors[o])\n",
+     "", STABILITY),
+    ("H-sbatch", "C7^h an s-batch only with all its members",
+     "        partial = {k for k in keep if (b := by_key[k].batch) is not None and not members[b] <= keep | started}",
+     "        partial = set()", STABILITY),
+    ("H-prefix", "C7^h per machine only a prefix",
+     "            partial |= set(ops[first_free:]) & keep", "            pass", STABILITY),
+    ("H-fits", "C7^h only what fits the started part", "                    or not fits(o, a)):",
+     "                    ):", STABILITY),
+    ("H-until", "C7^h only what starts before the horizon end", " or a.start >= until", "", STABILITY),
+    ("H-breaks", "C7^h planned breaks before the horizon end kept",
+     "    breaks = tuple(b for b in snapshot.planned_breaks if b.start < until and b not in snapshot.breaks)",
+     "    breaks = ()", Path("simulation") / "sim" / "snapshot.py"),
+]
 
 
 def run(mutant, scratch: Path, tests: list[str]) -> list:
-    mid, what, old, new = mutant
+    mid, what, old, new, *where = mutant
     dst = scratch / re.sub(r"\W", "_", mid)
     shutil.rmtree(dst, ignore_errors=True)
     shutil.copytree(ROOT / "src", dst / "src")
-    path = dst / "src" / CPSAT
+    path = dst / "src" / (where[0] if where else CPSAT)
     text = path.read_text(encoding="utf-8")
     assert text.count(old) == 1, (mid, text.count(old))
     path.write_text(text.replace(old, new), encoding="utf-8")

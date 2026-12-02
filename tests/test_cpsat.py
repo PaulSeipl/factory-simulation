@@ -83,12 +83,32 @@ def test_mk01_feasible_and_not_worse_than_any_dispatching_rule():
 
 
 def test_warm_start_on_mk10_not_worse_than_the_best_rule():
-    # cold, CP-SAT stays above the best rule (227) within 10 s; with the rule as hint it starts from there
+    # cold, CP-SAT stays above the best rule (227) within 10 s; with the rule as hint it starts from there. For the
+    # makespan the hint also caps the horizon (math/12 §3), so "not worse" holds by construction once a solution is
+    # found: this checks that the capped, hinted model gives a feasible plan within 2 s
     ci = compiled(DATA / "benchmarks" / "brandimarte" / "BrandimarteMk10.fjs")
     _, hint = best_dispatch(ci)
     result = solve(ci, time_limit=2, hint=hint)
     assert_feasible(ci, result.schedule)
     assert result.objective <= MAKESPAN.evaluate(ci, hint)
+
+
+def test_an_objective_too_large_for_exact_values_is_refused():
+    # solver values are doubles: a spread of 2^53 or more could round the objective (math/06 §4)
+    import dataclasses
+
+    huge = dataclasses.replace(MAKESPAN, spread=lambda _ci: 2**53)
+    with pytest.raises(ValueError, match="too large for exact values"):
+        solve(compiled(TOYS[0]), huge, time_limit=5, workers=1)
+
+
+def test_a_horizon_above_its_bound_is_refused(monkeypatch):
+    # the lexicographic weights assume horizon - t <= horizon_bound(ci) (math/06 §4); a bound below it must stop solve
+    import simulation.planners.cpsat as cpsat
+
+    monkeypatch.setattr(cpsat, "horizon_bound", lambda _ci: 0)
+    with pytest.raises(AssertionError, match="exceeds the bound"):
+        solve(compiled(TOYS[0]), time_limit=5, workers=1)
 
 
 def test_without_solution_returns_empty_result():

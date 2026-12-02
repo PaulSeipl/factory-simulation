@@ -109,6 +109,7 @@ def test_hint_with_several_s_batches_per_family_gives_a_solution_at_once():
         seed=1, base=base, rates={}, window_days=7, due_working_days=5, backlog=0, days=((5,) * 4,) * 3)))
     rule = dispatch_plan(ci, spt, ect)
     result = solve(ci, TOTAL_TARDINESS, time_limit=60, workers=1, deterministic_time=2.0, hint=rule.assignments)
+    assert result.hint_completion in ("OPTIMAL", "FEASIBLE"), result.hint_completion  # the hint itself is feasible
     assert result.schedule, result.status
     assert check_schedule(ci, result.schedule, breaks=result.breaks) == []
     assert TOTAL_TARDINESS.evaluate(ci, result.schedule, result.breaks) <= TOTAL_TARDINESS.evaluate(
@@ -133,6 +134,8 @@ def test_a_lexicographic_level_without_solution_keeps_the_previous_one():
     rule = dispatch_plan(ci, spt, ect)
     objective = lexicographic(TOTAL_TARDINESS, OVERTIME, ACTIVE_MAKESPAN)
     result = solve(ci, objective, time_limit=60, workers=1, deterministic_time=0.05, hint=rule.assignments)
-    assert result.status == "FEASIBLE" and len(result.levels) == 2
+    # depends on OR-Tools: if a version solves level 3 within 0.05, lower the limit until it does not
+    assert len(result.levels) == 2, f"level 3 got a solution ({result.levels}): the fallback is not exercised"
+    assert result.status == "FEASIBLE"
     assert check_schedule(ci, result.schedule, breaks=result.breaks) == []
     assert result.bound <= result.objective == objective.evaluate(ci, result.schedule, result.breaks)

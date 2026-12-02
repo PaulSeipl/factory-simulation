@@ -52,11 +52,12 @@ def curing_and_manual(share):
 @pytest.mark.parametrize(("share", "makespan"), [({"rest": 15}, 25), ({"whole": True}, 35)])
 def test_worker_takes_other_work_during_the_rest(share, makespan):
     # rest 15 (2026-11-17): the worker is needed for [0, 10) only and packs B in [10, 20) while A cures: 25; with a
-    # whole share A blocks the worker for all 25 minutes: 25 + 10 = 35. Checker, replay and the rules agree.
+    # whole share A blocks the worker for all 25 minutes: 25 + 10 = 35. Checker and replay agree (in `optimum`). SPT
+    # packs B (10) first and starts A at 10, so it reaches 35 in both cases: its plan is feasible, not optimal.
     ci = curing_and_manual(share)
     assert optimum(ci).objective == makespan
     plan = dispatch(ci, spt)
-    assert check_schedule(ci, plan) == []
+    assert check_schedule(ci, plan) == [] and max(a.end for a in plan) == 35
 
 
 @pytest.mark.parametrize(("workers", "makespan"), [(("W1",), 30), (("W1", "W2"), 20)])

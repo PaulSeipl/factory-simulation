@@ -24,3 +24,14 @@ C15setup,C15 setup once per s-batch,True,tests/test_s_batch_cpsat.py::test_hand_
 C15cap,C15 s-batch capacity in units,True,tests/test_s_batch_cpsat.py::test_hand_optimum,"core: 1 failed, 71 passed in 22.22s",24
 C10cap-only,"C10 p-batch capacity, link kept",True,tests/test_phantoms.py::test_cpsat_with_phantoms_gives_a_feasible_plan_of_the_real_orders,"core: 1 failed, 99 passed in 58.19s",59
 C15cap-only,"C15 s-batch capacity, link kept",True,tests/test_s_batch_cpsat.py::test_capacity_keeps_them_apart,"core: 1 failed, 72 passed in 21.69s",23
+H-pbatch,C7^h p-batch steps stay open,True,tests/test_stability.py::test_stable_planner_keeps_the_horizon_and_promises_every_order,"all: 1 failed, 916 passed in 772.14s (0:12:52)",774
+H-preds,C7^h every predecessor started or fixed,True,tests/test_stability.py::test_stable_planner_keeps_the_horizon_and_promises_every_order,"all: 1 failed, 916 passed in 772.24s (0:12:52)",774
+H-sbatch,C7^h an s-batch only with all its members,True,tests/test_stability.py::test_an_s_batch_is_fixed_only_with_all_its_members,"all: 1 failed, 920 passed in 778.95s (0:12:58)",781
+H-prefix,C7^h per machine only a prefix,False,,all: 954 passed in 737.05s (0:12:17),740
+H-fits,C7^h only what fits the started part,False,,all: 954 passed in 737.48s (0:12:17),741
+H-until,C7^h only what starts before the horizon end,True,tests/test_stability.py::test_an_s_batch_is_fixed_only_with_all_its_members,"all: 1 failed, 920 passed in 728.50s (0:12:08)",731
+H-breaks,C7^h planned breaks before the horizon end kept,True,tests/test_stability.py::test_the_horizon_keeps_what_starts_before_it_except_the_p_batches,"all: 1 failed, 915 passed in 660.53s (0:11:00)",663
+C8,C8 one machine per run,True,tests/test_carriers.py::test_cpsat_optimum_by_hand,"test_carriers.py: 1 failed, 52 passed",3
+C10cap-only,"C10 p-batch capacity, link kept",True,tests/test_batches.py::test_cpsat_batching_by_hand[2-26-oven_starts2],"test_batches.py (new case 2026-12-02): 1 failed, 34 passed",4
+H-prefix,C7^h per machine only a prefix,True,tests/test_stability.py::test_after_a_free_operation_its_machine_stays_free,"test_stability.py (new test 2026-12-02): 1 failed, 8 passed",5
+H-fits,C7^h only what fits the started part,True,tests/test_stability.py::test_what_no_longer_fits_the_snapshot_stays_free,"test_stability.py (new test 2026-12-02): 1 failed, 7 passed",5
