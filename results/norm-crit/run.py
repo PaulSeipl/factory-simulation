@@ -13,6 +13,7 @@ no source file.
 """
 import collections
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -31,7 +32,8 @@ policy, arm = sys.argv[1], sys.argv[2]
 measure, runout = (int(sys.argv[3]), int(sys.argv[4])) if len(sys.argv) > 4 else (5, 2)
 seed = int(sys.argv[5]) if len(sys.argv) > 5 else 3
 assert arm in ("norm3", "none"), arm  # the two arms of the criterion (protocol (151))
-tag = f"{arm}-{policy}-{seed}"
+SUFFIX = os.environ.get("RUN_SUFFIX", "")  # "-solo": the same run alone on a node (slurm.sh), own files
+tag = f"{arm}-{policy}-{seed}{SUFFIX}"
 MILLS = ("mill1", "mill2")
 NIGHT_RUN = (160 + 200) // 2  # typical overnight run (118): mean of the longest rework and blank-milling run of a day
 WINDOW = 3 if arm == "norm3" else 2  # n^win: 2 (user 2026-11-30), 3 added after the smoke test (user 2026-12-01)
@@ -39,7 +41,7 @@ DEFAULT = 5  # telescopes of a default order in the schöne Welt
 
 cfg = read_model(Path("experiments/sw-daily-load95.json"), ex.ExperimentConfig)
 days = cfg.days.model_copy(update={"measure": measure, "runout": runout})
-cfg = cfg.model_copy(update={"days": days, "name": f"{cfg.name}-{arm}"})  # own plan folder per arm
+cfg = cfg.model_copy(update={"days": days, "name": f"{cfg.name}-{arm}{SUFFIX}"})  # own plan folder per arm
 if arm.startswith("norm"):
     base = cfg.arrivals.base
     load = default_order_load(base, MILLS, DEFAULT)[0]

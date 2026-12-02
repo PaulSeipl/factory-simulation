@@ -8,6 +8,86 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-12-01 (153) — Exploration of norm, phantoms and objective closed; main experiments next — uncommitted
+
+- **Decided (user, 2026-12-01):** the exploration of release norm, phantoms and forecast has to end now, because it
+  costs too much time. Next and highest priority is preparing the main experiments with CP-SAT and the GA. For every
+  open thread:
+  - **κ-sweep (147), Slurm job 238047:** it runs to the end. Rule fixed before the full results are seen: the policy
+    with the fewest `acc_tardy_days`, averaged over both loads (85 %, 95 %) and the 3 seeds, sets the CP-SAT
+    objective of the main experiments. If it is not clearly ahead of lex($\sum C_k$, overtime) of (149), that
+    objective is taken instead. Limit: the (149) flow run is local, one seed, 5 measured days, so that comparison is
+    rough.
+  - **Norm runs (151), Slurm job 238413:** they run. Afterwards only the criterion of (151) is checked, yes or no,
+    with no further exploration. If no: release "bind all", and the norm goes into the thesis as an explored variant.
+  - **Phantoms (N6):** one arm in the main experiments, CP-SAT with phantoms next to CP-SAT without. It is judged by
+    the broken promises (`acc_broken_promises`). The GA runs without phantoms.
+- **Closed, not pursued** (thesis: as explored, with their reasons):
+  - capacity signal (N7), see (150);
+  - the open points of (146): repair against new plan, a term for early starts of unattended runs, the distribution
+    over days and workers as an objective;
+  - the open points of (149): more norm windows (4 days, no reserve), (N5) against (N7), a cascade guard, flow time
+    with the norm. Only the measurement by acceptance stays (below).
+- **Open:**
+  - Evaluate jobs 238047 and 238413 by the rules above, once in. The results of 238413 lie in the cluster worktree
+    `~/simulation/.worktrees/norm-crit` until copied back.
+  - Whether `repair_overtime` enters the main experiments, see (152): a user decision, not exploration.
+  - `experiment.measured` selects by release; with a norm it must select by acceptance (149). Needed only if the
+    norm passes.
+  - Thesis: (N5), (N6), (N7), (O9) and the trigger cascades of (149)/(152) as explored work;
+    [33](33_order-release-interface.md) §6 gets the schöne-Welt result.
+
+## 2026-12-01 (152) — Why the weighted (O9) runs replan more: replan cascades and `repair_overtime` — uncommitted
+
+- **Decided (user, 2026-12-01):** check the hypothesis "κ_C packs the plan tight" on the plans of the kappa sweep (147),
+  then test whether `repair_overtime=True` (math/05 §3) stops the cascades. No code changed.
+- **Done:** diagnosis on the 7 finished runs of task 0 of Slurm job 238047 (`sw-kappa-daily-load85`), and 4 local
+  test runs; scripts and results in `results/repair-overtime-test/` (`slack_diag.py`, `cascade_diag.py`,
+  `tonight_diag.py`, `quick_diag.py`; `rot_test.py` patches `ReschedulingPolicy` with `repair_overtime=True` from
+  outside, the arms `rot-off` / `rot-on`).
+- **Found:**
+  - Trigger kinds (Slurm runs): the extra complete reschedulings are `work_shift`, `night_loss` and `buffer_loss`;
+    `arrival` (8) and `early_finish` (6-8) are the same in every run. Same seed 2: lexicographic 75, k5-0-1 207.
+  - The κ_C hypothesis is not supported: the share of open operations without slack to the previous operation of
+    their order is 48 % (lexicographic), 58-61 % (κ_C = 1), 57 % (κ_C = 0), 67 % (rule, fewest replans: 48). Slack
+    approximated by the order chain (the nested instance was not rebuilt).
+  - Replan cascades: the next complete rescheduling within 5 min follows 20/75 replans (lexicographic, seed 2) and
+    115/207 (k5-0-1, seed 2); median time to the next one 40 vs 2 min. Before a quick one the plan has overtime on
+    the same evening in 85-100 % of the cases, before a later one in 40-78 %; rule 0/6. The triggering repair itself
+    is not in the plan log.
+  - Local test (seed 2, 2 measured + 1 run-out day, 3 s per level, trigger 6 s, 3 workers, 4 runs in parallel):
+    | policy | arm | reschedulings | within 5 min | measured tardy | overtime | buffer shortfall |
+    |---|---|---|---|---|---|---|
+    | cpsat | off | 33 | 3 | 8 | 6 | 1479 |
+    | cpsat | on | 22 | 0 | 1 | 1372 | 2012 |
+    | k5-0-1 | off | 46 | 5 | 5 | 79 | 989 |
+    | k5-0-1 | on | 29 | 2 | 0 | 1725 | 2059 |
+    With `repair_overtime` a third fewer reschedulings, far less tardiness, but about 20 times the realized overtime:
+    a different policy, not a neutral fix. The shortened run shows few cascades already without it (3/33, 5/46), so
+    it does not confirm the cascade mechanism of the Slurm runs.
+- **Decided (user, 2026-12-01, later):** not `repair_overtime` ("kein Fan davon, dass der Repair die Überstunden
+  plant"); instead a tolerance on planned overtime, tested on a small instance.
+- **Done (tolerance):** `repair_plan(..., tolerance=...)` (`planners/repair.py`, `_calendar`): on a day with planned
+  overtime of worker $z$ the window ends at $\min(e_{z,\nu} + \mathrm{tol}^{\mathrm{ot}}, h^{\mathrm{E}} +
+  \overline{\mathrm{ot}})$, on a day without at $h^{\mathrm{E}}$; `ReschedulingPolicy.overtime_tolerance` (default 0,
+  negative rejected), `PolicyConfig.overtime_tolerance` (None: 0, out of the digest when unset). math/05 §3 (Shares),
+  notation ($\mathrm{tol}^{\mathrm{ot}}$). Tests: `tests/test_repair_calendar.py` (tolerance 0/20/25/30 on a hand
+  chain, no overtime on a day without, window cap, negative rejected), `tests/test_experiment_schoene_welt.py`
+  (`test_overtime_tolerance_in_the_policy`); 215 repair and rescheduling tests pass.
+- **Found (tolerance, the shortened config above, arms `rot-off` rerun and `rot-tol30`):**
+  | policy | arm | reschedulings | within 5 min | measured tardy | overtime | buffer shortfall |
+  |---|---|---|---|---|---|---|
+  | cpsat | off | 30 | 1 | 7 | 165 | 2163 |
+  | cpsat | tol 30 | 28 | 1 | 8 | 53 | 257 |
+  | k5-0-1 | off | 45 | 3 | 7 | 191 | 353 |
+  | k5-0-1 | tol 30 | 38 | 4 | 4 | 759 | 1299 |
+  Inconclusive: the same `off` arm twice gives 33/30 and 46/45 reschedulings, overtime 6/165 and 79/191, shortfall
+  1479/2163 and 989/353 (wall-limited CP-SAT calls at 3 s under 4 parallel runs); the shortened config has almost
+  no cascades (1-4), so it cannot show their removal.
+- **Open:** a test where the cascades occur (the sweep configuration, seed 2, cpsat and k5-0-1, tolerance 0 and 30;
+  about 1 h per run, locally or on Slurm after a second review); whether `repair_overtime` belongs into the
+  experiments stays no (user). The kappa sweep numbers (147) compare the replan counts under this effect.
+
 ## 2026-12-01 (151) — Decision criterion for the release norm (N5) and its Slurm runs — uncommitted
 
 - **Decided (user, 2026-12-01, session "N1 Kapazitätssignal"; fixed before any further result is looked at):**
@@ -39,8 +119,21 @@ the commits and the change logs of the component files and are therefore shorter
   is written atomically (temp file and rename), `DRY=1` no longer touches the logs. Kept as known limits: the skip
   ignores the commit (delete the rows before a rerun on a new commit), no claim files (check `squeue` before a
   resubmit), runtime on abakus21/22 not measured.
-- **Open:** commit and push the code state (the (N7) changes and the runner are uncommitted; the cluster checks out a
-  commit); after the runs, evaluate the criterion in
+- **Submitted (2026-12-01):** commit `896984f`; on the cluster in its own worktree
+  `~/simulation/.worktrees/norm-crit` (own `.venv`), because job 238047 of the session "Experimente Slurm" runs from
+  `~/simulation` at 62abc4d and its pending tasks must not see a new checkout (second-model review of the exact
+  commands: clean). Dry listing on the login node as locally. Job 238413, array 0-3, pending behind 238047. Results
+  stay in the worktree's `results/norm-crit/` until copied to the laptop; do not remove the worktree before.
+- **Resubmitted (2026-12-02):** Abaki allocates whole nodes (`SelectType=select/linear`: job 238047_3 asked for
+  cpu=8 and holds cpu=32), so 238413 would have run one task per node on 8 of 16 cores; cancelled while pending.
+  User: every allocated node is used in full. `slurm.sh` now: array 0-2, `--cpus-per-task=32`; tasks 0 and 1 run two
+  lanes at once, each pinned by `taskset` to 8 physical cores with both threads (from `lscpu -p=CPU,CORE`), and check
+  with `nproc` that the cpuset allows the whole mask (taskset intersects silently: `taskset -c 0,1,99 nproc` gives 2);
+  task 2 runs `norm3-cpsat-phantoms-1` once more alone on a node (`RUN_SUFFIX=-solo` in `run.py`) to measure what the
+  neighbour lane costs CP-SAT (one pair; confounded by CP-SAT's run-to-run spread and possibly another node). Second
+  review: the bash is correct; its fixes (log dir, cpuset check, no `--hint=nomultithread`) are in. Finding sent to the
+  session "Experimente Slurm" (its `scripts/slurm.md` and `slurm-array.sh` assume two tasks per node).
+- **Open:** copy the results back; compare the solo run with its paired twin; after the runs, evaluate the criterion in
   `results/norm-crit/` (no table script yet).
 
 ## 2026-12-01 (150) — Capacity signal (N7) closed: explored, not pursued — uncommitted
