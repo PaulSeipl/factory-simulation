@@ -8,7 +8,7 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
-## 2026-12-02 (148) — math/12 in line with the code; tests for the C10 capacity and the frozen horizon — uncommitted
+## 2026-12-02 (148) — math/12 in line with the code; tests for the C10 capacity and the frozen horizon — `c43b283`
 
 - **Decided (user):** fix the seven passages of [12](12_cp-sat.md) listed in (147); small hand tests for C8 and the
   C10 capacity; tighten the weak asserts; check the frozen horizon (C7$^h$) too.
