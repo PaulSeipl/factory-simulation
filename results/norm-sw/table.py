@@ -13,7 +13,7 @@ COLS = [("acc_orders", "orders"), ("acc_tardy", "tardy"), ("acc_tardy_days", "ta
         ("commit", "commit")]
 DAYS = {"acc_lead_time", "acc_mean_pool_time", "acc_max_pool_time"}  # minutes -> calendar days
 
-LABEL = {"none": "bind all", "norm": "norm 2 d + reserve", "norm3": "norm 3 d + reserve"}
+LABEL = {"none": "bind all", "norm": "norm 2 d + reserve", "norm3": "norm 3 d + reserve", "flow": "bind all, lex(sum C, overtime)"}
 print("| policy | release | " + " | ".join(h for _, h in COLS) + " |")
 print("|---|---|" + "---|" * len(COLS))
 for f in sorted(OUT.glob("*-row.json"), key=lambda p: (json.loads(p.read_text())["policy"], p.name)):

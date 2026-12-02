@@ -83,6 +83,9 @@ class PolicyConfig(BaseModel):
     max_night_loss: NonNegativeInt | None = None
     early_finish: PositiveInt | None = None
     max_buffer_loss: NonNegativeInt | None = None
+    # minutes by which the repair may extend a worker's planned overtime of a day, never overtime on a day without
+    # (math/05 §3, user 2026-12-01). None: 0
+    overtime_tolerance: NonNegativeInt | None = None
     # GA only: generations per complete rescheduling (decide the result, as CP-SAT's deterministic time does; the
     # configuration's time_limit is the wall-clock safety net). The GA needs generations, patience or both
     generations: PositiveInt | None = None
@@ -267,7 +270,8 @@ class ExperimentConfig(BaseModel):
         unset |= {"trigger_time_limit": True} if self.trigger_time_limit is None else {}  # added 2026-11-30
         for k, p in self.policies.items():
             unset["policies"][k] |= {"triggered"} if p.triggered is None else set()
-            unset["policies"][k] |= {f for f in ("kappa", "time_limit") if getattr(p, f) is None}  # added 2026-12-01
+            unset["policies"][k] |= {f for f in ("kappa", "time_limit", "overtime_tolerance")
+                                     if getattr(p, f) is None}  # added 2026-12-01
         if self.load_target is None:
             unset["base_load"] = True
         return hashlib.sha256(self.model_dump_json(exclude=unset).encode()).hexdigest()[:12]
@@ -362,7 +366,8 @@ def run_one(config: ExperimentConfig, policy_name: str, seed: int, out: Path) ->
                    if pc.max_buffer_loss is not None else {})
     policy = ReschedulingPolicy(planner=planner, max_makespan_change=pc.max_makespan_change,
                                 max_shift=pc.max_shift, period=pc.period, max_work_shift=pc.max_work_shift,
-                                max_night_loss=pc.max_night_loss, early_finish=pc.early_finish, **buffer_loss)
+                                max_night_loss=pc.max_night_loss, early_finish=pc.early_finish,
+                                overtime_tolerance=pc.overtime_tolerance or 0, **buffer_loss)
     def scenario_for(instance):  # keyed with nesting: an operation's draws do not depend on the packages (math/22)
         return sample_scenario(instance, config.sigma, seed, config.q, config.max_early, config.max_late,
                                keyed=nesting is not None, mean=config.mean_factor)

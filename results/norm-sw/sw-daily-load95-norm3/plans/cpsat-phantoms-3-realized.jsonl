@@ -1,0 +1,1146 @@
+{"order_id": "O1", "op_id": "data_prep_sec", "machine": null, "start": 0, "end": 31, "workers": ["A"], "share_lengths": [13]}
+{"order_id": "O1", "op_id": "data_prep_sec_mill", "machine": null, "start": 39, "end": 44, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "O1", "op_id": "support_removal", "machine": null, "start": 3278, "end": 3284, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "O1", "op_id": "grind", "machine": null, "start": 3306, "end": 3324, "workers": ["A"], "share_lengths": [18]}
+{"order_id": "O1", "op_id": "steam", "machine": null, "start": 3324, "end": 3329, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "O1", "op_id": "polish_sec", "machine": null, "start": 3329, "end": 3336, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "O1", "op_id": "data_prep_pri", "machine": null, "start": 137, "end": 156, "workers": ["B"], "share_lengths": [19]}
+{"order_id": "O1", "op_id": "polish_pri", "machine": null, "start": 1615, "end": 1643, "workers": ["B"], "share_lengths": [28]}
+{"order_id": "O1", "op_id": "finish_pri", "machine": null, "start": 3288, "end": 3305, "workers": ["A"], "share_lengths": [17]}
+{"order_id": "O1", "op_id": "inspect", "machine": null, "start": 3336, "end": 3343, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "O1", "op_id": "document", "machine": null, "start": 3343, "end": 3349, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "O1", "op_id": "pack", "machine": null, "start": 3349, "end": 3354, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "O2", "op_id": "data_prep_sec", "machine": null, "start": 10, "end": 42, "workers": ["B"], "share_lengths": [14]}
+{"order_id": "O2", "op_id": "data_prep_sec_mill", "machine": null, "start": 49, "end": 58, "workers": ["A"], "share_lengths": [9]}
+{"order_id": "O2", "op_id": "support_removal", "machine": null, "start": 3279, "end": 3288, "workers": ["A"], "share_lengths": [9]}
+{"order_id": "O2", "op_id": "grind", "machine": null, "start": 3288, "end": 3307, "workers": ["B"], "share_lengths": [19]}
+{"order_id": "O2", "op_id": "steam", "machine": null, "start": 3317, "end": 3324, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "O2", "op_id": "polish_sec", "machine": null, "start": 3324, "end": 3330, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "O2", "op_id": "data_prep_pri", "machine": null, "start": 100, "end": 122, "workers": ["B"], "share_lengths": [22]}
+{"order_id": "O2", "op_id": "polish_pri", "machine": null, "start": 1615, "end": 1650, "workers": ["C"], "share_lengths": [35]}
+{"order_id": "O2", "op_id": "finish_pri", "machine": null, "start": 3307, "end": 3320, "workers": ["B"], "share_lengths": [13]}
+{"order_id": "O2", "op_id": "inspect", "machine": null, "start": 3330, "end": 3337, "workers": ["B"], "share_lengths": [7]}
+{"order_id": "O2", "op_id": "document", "machine": null, "start": 3358, "end": 3365, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "O2", "op_id": "pack", "machine": null, "start": 3366, "end": 3373, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "O3", "op_id": "data_prep_sec", "machine": null, "start": 21, "end": 50, "workers": ["A"], "share_lengths": [11]}
+{"order_id": "O3", "op_id": "data_prep_sec_mill", "machine": null, "start": 73, "end": 79, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "O3", "op_id": "support_removal", "machine": null, "start": 4749, "end": 4765, "workers": ["A"], "share_lengths": [16], "batch": "O3/support_removal"}
+{"order_id": "O3", "op_id": "grind", "machine": null, "start": 6140, "end": 6183, "workers": ["A"], "share_lengths": [43], "batch": "O3/grind"}
+{"order_id": "O3", "op_id": "steam", "machine": null, "start": 6186, "end": 6197, "workers": ["B"], "share_lengths": [11], "batch": "O3/steam"}
+{"order_id": "O3", "op_id": "polish_sec", "machine": null, "start": 6197, "end": 6205, "workers": ["B"], "share_lengths": [8]}
+{"order_id": "O3", "op_id": "data_prep_pri", "machine": null, "start": 54, "end": 75, "workers": ["B"], "share_lengths": [21]}
+{"order_id": "O3", "op_id": "polish_pri", "machine": null, "start": 1644, "end": 1673, "workers": ["B"], "share_lengths": [29]}
+{"order_id": "O3", "op_id": "finish_pri", "machine": null, "start": 5764, "end": 5778, "workers": ["C"], "share_lengths": [14]}
+{"order_id": "O3", "op_id": "inspect", "machine": null, "start": 10080, "end": 10090, "workers": ["A"], "share_lengths": [10], "batch": "O3/inspect"}
+{"order_id": "O3", "op_id": "document", "machine": null, "start": 10092, "end": 10099, "workers": ["B"], "share_lengths": [7], "batch": "O3/document"}
+{"order_id": "O3", "op_id": "pack", "machine": null, "start": 10159, "end": 10165, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "O4", "op_id": "data_prep_sec", "machine": null, "start": 5, "end": 37, "workers": ["C"], "share_lengths": [14]}
+{"order_id": "O4", "op_id": "data_prep_sec_mill", "machine": null, "start": 39, "end": 43, "workers": ["A"], "share_lengths": [4]}
+{"order_id": "O4", "op_id": "support_removal", "machine": null, "start": 4749, "end": 4765, "workers": ["A"], "share_lengths": [16], "batch": "O3/support_removal"}
+{"order_id": "O4", "op_id": "grind", "machine": null, "start": 6140, "end": 6183, "workers": ["A"], "share_lengths": [43], "batch": "O3/grind"}
+{"order_id": "O4", "op_id": "steam", "machine": null, "start": 6186, "end": 6197, "workers": ["B"], "share_lengths": [11], "batch": "O3/steam"}
+{"order_id": "O4", "op_id": "polish_sec", "machine": null, "start": 6197, "end": 6204, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "O4", "op_id": "data_prep_pri", "machine": null, "start": 119, "end": 141, "workers": ["A"], "share_lengths": [22]}
+{"order_id": "O4", "op_id": "polish_pri", "machine": null, "start": 1786, "end": 1821, "workers": ["A"], "share_lengths": [35]}
+{"order_id": "O4", "op_id": "finish_pri", "machine": null, "start": 4776, "end": 4791, "workers": ["A"], "share_lengths": [15]}
+{"order_id": "O4", "op_id": "inspect", "machine": null, "start": 10080, "end": 10090, "workers": ["A"], "share_lengths": [10], "batch": "O3/inspect"}
+{"order_id": "O4", "op_id": "document", "machine": null, "start": 10092, "end": 10099, "workers": ["B"], "share_lengths": [7], "batch": "O3/document"}
+{"order_id": "O4", "op_id": "pack", "machine": null, "start": 10163, "end": 10170, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "O5", "op_id": "data_prep_sec", "machine": null, "start": 1803, "end": 1830, "workers": ["C"], "share_lengths": [9]}
+{"order_id": "O5", "op_id": "data_prep_sec_mill", "machine": null, "start": 1830, "end": 1836, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "O5", "op_id": "support_removal", "machine": null, "start": 5972, "end": 5983, "workers": ["B"], "share_lengths": [11]}
+{"order_id": "O5", "op_id": "grind", "machine": null, "start": 6140, "end": 6183, "workers": ["A"], "share_lengths": [43], "batch": "O3/grind"}
+{"order_id": "O5", "op_id": "steam", "machine": null, "start": 6186, "end": 6197, "workers": ["B"], "share_lengths": [11], "batch": "O3/steam"}
+{"order_id": "O5", "op_id": "polish_sec", "machine": null, "start": 6303, "end": 6312, "workers": ["B"], "share_lengths": [9]}
+{"order_id": "O5", "op_id": "data_prep_pri", "machine": null, "start": 1745, "end": 1822, "workers": ["B"], "share_lengths": [77], "batch": "O5/data_prep_pri"}
+{"order_id": "O5", "op_id": "polish_pri", "machine": null, "start": 3399, "end": 3467, "workers": ["B"], "share_lengths": [68], "batch": "O5/polish_pri"}
+{"order_id": "O5", "op_id": "finish_pri", "machine": null, "start": 6103, "end": 6119, "workers": ["A"], "share_lengths": [16]}
+{"order_id": "O5", "op_id": "inspect", "machine": null, "start": 6312, "end": 6319, "workers": ["B"], "share_lengths": [7]}
+{"order_id": "O5", "op_id": "document", "machine": null, "start": 6324, "end": 6329, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "O5", "op_id": "pack", "machine": null, "start": 10081, "end": 10087, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "O6", "op_id": "data_prep_sec", "machine": null, "start": 1833, "end": 1862, "workers": ["C"], "share_lengths": [11]}
+{"order_id": "O6", "op_id": "data_prep_sec_mill", "machine": null, "start": 1866, "end": 1871, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "O6", "op_id": "support_removal", "machine": null, "start": 5981, "end": 5991, "workers": ["A"], "share_lengths": [10]}
+{"order_id": "O6", "op_id": "grind", "machine": null, "start": 6140, "end": 6183, "workers": ["A"], "share_lengths": [43], "batch": "O3/grind"}
+{"order_id": "O6", "op_id": "steam", "machine": null, "start": 6184, "end": 6189, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "O6", "op_id": "polish_sec", "machine": null, "start": 6317, "end": 6324, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "O6", "op_id": "data_prep_pri", "machine": null, "start": 1745, "end": 1822, "workers": ["B"], "share_lengths": [77], "batch": "O5/data_prep_pri"}
+{"order_id": "O6", "op_id": "polish_pri", "machine": null, "start": 3364, "end": 3399, "workers": ["C"], "share_lengths": [35]}
+{"order_id": "O6", "op_id": "finish_pri", "machine": null, "start": 6119, "end": 6135, "workers": ["A"], "share_lengths": [16]}
+{"order_id": "O6", "op_id": "inspect", "machine": null, "start": 10084, "end": 10090, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "O6", "op_id": "document", "machine": null, "start": 10168, "end": 10175, "workers": ["B"], "share_lengths": [7]}
+{"order_id": "O6", "op_id": "pack", "machine": null, "start": 10175, "end": 10182, "workers": ["B"], "share_lengths": [7]}
+{"order_id": "O7", "op_id": "data_prep_sec", "machine": null, "start": 1822, "end": 1856, "workers": ["B"], "share_lengths": [16]}
+{"order_id": "O7", "op_id": "data_prep_sec_mill", "machine": null, "start": 1856, "end": 1862, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "O7", "op_id": "support_removal", "machine": null, "start": 10444, "end": 10455, "workers": ["C"], "share_lengths": [11]}
+{"order_id": "O7", "op_id": "grind", "machine": null, "start": 10457, "end": 10468, "workers": ["C"], "share_lengths": [11]}
+{"order_id": "O7", "op_id": "steam", "machine": null, "start": 10468, "end": 10475, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "O7", "op_id": "polish_sec", "machine": null, "start": 10521, "end": 10530, "workers": ["C"], "share_lengths": [9]}
+{"order_id": "O7", "op_id": "data_prep_pri", "machine": null, "start": 1745, "end": 1822, "workers": ["B"], "share_lengths": [77], "batch": "O5/data_prep_pri"}
+{"order_id": "O7", "op_id": "polish_pri", "machine": null, "start": 3399, "end": 3467, "workers": ["B"], "share_lengths": [68], "batch": "O5/polish_pri"}
+{"order_id": "O7", "op_id": "finish_pri", "machine": null, "start": 10471, "end": 10488, "workers": ["C"], "share_lengths": [17]}
+{"order_id": "O7", "op_id": "inspect", "machine": null, "start": 10530, "end": 10535, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "O7", "op_id": "document", "machine": null, "start": 10540, "end": 10546, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "O7", "op_id": "pack", "machine": null, "start": 10546, "end": 10553, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "O8", "op_id": "data_prep_sec", "machine": null, "start": 1812, "end": 1846, "workers": ["C"], "share_lengths": [16]}
+{"order_id": "O8", "op_id": "data_prep_sec_mill", "machine": null, "start": 1846, "end": 1851, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "O8", "op_id": "support_removal", "machine": null, "start": 10437, "end": 10444, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "O8", "op_id": "grind", "machine": null, "start": 10490, "end": 10503, "workers": ["C"], "share_lengths": [13]}
+{"order_id": "O8", "op_id": "steam", "machine": null, "start": 10503, "end": 10508, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "O8", "op_id": "polish_sec", "machine": null, "start": 10508, "end": 10517, "workers": ["A"], "share_lengths": [9]}
+{"order_id": "O8", "op_id": "data_prep_pri", "machine": null, "start": 1745, "end": 1822, "workers": ["B"], "share_lengths": [77], "batch": "O5/data_prep_pri"}
+{"order_id": "O8", "op_id": "polish_pri", "machine": null, "start": 3337, "end": 3361, "workers": ["B"], "share_lengths": [24]}
+{"order_id": "O8", "op_id": "finish_pri", "machine": null, "start": 10437, "end": 10461, "workers": ["B"], "share_lengths": [24], "batch": "O8/finish_pri"}
+{"order_id": "O8", "op_id": "inspect", "machine": null, "start": 10530, "end": 10535, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "O8", "op_id": "document", "machine": null, "start": 10535, "end": 10543, "workers": ["B"], "share_lengths": [8]}
+{"order_id": "O8", "op_id": "pack", "machine": null, "start": 10543, "end": 10549, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "O9", "op_id": "data_prep_sec", "machine": null, "start": 3439, "end": 3472, "workers": ["A"], "share_lengths": [15]}
+{"order_id": "O9", "op_id": "data_prep_sec_mill", "machine": null, "start": 4320, "end": 4327, "workers": ["B"], "share_lengths": [7]}
+{"order_id": "O9", "op_id": "support_removal", "machine": null, "start": 11837, "end": 11844, "workers": ["B"], "share_lengths": [7]}
+{"order_id": "O9", "op_id": "grind", "machine": null, "start": 11847, "end": 11862, "workers": ["B"], "share_lengths": [15]}
+{"order_id": "O9", "op_id": "steam", "machine": null, "start": 11890, "end": 11895, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "O9", "op_id": "polish_sec", "machine": null, "start": 11910, "end": 11926, "workers": ["B"], "share_lengths": [16], "batch": "O9/polish_sec"}
+{"order_id": "O9", "op_id": "data_prep_pri", "machine": null, "start": 3239, "end": 3259, "workers": ["A"], "share_lengths": [20]}
+{"order_id": "O9", "op_id": "polish_pri", "machine": null, "start": 5810, "end": 5842, "workers": ["A"], "share_lengths": [32]}
+{"order_id": "O9", "op_id": "finish_pri", "machine": null, "start": 11824, "end": 11838, "workers": ["C"], "share_lengths": [14]}
+{"order_id": "O9", "op_id": "inspect", "machine": null, "start": 11926, "end": 11935, "workers": ["B"], "share_lengths": [9], "batch": "O9/inspect"}
+{"order_id": "O9", "op_id": "document", "machine": null, "start": 11935, "end": 11946, "workers": ["B"], "share_lengths": [11]}
+{"order_id": "O9", "op_id": "pack", "machine": null, "start": 11946, "end": 11951, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "O10", "op_id": "data_prep_sec", "machine": null, "start": 3381, "end": 3416, "workers": ["B"], "share_lengths": [17]}
+{"order_id": "O10", "op_id": "data_prep_sec_mill", "machine": null, "start": 4329, "end": 4337, "workers": ["A"], "share_lengths": [8]}
+{"order_id": "O10", "op_id": "support_removal", "machine": null, "start": 11657, "end": 11665, "workers": ["B"], "share_lengths": [8]}
+{"order_id": "O10", "op_id": "grind", "machine": null, "start": 11665, "end": 11676, "workers": ["B"], "share_lengths": [11]}
+{"order_id": "O10", "op_id": "steam", "machine": null, "start": 11881, "end": 11886, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "O10", "op_id": "polish_sec", "machine": null, "start": 11910, "end": 11926, "workers": ["B"], "share_lengths": [16], "batch": "O9/polish_sec"}
+{"order_id": "O10", "op_id": "data_prep_pri", "machine": null, "start": 3220, "end": 3243, "workers": ["B"], "share_lengths": [23]}
+{"order_id": "O10", "op_id": "polish_pri", "machine": null, "start": 5779, "end": 5821, "workers": ["C"], "share_lengths": [42]}
+{"order_id": "O10", "op_id": "finish_pri", "machine": null, "start": 11859, "end": 11875, "workers": ["A"], "share_lengths": [16]}
+{"order_id": "O10", "op_id": "inspect", "machine": null, "start": 11926, "end": 11935, "workers": ["B"], "share_lengths": [9], "batch": "O9/inspect"}
+{"order_id": "O10", "op_id": "document", "machine": null, "start": 11935, "end": 11944, "workers": ["A"], "share_lengths": [9]}
+{"order_id": "O10", "op_id": "pack", "machine": null, "start": 11946, "end": 11952, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "O11", "op_id": "data_prep_sec", "machine": null, "start": 3426, "end": 3455, "workers": ["C"], "share_lengths": [11]}
+{"order_id": "O11", "op_id": "data_prep_sec_mill", "machine": null, "start": 4342, "end": 4350, "workers": ["A"], "share_lengths": [8]}
+{"order_id": "O11", "op_id": "support_removal", "machine": null, "start": 10513, "end": 10519, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "O11", "op_id": "grind", "machine": null, "start": 10519, "end": 10530, "workers": ["B"], "share_lengths": [11]}
+{"order_id": "O11", "op_id": "steam", "machine": null, "start": 10551, "end": 10556, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "O11", "op_id": "polish_sec", "machine": null, "start": 10558, "end": 10569, "workers": ["A"], "share_lengths": [11]}
+{"order_id": "O11", "op_id": "data_prep_pri", "machine": null, "start": 3180, "end": 3198, "workers": ["A"], "share_lengths": [18]}
+{"order_id": "O11", "op_id": "polish_pri", "machine": null, "start": 5760, "end": 5791, "workers": ["B"], "share_lengths": [31]}
+{"order_id": "O11", "op_id": "finish_pri", "machine": null, "start": 10437, "end": 10461, "workers": ["B"], "share_lengths": [24], "batch": "O8/finish_pri"}
+{"order_id": "O11", "op_id": "inspect", "machine": null, "start": 10574, "end": 10580, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "O11", "op_id": "document", "machine": null, "start": 10580, "end": 10586, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "O11", "op_id": "pack", "machine": null, "start": 11520, "end": 11526, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "O12", "op_id": "data_prep_sec", "machine": null, "start": 3259, "end": 3291, "workers": ["A"], "share_lengths": [14]}
+{"order_id": "O12", "op_id": "data_prep_sec_mill", "machine": null, "start": 4337, "end": 4342, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "O12", "op_id": "support_removal", "machine": null, "start": 10480, "end": 10488, "workers": ["A"], "share_lengths": [8]}
+{"order_id": "O12", "op_id": "grind", "machine": null, "start": 10489, "end": 10506, "workers": ["A"], "share_lengths": [17]}
+{"order_id": "O12", "op_id": "steam", "machine": null, "start": 10506, "end": 10513, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "O12", "op_id": "polish_sec", "machine": null, "start": 10517, "end": 10524, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "O12", "op_id": "data_prep_pri", "machine": null, "start": 3202, "end": 3221, "workers": ["A"], "share_lengths": [19]}
+{"order_id": "O12", "op_id": "polish_pri", "machine": null, "start": 5765, "end": 5786, "workers": ["A"], "share_lengths": [21]}
+{"order_id": "O12", "op_id": "finish_pri", "machine": null, "start": 10415, "end": 10435, "workers": ["A"], "share_lengths": [20]}
+{"order_id": "O12", "op_id": "inspect", "machine": null, "start": 10636, "end": 10641, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "O12", "op_id": "document", "machine": null, "start": 10641, "end": 10648, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "O12", "op_id": "pack", "machine": null, "start": 11520, "end": 11525, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "O13", "op_id": "data_prep_sec", "machine": null, "start": 4758, "end": 4789, "workers": ["B"], "share_lengths": [13]}
+{"order_id": "O13", "op_id": "data_prep_sec_mill", "machine": null, "start": 4789, "end": 4796, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "O13", "op_id": "support_removal", "machine": null, "start": 14403, "end": 14411, "workers": ["B"], "share_lengths": [8], "batch": "O13/support_removal"}
+{"order_id": "O13", "op_id": "grind", "machine": null, "start": 14417, "end": 14445, "workers": ["C"], "share_lengths": [28], "batch": "O13/grind"}
+{"order_id": "O13", "op_id": "steam", "machine": null, "start": 14471, "end": 14480, "workers": ["B"], "share_lengths": [9], "batch": "O13/steam"}
+{"order_id": "O13", "op_id": "polish_sec", "machine": null, "start": 14484, "end": 14498, "workers": ["C"], "share_lengths": [14], "batch": "O13/polish_sec"}
+{"order_id": "O13", "op_id": "data_prep_pri", "machine": null, "start": 5848, "end": 5870, "workers": ["A"], "share_lengths": [22]}
+{"order_id": "O13", "op_id": "polish_pri", "machine": null, "start": 11569, "end": 11612, "workers": ["B"], "share_lengths": [43]}
+{"order_id": "O13", "op_id": "finish_pri", "machine": null, "start": 13443, "end": 13457, "workers": ["B"], "share_lengths": [14]}
+{"order_id": "O13", "op_id": "inspect", "machine": null, "start": 14821, "end": 14829, "workers": ["C"], "share_lengths": [8], "batch": "O13/inspect"}
+{"order_id": "O13", "op_id": "document", "machine": null, "start": 15882, "end": 15891, "workers": ["C"], "share_lengths": [9], "batch": "O13/document"}
+{"order_id": "O13", "op_id": "pack", "machine": null, "start": 15891, "end": 15898, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "O14", "op_id": "data_prep_sec", "machine": null, "start": 4639, "end": 4665, "workers": ["B"], "share_lengths": [8]}
+{"order_id": "O14", "op_id": "data_prep_sec_mill", "machine": null, "start": 4665, "end": 4672, "workers": ["B"], "share_lengths": [7]}
+{"order_id": "O14", "op_id": "support_removal", "machine": null, "start": 14400, "end": 14406, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "O14", "op_id": "grind", "machine": null, "start": 14452, "end": 14467, "workers": ["B"], "share_lengths": [15]}
+{"order_id": "O14", "op_id": "steam", "machine": null, "start": 14471, "end": 14480, "workers": ["B"], "share_lengths": [9], "batch": "O13/steam"}
+{"order_id": "O14", "op_id": "polish_sec", "machine": null, "start": 14480, "end": 14488, "workers": ["B"], "share_lengths": [8]}
+{"order_id": "O14", "op_id": "data_prep_pri", "machine": null, "start": 4730, "end": 4747, "workers": ["B"], "share_lengths": [17]}
+{"order_id": "O14", "op_id": "polish_pri", "machine": null, "start": 11569, "end": 11597, "workers": ["A"], "share_lengths": [28]}
+{"order_id": "O14", "op_id": "finish_pri", "machine": null, "start": 13495, "end": 13521, "workers": ["A"], "share_lengths": [26], "batch": "O14/finish_pri"}
+{"order_id": "O14", "op_id": "inspect", "machine": null, "start": 14495, "end": 14505, "workers": ["B"], "share_lengths": [10], "batch": "O14/inspect"}
+{"order_id": "O14", "op_id": "document", "machine": null, "start": 14796, "end": 14803, "workers": ["A"], "share_lengths": [7], "batch": "O14/document"}
+{"order_id": "O14", "op_id": "pack", "machine": null, "start": 14818, "end": 14827, "workers": ["B"], "share_lengths": [9], "batch": "O14/pack"}
+{"order_id": "O15", "op_id": "data_prep_sec", "machine": null, "start": 4647, "end": 4677, "workers": ["B"], "share_lengths": [12]}
+{"order_id": "O15", "op_id": "data_prep_sec_mill", "machine": null, "start": 4677, "end": 4681, "workers": ["B"], "share_lengths": [4]}
+{"order_id": "O15", "op_id": "support_removal", "machine": null, "start": 14403, "end": 14411, "workers": ["B"], "share_lengths": [8], "batch": "O13/support_removal"}
+{"order_id": "O15", "op_id": "grind", "machine": null, "start": 14417, "end": 14445, "workers": ["C"], "share_lengths": [28], "batch": "O13/grind"}
+{"order_id": "O15", "op_id": "steam", "machine": null, "start": 14471, "end": 14480, "workers": ["B"], "share_lengths": [9], "batch": "O13/steam"}
+{"order_id": "O15", "op_id": "polish_sec", "machine": null, "start": 14482, "end": 14492, "workers": ["A"], "share_lengths": [10]}
+{"order_id": "O15", "op_id": "data_prep_pri", "machine": null, "start": 5786, "end": 5810, "workers": ["A"], "share_lengths": [24]}
+{"order_id": "O15", "op_id": "polish_pri", "machine": null, "start": 11975, "end": 12008, "workers": ["C"], "share_lengths": [33]}
+{"order_id": "O15", "op_id": "finish_pri", "machine": null, "start": 13424, "end": 13443, "workers": ["B"], "share_lengths": [19]}
+{"order_id": "O15", "op_id": "inspect", "machine": null, "start": 14495, "end": 14505, "workers": ["B"], "share_lengths": [10], "batch": "O14/inspect"}
+{"order_id": "O15", "op_id": "document", "machine": null, "start": 14796, "end": 14803, "workers": ["A"], "share_lengths": [7], "batch": "O14/document"}
+{"order_id": "O15", "op_id": "pack", "machine": null, "start": 14818, "end": 14827, "workers": ["B"], "share_lengths": [9], "batch": "O14/pack"}
+{"order_id": "O16", "op_id": "data_prep_sec", "machine": null, "start": 4621, "end": 4656, "workers": ["B"], "share_lengths": [17]}
+{"order_id": "O16", "op_id": "data_prep_sec_mill", "machine": null, "start": 4689, "end": 4695, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "O16", "op_id": "support_removal", "machine": null, "start": 14407, "end": 14413, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "O16", "op_id": "grind", "machine": null, "start": 14440, "end": 14452, "workers": ["B"], "share_lengths": [12]}
+{"order_id": "O16", "op_id": "steam", "machine": null, "start": 14471, "end": 14480, "workers": ["B"], "share_lengths": [9], "batch": "O13/steam"}
+{"order_id": "O16", "op_id": "polish_sec", "machine": null, "start": 14484, "end": 14498, "workers": ["C"], "share_lengths": [14], "batch": "O13/polish_sec"}
+{"order_id": "O16", "op_id": "data_prep_pri", "machine": null, "start": 4789, "end": 4809, "workers": ["B"], "share_lengths": [20]}
+{"order_id": "O16", "op_id": "polish_pri", "machine": null, "start": 11946, "end": 11982, "workers": ["A"], "share_lengths": [36]}
+{"order_id": "O16", "op_id": "finish_pri", "machine": null, "start": 13495, "end": 13521, "workers": ["A"], "share_lengths": [26], "batch": "O14/finish_pri"}
+{"order_id": "O16", "op_id": "inspect", "machine": null, "start": 14821, "end": 14829, "workers": ["C"], "share_lengths": [8], "batch": "O13/inspect"}
+{"order_id": "O16", "op_id": "document", "machine": null, "start": 15882, "end": 15891, "workers": ["C"], "share_lengths": [9], "batch": "O13/document"}
+{"order_id": "O16", "op_id": "pack", "machine": null, "start": 15983, "end": 15991, "workers": ["A"], "share_lengths": [8]}
+{"order_id": "O17", "op_id": "data_prep_sec", "machine": null, "start": 6205, "end": 6236, "workers": ["B"], "share_lengths": [13]}
+{"order_id": "O17", "op_id": "data_prep_sec_mill", "machine": null, "start": 6236, "end": 6241, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "O17", "op_id": "support_removal", "machine": null, "start": 20219, "end": 20235, "workers": ["C"], "share_lengths": [16], "batch": "O17/support_removal"}
+{"order_id": "O17", "op_id": "grind", "machine": null, "start": 20249, "end": 20285, "workers": ["C"], "share_lengths": [36], "batch": "O17/grind"}
+{"order_id": "O17", "op_id": "steam", "machine": null, "start": 20288, "end": 20296, "workers": ["C"], "share_lengths": [8], "batch": "O17/steam"}
+{"order_id": "O17", "op_id": "polish_sec", "machine": null, "start": 20315, "end": 20330, "workers": ["A"], "share_lengths": [15], "batch": "O17/polish_sec"}
+{"order_id": "O17", "op_id": "data_prep_pri", "machine": null, "start": 10127, "end": 10182, "workers": ["C"], "share_lengths": [55], "batch": "O17/data_prep_pri"}
+{"order_id": "O17", "op_id": "polish_pri", "machine": null, "start": 13003, "end": 13079, "workers": ["C"], "share_lengths": [76], "batch": "O17/polish_pri"}
+{"order_id": "O17", "op_id": "finish_pri", "machine": null, "start": 20210, "end": 20246, "workers": ["B"], "share_lengths": [36], "batch": "O17/finish_pri"}
+{"order_id": "O17", "op_id": "inspect", "machine": null, "start": 20531, "end": 20538, "workers": ["B"], "share_lengths": [7], "batch": "O17/inspect"}
+{"order_id": "O17", "op_id": "document", "machine": null, "start": 20546, "end": 20557, "workers": ["C"], "share_lengths": [11], "batch": "O17/document"}
+{"order_id": "O17", "op_id": "pack", "machine": null, "start": 20557, "end": 20567, "workers": ["C"], "share_lengths": [10], "batch": "O17/pack"}
+{"order_id": "O18", "op_id": "data_prep_sec", "machine": null, "start": 6216, "end": 6246, "workers": ["A"], "share_lengths": [12]}
+{"order_id": "O18", "op_id": "data_prep_sec_mill", "machine": null, "start": 6246, "end": 6251, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "O18", "op_id": "support_removal", "machine": null, "start": 20219, "end": 20235, "workers": ["C"], "share_lengths": [16], "batch": "O17/support_removal"}
+{"order_id": "O18", "op_id": "grind", "machine": null, "start": 20249, "end": 20285, "workers": ["C"], "share_lengths": [36], "batch": "O17/grind"}
+{"order_id": "O18", "op_id": "steam", "machine": null, "start": 20288, "end": 20296, "workers": ["C"], "share_lengths": [8], "batch": "O17/steam"}
+{"order_id": "O18", "op_id": "polish_sec", "machine": null, "start": 20315, "end": 20330, "workers": ["A"], "share_lengths": [15], "batch": "O17/polish_sec"}
+{"order_id": "O18", "op_id": "data_prep_pri", "machine": null, "start": 10127, "end": 10182, "workers": ["C"], "share_lengths": [55], "batch": "O17/data_prep_pri"}
+{"order_id": "O18", "op_id": "polish_pri", "machine": null, "start": 12960, "end": 12985, "workers": ["B"], "share_lengths": [25]}
+{"order_id": "O18", "op_id": "finish_pri", "machine": null, "start": 20210, "end": 20246, "workers": ["B"], "share_lengths": [36], "batch": "O17/finish_pri"}
+{"order_id": "O18", "op_id": "inspect", "machine": null, "start": 20531, "end": 20538, "workers": ["B"], "share_lengths": [7], "batch": "O17/inspect"}
+{"order_id": "O18", "op_id": "document", "machine": null, "start": 20546, "end": 20557, "workers": ["C"], "share_lengths": [11], "batch": "O17/document"}
+{"order_id": "O18", "op_id": "pack", "machine": null, "start": 20557, "end": 20567, "workers": ["C"], "share_lengths": [10], "batch": "O17/pack"}
+{"order_id": "O19", "op_id": "data_prep_sec", "machine": null, "start": 6206, "end": 6238, "workers": ["C"], "share_lengths": [14]}
+{"order_id": "O19", "op_id": "data_prep_sec_mill", "machine": null, "start": 6238, "end": 6244, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "O19", "op_id": "support_removal", "machine": null, "start": 15900, "end": 15908, "workers": ["B"], "share_lengths": [8]}
+{"order_id": "O19", "op_id": "grind", "machine": null, "start": 15913, "end": 15929, "workers": ["A"], "share_lengths": [16]}
+{"order_id": "O19", "op_id": "steam", "machine": null, "start": 15929, "end": 15936, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "O19", "op_id": "polish_sec", "machine": null, "start": 15936, "end": 15945, "workers": ["C"], "share_lengths": [9]}
+{"order_id": "O19", "op_id": "data_prep_pri", "machine": null, "start": 10127, "end": 10182, "workers": ["C"], "share_lengths": [55], "batch": "O17/data_prep_pri"}
+{"order_id": "O19", "op_id": "polish_pri", "machine": null, "start": 13003, "end": 13079, "workers": ["C"], "share_lengths": [76], "batch": "O17/polish_pri"}
+{"order_id": "O19", "op_id": "finish_pri", "machine": null, "start": 15840, "end": 15857, "workers": ["C"], "share_lengths": [17]}
+{"order_id": "O19", "op_id": "inspect", "machine": null, "start": 15945, "end": 15952, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "O19", "op_id": "document", "machine": null, "start": 15956, "end": 15961, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "O19", "op_id": "pack", "machine": null, "start": 15961, "end": 15967, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "O20", "op_id": "data_prep_sec", "machine": null, "start": 10478, "end": 10511, "workers": ["B"], "share_lengths": [15]}
+{"order_id": "O20", "op_id": "data_prep_sec_mill", "machine": null, "start": 10524, "end": 10530, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "O20", "op_id": "support_removal", "machine": null, "start": 20219, "end": 20235, "workers": ["C"], "share_lengths": [16], "batch": "O17/support_removal"}
+{"order_id": "O20", "op_id": "grind", "machine": null, "start": 20249, "end": 20285, "workers": ["C"], "share_lengths": [36], "batch": "O17/grind"}
+{"order_id": "O20", "op_id": "steam", "machine": null, "start": 20288, "end": 20296, "workers": ["C"], "share_lengths": [8], "batch": "O17/steam"}
+{"order_id": "O20", "op_id": "polish_sec", "machine": null, "start": 20594, "end": 20602, "workers": ["B"], "share_lengths": [8]}
+{"order_id": "O20", "op_id": "data_prep_pri", "machine": null, "start": 10624, "end": 10650, "workers": ["B"], "share_lengths": [26]}
+{"order_id": "O20", "op_id": "polish_pri", "machine": null, "start": 13431, "end": 13453, "workers": ["C"], "share_lengths": [22]}
+{"order_id": "O20", "op_id": "finish_pri", "machine": null, "start": 20210, "end": 20246, "workers": ["B"], "share_lengths": [36], "batch": "O17/finish_pri"}
+{"order_id": "O20", "op_id": "inspect", "machine": null, "start": 20697, "end": 20706, "workers": ["A"], "share_lengths": [9], "batch": "O20/inspect"}
+{"order_id": "O20", "op_id": "document", "machine": null, "start": 20706, "end": 20714, "workers": ["A"], "share_lengths": [8], "batch": "O20/document"}
+{"order_id": "O20", "op_id": "pack", "machine": null, "start": 20714, "end": 20723, "workers": ["A"], "share_lengths": [9], "batch": "O20/pack"}
+{"order_id": "O21", "op_id": "data_prep_sec", "machine": null, "start": 10446, "end": 10476, "workers": ["A"], "share_lengths": [12]}
+{"order_id": "O21", "op_id": "data_prep_sec_mill", "machine": null, "start": 10623, "end": 10627, "workers": ["A"], "share_lengths": [4]}
+{"order_id": "O21", "op_id": "support_removal", "machine": null, "start": 20346, "end": 20353, "workers": ["B"], "share_lengths": [7]}
+{"order_id": "O21", "op_id": "grind", "machine": null, "start": 20576, "end": 20591, "workers": ["C"], "share_lengths": [15]}
+{"order_id": "O21", "op_id": "steam", "machine": null, "start": 20595, "end": 20602, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "O21", "op_id": "polish_sec", "machine": null, "start": 20602, "end": 20610, "workers": ["B"], "share_lengths": [8]}
+{"order_id": "O21", "op_id": "data_prep_pri", "machine": null, "start": 10586, "end": 10619, "workers": ["B"], "share_lengths": [33]}
+{"order_id": "O21", "op_id": "polish_pri", "machine": null, "start": 14727, "end": 14762, "workers": ["A"], "share_lengths": [35]}
+{"order_id": "O21", "op_id": "finish_pri", "machine": null, "start": 20484, "end": 20502, "workers": ["B"], "share_lengths": [18]}
+{"order_id": "O21", "op_id": "inspect", "machine": null, "start": 20697, "end": 20706, "workers": ["A"], "share_lengths": [9], "batch": "O20/inspect"}
+{"order_id": "O21", "op_id": "document", "machine": null, "start": 20706, "end": 20714, "workers": ["A"], "share_lengths": [8], "batch": "O20/document"}
+{"order_id": "O21", "op_id": "pack", "machine": null, "start": 20714, "end": 20723, "workers": ["A"], "share_lengths": [9], "batch": "O20/pack"}
+{"order_id": "O22", "op_id": "data_prep_sec", "machine": null, "start": 10612, "end": 10641, "workers": ["A"], "share_lengths": [11]}
+{"order_id": "O22", "op_id": "data_prep_sec_mill", "machine": null, "start": 11527, "end": 11532, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "O22", "op_id": "support_removal", "machine": null, "start": 23042, "end": 23053, "workers": ["A"], "share_lengths": [11], "batch": "O22/support_removal"}
+{"order_id": "O22", "op_id": "grind", "machine": null, "start": 23055, "end": 23080, "workers": ["A"], "share_lengths": [25], "batch": "O22/grind"}
+{"order_id": "O22", "op_id": "steam", "machine": null, "start": 23085, "end": 23091, "workers": ["A"], "share_lengths": [6], "batch": "O22/steam"}
+{"order_id": "O22", "op_id": "polish_sec", "machine": null, "start": 23091, "end": 23104, "workers": ["A"], "share_lengths": [13], "batch": "O22/polish_sec"}
+{"order_id": "O22", "op_id": "data_prep_pri", "machine": null, "start": 10569, "end": 10612, "workers": ["A"], "share_lengths": [43]}
+{"order_id": "O22", "op_id": "polish_pri", "machine": null, "start": 13414, "end": 13460, "workers": ["A"], "share_lengths": [46]}
+{"order_id": "O22", "op_id": "finish_pri", "machine": null, "start": 23045, "end": 23085, "workers": ["B"], "share_lengths": [40], "batch": "O22/finish_pri"}
+{"order_id": "O22", "op_id": "inspect", "machine": null, "start": 23104, "end": 23112, "workers": ["B"], "share_lengths": [8]}
+{"order_id": "O22", "op_id": "document", "machine": null, "start": 23167, "end": 23171, "workers": ["C"], "share_lengths": [4]}
+{"order_id": "O22", "op_id": "pack", "machine": null, "start": 23171, "end": 23180, "workers": ["C"], "share_lengths": [9]}
+{"order_id": "O23", "op_id": "data_prep_sec", "machine": null, "start": 11976, "end": 12012, "workers": ["B"], "share_lengths": [18]}
+{"order_id": "O23", "op_id": "data_prep_sec_mill", "machine": null, "start": 12029, "end": 12035, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "O23", "op_id": "support_removal", "machine": null, "start": 23042, "end": 23053, "workers": ["A"], "share_lengths": [11], "batch": "O22/support_removal"}
+{"order_id": "O23", "op_id": "grind", "machine": null, "start": 23055, "end": 23080, "workers": ["A"], "share_lengths": [25], "batch": "O22/grind"}
+{"order_id": "O23", "op_id": "steam", "machine": null, "start": 23085, "end": 23091, "workers": ["A"], "share_lengths": [6], "batch": "O22/steam"}
+{"order_id": "O23", "op_id": "polish_sec", "machine": null, "start": 23091, "end": 23104, "workers": ["A"], "share_lengths": [13], "batch": "O22/polish_sec"}
+{"order_id": "O23", "op_id": "data_prep_pri", "machine": null, "start": 12003, "end": 12040, "workers": ["A"], "share_lengths": [37]}
+{"order_id": "O23", "op_id": "polish_pri", "machine": null, "start": 15971, "end": 16033, "workers": ["C"], "share_lengths": [62], "batch": "O23/polish_pri"}
+{"order_id": "O23", "op_id": "finish_pri", "machine": null, "start": 23045, "end": 23085, "workers": ["B"], "share_lengths": [40], "batch": "O22/finish_pri"}
+{"order_id": "O23", "op_id": "inspect", "machine": null, "start": 23152, "end": 23157, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "O23", "op_id": "document", "machine": null, "start": 23157, "end": 23163, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "O23", "op_id": "pack", "machine": null, "start": 23183, "end": 23188, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "O24", "op_id": "data_prep_sec", "machine": null, "start": 11917, "end": 11945, "workers": ["A"], "share_lengths": [10]}
+{"order_id": "O24", "op_id": "data_prep_sec_mill", "machine": null, "start": 12001, "end": 12006, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "O24", "op_id": "support_removal", "machine": null, "start": 22149, "end": 22156, "workers": ["B"], "share_lengths": [7]}
+{"order_id": "O24", "op_id": "grind", "machine": null, "start": 23549, "end": 23565, "workers": ["B"], "share_lengths": [16]}
+{"order_id": "O24", "op_id": "steam", "machine": null, "start": 23577, "end": 23585, "workers": ["B"], "share_lengths": [8], "batch": "O24/steam"}
+{"order_id": "O24", "op_id": "polish_sec", "machine": null, "start": 23585, "end": 23599, "workers": ["A"], "share_lengths": [14], "batch": "O24/polish_sec"}
+{"order_id": "O24", "op_id": "data_prep_pri", "machine": null, "start": 12072, "end": 12085, "workers": ["C"], "share_lengths": [13]}
+{"order_id": "O24", "op_id": "polish_pri", "machine": null, "start": 15971, "end": 16033, "workers": ["C"], "share_lengths": [62], "batch": "O23/polish_pri"}
+{"order_id": "O24", "op_id": "finish_pri", "machine": null, "start": 23045, "end": 23085, "workers": ["B"], "share_lengths": [40], "batch": "O22/finish_pri"}
+{"order_id": "O24", "op_id": "inspect", "machine": null, "start": 23599, "end": 23608, "workers": ["A"], "share_lengths": [9], "batch": "O24/inspect"}
+{"order_id": "O24", "op_id": "document", "machine": null, "start": 24481, "end": 24487, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "O24", "op_id": "pack", "machine": null, "start": 24493, "end": 24502, "workers": ["C"], "share_lengths": [9], "batch": "O24/pack"}
+{"order_id": "O25", "op_id": "data_prep_sec", "machine": null, "start": 11987, "end": 12020, "workers": ["A"], "share_lengths": [15]}
+{"order_id": "O25", "op_id": "data_prep_sec_mill", "machine": null, "start": 12020, "end": 12025, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "O25", "op_id": "support_removal", "machine": null, "start": 16239, "end": 16248, "workers": ["A"], "share_lengths": [9]}
+{"order_id": "O25", "op_id": "grind", "machine": null, "start": 20575, "end": 20585, "workers": ["B"], "share_lengths": [10]}
+{"order_id": "O25", "op_id": "steam", "machine": null, "start": 20585, "end": 20591, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "O25", "op_id": "polish_sec", "machine": null, "start": 20675, "end": 20684, "workers": ["C"], "share_lengths": [9]}
+{"order_id": "O25", "op_id": "data_prep_pri", "machine": null, "start": 12965, "end": 12981, "workers": ["A"], "share_lengths": [16]}
+{"order_id": "O25", "op_id": "polish_pri", "machine": null, "start": 15840, "end": 15863, "workers": ["A"], "share_lengths": [23]}
+{"order_id": "O25", "op_id": "finish_pri", "machine": null, "start": 16229, "end": 16240, "workers": ["C"], "share_lengths": [11]}
+{"order_id": "O25", "op_id": "inspect", "machine": null, "start": 20684, "end": 20690, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "O25", "op_id": "document", "machine": null, "start": 20690, "end": 20700, "workers": ["C"], "share_lengths": [10]}
+{"order_id": "O25", "op_id": "pack", "machine": null, "start": 20700, "end": 20707, "workers": ["B"], "share_lengths": [7]}
+{"order_id": "O26", "op_id": "data_prep_sec", "machine": null, "start": 13277, "end": 13309, "workers": ["A"], "share_lengths": [14]}
+{"order_id": "O26", "op_id": "data_prep_sec_mill", "machine": null, "start": 13315, "end": 13321, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "O26", "op_id": "support_removal", "machine": null, "start": 23516, "end": 23527, "workers": ["C"], "share_lengths": [11], "batch": "O26/support_removal"}
+{"order_id": "O26", "op_id": "grind", "machine": null, "start": 25920, "end": 25956, "workers": ["B"], "share_lengths": [36], "batch": "O26/grind"}
+{"order_id": "O26", "op_id": "steam", "machine": null, "start": 25956, "end": 25963, "workers": ["A"], "share_lengths": [7], "batch": "O26/steam"}
+{"order_id": "O26", "op_id": "polish_sec", "machine": null, "start": 25966, "end": 25975, "workers": ["A"], "share_lengths": [9]}
+{"order_id": "O26", "op_id": "data_prep_pri", "machine": null, "start": 14418, "end": 14468, "workers": ["A"], "share_lengths": [50], "batch": "O26/data_prep_pri"}
+{"order_id": "O26", "op_id": "polish_pri", "machine": null, "start": 20393, "end": 20424, "workers": ["B"], "share_lengths": [31]}
+{"order_id": "O26", "op_id": "finish_pri", "machine": null, "start": 23340, "end": 23351, "workers": ["A"], "share_lengths": [11]}
+{"order_id": "O26", "op_id": "inspect", "machine": null, "start": 26013, "end": 26020, "workers": ["B"], "share_lengths": [7]}
+{"order_id": "O26", "op_id": "document", "machine": null, "start": 26024, "end": 26037, "workers": ["B"], "share_lengths": [13], "batch": "O26/document"}
+{"order_id": "O26", "op_id": "pack", "machine": null, "start": 26252, "end": 26261, "workers": ["C"], "share_lengths": [9], "batch": "O26/pack"}
+{"order_id": "O27", "op_id": "data_prep_sec", "machine": null, "start": 13265, "end": 13295, "workers": ["A"], "share_lengths": [12]}
+{"order_id": "O27", "op_id": "data_prep_sec_mill", "machine": null, "start": 13295, "end": 13301, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "O27", "op_id": "support_removal", "machine": null, "start": 23516, "end": 23527, "workers": ["C"], "share_lengths": [11], "batch": "O26/support_removal"}
+{"order_id": "O27", "op_id": "grind", "machine": null, "start": 23565, "end": 23577, "workers": ["B"], "share_lengths": [12]}
+{"order_id": "O27", "op_id": "steam", "machine": null, "start": 23577, "end": 23585, "workers": ["B"], "share_lengths": [8], "batch": "O24/steam"}
+{"order_id": "O27", "op_id": "polish_sec", "machine": null, "start": 23585, "end": 23599, "workers": ["A"], "share_lengths": [14], "batch": "O24/polish_sec"}
+{"order_id": "O27", "op_id": "data_prep_pri", "machine": null, "start": 14418, "end": 14468, "workers": ["A"], "share_lengths": [50], "batch": "O26/data_prep_pri"}
+{"order_id": "O27", "op_id": "polish_pri", "machine": null, "start": 20525, "end": 20571, "workers": ["A"], "share_lengths": [46], "batch": "O27/polish_pri"}
+{"order_id": "O27", "op_id": "finish_pri", "machine": null, "start": 23400, "end": 23417, "workers": ["A"], "share_lengths": [17], "batch": "O27/finish_pri"}
+{"order_id": "O27", "op_id": "inspect", "machine": null, "start": 23599, "end": 23608, "workers": ["A"], "share_lengths": [9], "batch": "O24/inspect"}
+{"order_id": "O27", "op_id": "document", "machine": null, "start": 24487, "end": 24493, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "O27", "op_id": "pack", "machine": null, "start": 24493, "end": 24502, "workers": ["C"], "share_lengths": [9], "batch": "O24/pack"}
+{"order_id": "O28", "op_id": "data_prep_sec", "machine": null, "start": 13270, "end": 13301, "workers": ["B"], "share_lengths": [13]}
+{"order_id": "O28", "op_id": "data_prep_sec_mill", "machine": null, "start": 13301, "end": 13309, "workers": ["A"], "share_lengths": [8]}
+{"order_id": "O28", "op_id": "support_removal", "machine": null, "start": 23516, "end": 23527, "workers": ["C"], "share_lengths": [11], "batch": "O26/support_removal"}
+{"order_id": "O28", "op_id": "grind", "machine": null, "start": 25920, "end": 25956, "workers": ["B"], "share_lengths": [36], "batch": "O26/grind"}
+{"order_id": "O28", "op_id": "steam", "machine": null, "start": 25956, "end": 25963, "workers": ["A"], "share_lengths": [7], "batch": "O26/steam"}
+{"order_id": "O28", "op_id": "polish_sec", "machine": null, "start": 25963, "end": 25978, "workers": ["B"], "share_lengths": [15], "batch": "O28/polish_sec"}
+{"order_id": "O28", "op_id": "data_prep_pri", "machine": null, "start": 14418, "end": 14468, "workers": ["A"], "share_lengths": [50], "batch": "O26/data_prep_pri"}
+{"order_id": "O28", "op_id": "polish_pri", "machine": null, "start": 20525, "end": 20571, "workers": ["A"], "share_lengths": [46], "batch": "O27/polish_pri"}
+{"order_id": "O28", "op_id": "finish_pri", "machine": null, "start": 23400, "end": 23417, "workers": ["A"], "share_lengths": [17], "batch": "O27/finish_pri"}
+{"order_id": "O28", "op_id": "inspect", "machine": null, "start": 26015, "end": 26022, "workers": ["C"], "share_lengths": [7], "batch": "O28/inspect"}
+{"order_id": "O28", "op_id": "document", "machine": null, "start": 26024, "end": 26037, "workers": ["B"], "share_lengths": [13], "batch": "O26/document"}
+{"order_id": "O28", "op_id": "pack", "machine": null, "start": 26252, "end": 26261, "workers": ["C"], "share_lengths": [9], "batch": "O26/pack"}
+{"order_id": "O29", "op_id": "data_prep_sec", "machine": null, "start": 15973, "end": 16001, "workers": ["A"], "share_lengths": [10]}
+{"order_id": "O29", "op_id": "data_prep_sec_mill", "machine": null, "start": 16001, "end": 16005, "workers": ["B"], "share_lengths": [4]}
+{"order_id": "O29", "op_id": "support_removal", "machine": null, "start": 26400, "end": 26410, "workers": ["B"], "share_lengths": [10], "batch": "O29/support_removal"}
+{"order_id": "O29", "op_id": "grind", "machine": null, "start": 26410, "end": 26423, "workers": ["B"], "share_lengths": [13]}
+{"order_id": "O29", "op_id": "steam", "machine": null, "start": 26431, "end": 26437, "workers": ["C"], "share_lengths": [6], "batch": "O29/steam"}
+{"order_id": "O29", "op_id": "polish_sec", "machine": null, "start": 26445, "end": 26464, "workers": ["B"], "share_lengths": [19], "batch": "O29/polish_sec"}
+{"order_id": "O29", "op_id": "data_prep_pri", "machine": null, "start": 14763, "end": 14776, "workers": ["C"], "share_lengths": [13]}
+{"order_id": "O29", "op_id": "polish_pri", "machine": null, "start": 23103, "end": 23130, "workers": ["C"], "share_lengths": [27]}
+{"order_id": "O29", "op_id": "finish_pri", "machine": null, "start": 26452, "end": 26464, "workers": ["A"], "share_lengths": [12]}
+{"order_id": "O29", "op_id": "inspect", "machine": null, "start": 26464, "end": 26473, "workers": ["A"], "share_lengths": [9], "batch": "O29/inspect"}
+{"order_id": "O29", "op_id": "document", "machine": null, "start": 30240, "end": 30248, "workers": ["C"], "share_lengths": [8], "batch": "O29/document"}
+{"order_id": "O29", "op_id": "pack", "machine": null, "start": 30251, "end": 30259, "workers": ["B"], "share_lengths": [8], "batch": "O29/pack"}
+{"order_id": "O30", "op_id": "data_prep_sec", "machine": null, "start": 14829, "end": 14858, "workers": ["C"], "share_lengths": [11]}
+{"order_id": "O30", "op_id": "data_prep_sec_mill", "machine": null, "start": 14875, "end": 14881, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "O30", "op_id": "support_removal", "machine": null, "start": 26400, "end": 26410, "workers": ["B"], "share_lengths": [10], "batch": "O29/support_removal"}
+{"order_id": "O30", "op_id": "grind", "machine": null, "start": 26411, "end": 26426, "workers": ["C"], "share_lengths": [15]}
+{"order_id": "O30", "op_id": "steam", "machine": null, "start": 26431, "end": 26437, "workers": ["C"], "share_lengths": [6], "batch": "O29/steam"}
+{"order_id": "O30", "op_id": "polish_sec", "machine": null, "start": 26445, "end": 26464, "workers": ["B"], "share_lengths": [19], "batch": "O29/polish_sec"}
+{"order_id": "O30", "op_id": "data_prep_pri", "machine": null, "start": 14832, "end": 14844, "workers": ["A"], "share_lengths": [12]}
+{"order_id": "O30", "op_id": "polish_pri", "machine": null, "start": 23042, "end": 23061, "workers": ["C"], "share_lengths": [19]}
+{"order_id": "O30", "op_id": "finish_pri", "machine": null, "start": 26398, "end": 26421, "workers": ["A"], "share_lengths": [23], "batch": "O30/finish_pri"}
+{"order_id": "O30", "op_id": "inspect", "machine": null, "start": 26464, "end": 26473, "workers": ["A"], "share_lengths": [9], "batch": "O29/inspect"}
+{"order_id": "O30", "op_id": "document", "machine": null, "start": 30240, "end": 30248, "workers": ["C"], "share_lengths": [8], "batch": "O29/document"}
+{"order_id": "O30", "op_id": "pack", "machine": null, "start": 30251, "end": 30259, "workers": ["B"], "share_lengths": [8], "batch": "O29/pack"}
+{"order_id": "O31", "op_id": "data_prep_sec", "machine": null, "start": 14652, "end": 14684, "workers": ["A"], "share_lengths": [14]}
+{"order_id": "O31", "op_id": "data_prep_sec_mill", "machine": null, "start": 14839, "end": 14844, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "O31", "op_id": "support_removal", "machine": null, "start": 26247, "end": 26256, "workers": ["A"], "share_lengths": [9]}
+{"order_id": "O31", "op_id": "grind", "machine": null, "start": 26256, "end": 26269, "workers": ["B"], "share_lengths": [13]}
+{"order_id": "O31", "op_id": "steam", "machine": null, "start": 26278, "end": 26283, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "O31", "op_id": "polish_sec", "machine": null, "start": 26352, "end": 26362, "workers": ["B"], "share_lengths": [10]}
+{"order_id": "O31", "op_id": "data_prep_pri", "machine": null, "start": 14780, "end": 14812, "workers": ["B"], "share_lengths": [32]}
+{"order_id": "O31", "op_id": "polish_pri", "machine": null, "start": 22118, "end": 22161, "workers": ["A"], "share_lengths": [43]}
+{"order_id": "O31", "op_id": "finish_pri", "machine": null, "start": 26398, "end": 26421, "workers": ["A"], "share_lengths": [23], "batch": "O30/finish_pri"}
+{"order_id": "O31", "op_id": "inspect", "machine": null, "start": 26421, "end": 26427, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "O31", "op_id": "document", "machine": null, "start": 26431, "end": 26438, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "O31", "op_id": "pack", "machine": null, "start": 26438, "end": 26446, "workers": ["A"], "share_lengths": [8]}
+{"order_id": "O32", "op_id": "data_prep_sec", "machine": null, "start": 16144, "end": 16171, "workers": ["B"], "share_lengths": [9]}
+{"order_id": "O32", "op_id": "data_prep_sec_mill", "machine": null, "start": 16172, "end": 16178, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "O32", "op_id": "support_removal", "machine": null, "start": 25037, "end": 25046, "workers": ["B"], "share_lengths": [9]}
+{"order_id": "O32", "op_id": "grind", "machine": null, "start": 25920, "end": 25956, "workers": ["B"], "share_lengths": [36], "batch": "O26/grind"}
+{"order_id": "O32", "op_id": "steam", "machine": null, "start": 25956, "end": 25961, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "O32", "op_id": "polish_sec", "machine": null, "start": 25963, "end": 25978, "workers": ["B"], "share_lengths": [15], "batch": "O28/polish_sec"}
+{"order_id": "O32", "op_id": "data_prep_pri", "machine": null, "start": 16143, "end": 16182, "workers": ["A"], "share_lengths": [39]}
+{"order_id": "O32", "op_id": "polish_pri", "machine": null, "start": 20635, "end": 20690, "workers": ["B"], "share_lengths": [55]}
+{"order_id": "O32", "op_id": "finish_pri", "machine": null, "start": 24949, "end": 24965, "workers": ["B"], "share_lengths": [16]}
+{"order_id": "O32", "op_id": "inspect", "machine": null, "start": 26015, "end": 26022, "workers": ["C"], "share_lengths": [7], "batch": "O28/inspect"}
+{"order_id": "O32", "op_id": "document", "machine": null, "start": 26024, "end": 26037, "workers": ["B"], "share_lengths": [13], "batch": "O26/document"}
+{"order_id": "O32", "op_id": "pack", "machine": null, "start": 26252, "end": 26261, "workers": ["C"], "share_lengths": [9], "batch": "O26/pack"}
+{"order_id": "O33", "op_id": "data_prep_sec", "machine": null, "start": 20499, "end": 20526, "workers": ["C"], "share_lengths": [9]}
+{"order_id": "O33", "op_id": "data_prep_sec_mill", "machine": null, "start": 20583, "end": 20590, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "O33", "op_id": "support_removal", "machine": null, "start": 33335, "end": 33341, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "O33", "op_id": "grind", "machine": null, "start": 33369, "end": 33392, "workers": ["C"], "share_lengths": [23], "batch": "O33/grind"}
+{"order_id": "O33", "op_id": "steam", "machine": null, "start": 33532, "end": 33539, "workers": ["B"], "share_lengths": [7], "batch": "O33/steam"}
+{"order_id": "O33", "op_id": "polish_sec", "machine": null, "start": 33541, "end": 33557, "workers": ["B"], "share_lengths": [16], "batch": "O33/polish_sec"}
+{"order_id": "O33", "op_id": "data_prep_pri", "machine": null, "start": 21628, "end": 21692, "workers": ["B"], "share_lengths": [64], "batch": "O33/data_prep_pri"}
+{"order_id": "O33", "op_id": "polish_pri", "machine": null, "start": 30351, "end": 30394, "workers": ["B"], "share_lengths": [43]}
+{"order_id": "O33", "op_id": "finish_pri", "machine": null, "start": 33523, "end": 33561, "workers": ["C"], "share_lengths": [38], "batch": "O33/finish_pri"}
+{"order_id": "O33", "op_id": "inspect", "machine": null, "start": 33561, "end": 33571, "workers": ["C"], "share_lengths": [10], "batch": "O33/inspect"}
+{"order_id": "O33", "op_id": "document", "machine": null, "start": 33617, "end": 33624, "workers": ["A"], "share_lengths": [7], "batch": "O33/document"}
+{"order_id": "O33", "op_id": "pack", "machine": null, "start": 33631, "end": 33638, "workers": ["A"], "share_lengths": [7], "batch": "O33/pack"}
+{"order_id": "O34", "op_id": "data_prep_sec", "machine": null, "start": 20489, "end": 20520, "workers": ["A"], "share_lengths": [13]}
+{"order_id": "O34", "op_id": "data_prep_sec_mill", "machine": null, "start": 20590, "end": 20596, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "O34", "op_id": "support_removal", "machine": null, "start": 33361, "end": 33366, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "O34", "op_id": "grind", "machine": null, "start": 33369, "end": 33392, "workers": ["C"], "share_lengths": [23], "batch": "O33/grind"}
+{"order_id": "O34", "op_id": "steam", "machine": null, "start": 33532, "end": 33539, "workers": ["B"], "share_lengths": [7], "batch": "O33/steam"}
+{"order_id": "O34", "op_id": "polish_sec", "machine": null, "start": 33541, "end": 33557, "workers": ["B"], "share_lengths": [16], "batch": "O33/polish_sec"}
+{"order_id": "O34", "op_id": "data_prep_pri", "machine": null, "start": 21628, "end": 21692, "workers": ["B"], "share_lengths": [64], "batch": "O33/data_prep_pri"}
+{"order_id": "O34", "op_id": "polish_pri", "machine": null, "start": 30350, "end": 30388, "workers": ["C"], "share_lengths": [38]}
+{"order_id": "O34", "op_id": "finish_pri", "machine": null, "start": 33523, "end": 33561, "workers": ["C"], "share_lengths": [38], "batch": "O33/finish_pri"}
+{"order_id": "O34", "op_id": "inspect", "machine": null, "start": 33561, "end": 33571, "workers": ["C"], "share_lengths": [10], "batch": "O33/inspect"}
+{"order_id": "O34", "op_id": "document", "machine": null, "start": 33617, "end": 33624, "workers": ["A"], "share_lengths": [7], "batch": "O33/document"}
+{"order_id": "O34", "op_id": "pack", "machine": null, "start": 33631, "end": 33638, "workers": ["A"], "share_lengths": [7], "batch": "O33/pack"}
+{"order_id": "O35", "op_id": "data_prep_sec", "machine": null, "start": 15853, "end": 15882, "workers": ["B"], "share_lengths": [11]}
+{"order_id": "O35", "op_id": "data_prep_sec_mill", "machine": null, "start": 15991, "end": 15996, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "O35", "op_id": "support_removal", "machine": null, "start": 24965, "end": 24974, "workers": ["B"], "share_lengths": [9]}
+{"order_id": "O35", "op_id": "grind", "machine": null, "start": 24976, "end": 24986, "workers": ["B"], "share_lengths": [10]}
+{"order_id": "O35", "op_id": "steam", "machine": null, "start": 24987, "end": 24994, "workers": ["B"], "share_lengths": [7]}
+{"order_id": "O35", "op_id": "polish_sec", "machine": null, "start": 24999, "end": 25007, "workers": ["A"], "share_lengths": [8]}
+{"order_id": "O35", "op_id": "data_prep_pri", "machine": null, "start": 14776, "end": 14798, "workers": ["C"], "share_lengths": [22]}
+{"order_id": "O35", "op_id": "polish_pri", "machine": null, "start": 22118, "end": 22139, "workers": ["B"], "share_lengths": [21]}
+{"order_id": "O35", "op_id": "finish_pri", "machine": null, "start": 24747, "end": 24765, "workers": ["C"], "share_lengths": [18]}
+{"order_id": "O35", "op_id": "inspect", "machine": null, "start": 25007, "end": 25012, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "O35", "op_id": "document", "machine": null, "start": 25012, "end": 25017, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "O35", "op_id": "pack", "machine": null, "start": 25021, "end": 25028, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "O36", "op_id": "data_prep_sec", "machine": null, "start": 21954, "end": 21986, "workers": ["A"], "share_lengths": [14]}
+{"order_id": "O36", "op_id": "data_prep_sec_mill", "machine": null, "start": 21991, "end": 21999, "workers": ["C"], "share_lengths": [8]}
+{"order_id": "O36", "op_id": "support_removal", "machine": null, "start": 26387, "end": 26395, "workers": ["C"], "share_lengths": [8]}
+{"order_id": "O36", "op_id": "grind", "machine": null, "start": 26423, "end": 26445, "workers": ["B"], "share_lengths": [22]}
+{"order_id": "O36", "op_id": "steam", "machine": null, "start": 26471, "end": 26476, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "O36", "op_id": "polish_sec", "machine": null, "start": 26481, "end": 26488, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "O36", "op_id": "data_prep_pri", "machine": null, "start": 22017, "end": 22041, "workers": ["A"], "share_lengths": [24]}
+{"order_id": "O36", "op_id": "polish_pri", "machine": null, "start": 25920, "end": 25954, "workers": ["A"], "share_lengths": [34]}
+{"order_id": "O36", "op_id": "finish_pri", "machine": null, "start": 26454, "end": 26467, "workers": ["C"], "share_lengths": [13]}
+{"order_id": "O36", "op_id": "inspect", "machine": null, "start": 30278, "end": 30284, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "O36", "op_id": "document", "machine": null, "start": 30284, "end": 30291, "workers": ["B"], "share_lengths": [7]}
+{"order_id": "O36", "op_id": "pack", "machine": null, "start": 30291, "end": 30298, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "O37", "op_id": "data_prep_sec", "machine": null, "start": 21841, "end": 21873, "workers": ["C"], "share_lengths": [14]}
+{"order_id": "O37", "op_id": "data_prep_sec_mill", "machine": null, "start": 21951, "end": 21958, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "O37", "op_id": "support_removal", "machine": null, "start": 31694, "end": 31706, "workers": ["C"], "share_lengths": [12], "batch": "O37/support_removal"}
+{"order_id": "O37", "op_id": "grind", "machine": null, "start": 31706, "end": 31729, "workers": ["C"], "share_lengths": [23]}
+{"order_id": "O37", "op_id": "steam", "machine": null, "start": 31729, "end": 31735, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "O37", "op_id": "polish_sec", "machine": null, "start": 31739, "end": 31748, "workers": ["B"], "share_lengths": [9]}
+{"order_id": "O37", "op_id": "data_prep_pri", "machine": null, "start": 21968, "end": 21988, "workers": ["A"], "share_lengths": [20]}
+{"order_id": "O37", "op_id": "polish_pri", "machine": null, "start": 24945, "end": 24978, "workers": ["C"], "share_lengths": [33]}
+{"order_id": "O37", "op_id": "finish_pri", "machine": null, "start": 31680, "end": 31706, "workers": ["A"], "share_lengths": [26], "batch": "O37/finish_pri"}
+{"order_id": "O37", "op_id": "inspect", "machine": null, "start": 31748, "end": 31757, "workers": ["A"], "share_lengths": [9], "batch": "O37/inspect"}
+{"order_id": "O37", "op_id": "document", "machine": null, "start": 31757, "end": 31764, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "O37", "op_id": "pack", "machine": null, "start": 31764, "end": 31768, "workers": ["A"], "share_lengths": [4]}
+{"order_id": "O38", "op_id": "data_prep_sec", "machine": null, "start": 21937, "end": 21972, "workers": ["A"], "share_lengths": [17]}
+{"order_id": "O38", "op_id": "data_prep_sec_mill", "machine": null, "start": 21975, "end": 21980, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "O38", "op_id": "support_removal", "machine": null, "start": 31694, "end": 31706, "workers": ["C"], "share_lengths": [12], "batch": "O37/support_removal"}
+{"order_id": "O38", "op_id": "grind", "machine": null, "start": 31706, "end": 31714, "workers": ["A"], "share_lengths": [8]}
+{"order_id": "O38", "op_id": "steam", "machine": null, "start": 31714, "end": 31718, "workers": ["A"], "share_lengths": [4]}
+{"order_id": "O38", "op_id": "polish_sec", "machine": null, "start": 31718, "end": 31726, "workers": ["A"], "share_lengths": [8]}
+{"order_id": "O38", "op_id": "data_prep_pri", "machine": null, "start": 23190, "end": 23209, "workers": ["A"], "share_lengths": [19]}
+{"order_id": "O38", "op_id": "polish_pri", "machine": null, "start": 24978, "end": 24999, "workers": ["C"], "share_lengths": [21]}
+{"order_id": "O38", "op_id": "finish_pri", "machine": null, "start": 31680, "end": 31706, "workers": ["A"], "share_lengths": [26], "batch": "O37/finish_pri"}
+{"order_id": "O38", "op_id": "inspect", "machine": null, "start": 31748, "end": 31757, "workers": ["A"], "share_lengths": [9], "batch": "O37/inspect"}
+{"order_id": "O38", "op_id": "document", "machine": null, "start": 31985, "end": 31993, "workers": ["A"], "share_lengths": [8]}
+{"order_id": "O38", "op_id": "pack", "machine": null, "start": 31993, "end": 31996, "workers": ["B"], "share_lengths": [3]}
+{"order_id": "O39", "op_id": "data_prep_sec", "machine": null, "start": 23406, "end": 23437, "workers": ["C"], "share_lengths": [13]}
+{"order_id": "O39", "op_id": "data_prep_sec_mill", "machine": null, "start": 23438, "end": 23447, "workers": ["C"], "share_lengths": [9]}
+{"order_id": "O39", "op_id": "support_removal", "machine": null, "start": 32001, "end": 32012, "workers": ["A"], "share_lengths": [11]}
+{"order_id": "O39", "op_id": "grind", "machine": null, "start": 32146, "end": 32175, "workers": ["B"], "share_lengths": [29], "batch": "O39/grind"}
+{"order_id": "O39", "op_id": "steam", "machine": null, "start": 32176, "end": 32181, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "O39", "op_id": "polish_sec", "machine": null, "start": 32206, "end": 32219, "workers": ["B"], "share_lengths": [13], "batch": "O39/polish_sec"}
+{"order_id": "O39", "op_id": "data_prep_pri", "machine": null, "start": 23565, "end": 23591, "workers": ["C"], "share_lengths": [26]}
+{"order_id": "O39", "op_id": "polish_pri", "machine": null, "start": 24833, "end": 24867, "workers": ["C"], "share_lengths": [34]}
+{"order_id": "O39", "op_id": "finish_pri", "machine": null, "start": 32183, "end": 32201, "workers": ["B"], "share_lengths": [18]}
+{"order_id": "O39", "op_id": "inspect", "machine": null, "start": 32219, "end": 32225, "workers": ["A"], "share_lengths": [6], "batch": "O39/inspect"}
+{"order_id": "O39", "op_id": "document", "machine": null, "start": 32225, "end": 32228, "workers": ["B"], "share_lengths": [3]}
+{"order_id": "O39", "op_id": "pack", "machine": null, "start": 32228, "end": 32233, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "O40", "op_id": "data_prep_sec", "machine": null, "start": 23285, "end": 23313, "workers": ["B"], "share_lengths": [10]}
+{"order_id": "O40", "op_id": "data_prep_sec_mill", "machine": null, "start": 23421, "end": 23427, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "O40", "op_id": "support_removal", "machine": null, "start": 32121, "end": 32129, "workers": ["C"], "share_lengths": [8]}
+{"order_id": "O40", "op_id": "grind", "machine": null, "start": 32146, "end": 32175, "workers": ["B"], "share_lengths": [29], "batch": "O39/grind"}
+{"order_id": "O40", "op_id": "steam", "machine": null, "start": 32180, "end": 32185, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "O40", "op_id": "polish_sec", "machine": null, "start": 32206, "end": 32219, "workers": ["B"], "share_lengths": [13], "batch": "O39/polish_sec"}
+{"order_id": "O40", "op_id": "data_prep_pri", "machine": null, "start": 24480, "end": 24503, "workers": ["A"], "share_lengths": [23]}
+{"order_id": "O40", "op_id": "polish_pri", "machine": null, "start": 24867, "end": 24896, "workers": ["C"], "share_lengths": [29]}
+{"order_id": "O40", "op_id": "finish_pri", "machine": null, "start": 32015, "end": 32026, "workers": ["B"], "share_lengths": [11]}
+{"order_id": "O40", "op_id": "inspect", "machine": null, "start": 32219, "end": 32225, "workers": ["A"], "share_lengths": [6], "batch": "O39/inspect"}
+{"order_id": "O40", "op_id": "document", "machine": null, "start": 32225, "end": 32230, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "O40", "op_id": "pack", "machine": null, "start": 32230, "end": 32237, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "O41", "op_id": "data_prep_sec", "machine": null, "start": 24815, "end": 24844, "workers": ["A"], "share_lengths": [11]}
+{"order_id": "O41", "op_id": "data_prep_sec_mill", "machine": null, "start": 24844, "end": 24850, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "O41", "op_id": "support_removal", "machine": null, "start": 36071, "end": 36079, "workers": ["C"], "share_lengths": [8]}
+{"order_id": "O41", "op_id": "grind", "machine": null, "start": 36079, "end": 36095, "workers": ["C"], "share_lengths": [16]}
+{"order_id": "O41", "op_id": "steam", "machine": null, "start": 36382, "end": 36390, "workers": ["B"], "share_lengths": [8], "batch": "O41/steam"}
+{"order_id": "O41", "op_id": "polish_sec", "machine": null, "start": 36394, "end": 36407, "workers": ["B"], "share_lengths": [13], "batch": "O41/polish_sec"}
+{"order_id": "O41", "op_id": "data_prep_pri", "machine": null, "start": 30294, "end": 30316, "workers": ["C"], "share_lengths": [22]}
+{"order_id": "O41", "op_id": "polish_pri", "machine": null, "start": 33584, "end": 33676, "workers": ["B"], "share_lengths": [92], "batch": "O41/polish_pri"}
+{"order_id": "O41", "op_id": "finish_pri", "machine": null, "start": 36387, "end": 36426, "workers": ["A"], "share_lengths": [39], "batch": "O41/finish_pri"}
+{"order_id": "O41", "op_id": "inspect", "machine": null, "start": 36426, "end": 36437, "workers": ["A"], "share_lengths": [11], "batch": "O41/inspect"}
+{"order_id": "O41", "op_id": "document", "machine": null, "start": 36437, "end": 36447, "workers": ["B"], "share_lengths": [10], "batch": "O41/document"}
+{"order_id": "O41", "op_id": "pack", "machine": null, "start": 36447, "end": 36453, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "O42", "op_id": "data_prep_sec", "machine": null, "start": 24788, "end": 24820, "workers": ["A"], "share_lengths": [14]}
+{"order_id": "O42", "op_id": "data_prep_sec_mill", "machine": null, "start": 24874, "end": 24879, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "O42", "op_id": "support_removal", "machine": null, "start": 36344, "end": 36350, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "O42", "op_id": "grind", "machine": null, "start": 36350, "end": 36367, "workers": ["B"], "share_lengths": [17]}
+{"order_id": "O42", "op_id": "steam", "machine": null, "start": 36382, "end": 36390, "workers": ["B"], "share_lengths": [8], "batch": "O41/steam"}
+{"order_id": "O42", "op_id": "polish_sec", "machine": null, "start": 36394, "end": 36407, "workers": ["B"], "share_lengths": [13], "batch": "O41/polish_sec"}
+{"order_id": "O42", "op_id": "data_prep_pri", "machine": null, "start": 30263, "end": 30284, "workers": ["A"], "share_lengths": [21]}
+{"order_id": "O42", "op_id": "polish_pri", "machine": null, "start": 33584, "end": 33676, "workers": ["B"], "share_lengths": [92], "batch": "O41/polish_pri"}
+{"order_id": "O42", "op_id": "finish_pri", "machine": null, "start": 36387, "end": 36426, "workers": ["A"], "share_lengths": [39], "batch": "O41/finish_pri"}
+{"order_id": "O42", "op_id": "inspect", "machine": null, "start": 36426, "end": 36437, "workers": ["A"], "share_lengths": [11], "batch": "O41/inspect"}
+{"order_id": "O42", "op_id": "document", "machine": null, "start": 36437, "end": 36447, "workers": ["B"], "share_lengths": [10], "batch": "O41/document"}
+{"order_id": "O42", "op_id": "pack", "machine": null, "start": 36447, "end": 36452, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "O43", "op_id": "data_prep_sec", "machine": null, "start": 24802, "end": 24833, "workers": ["A"], "share_lengths": [13]}
+{"order_id": "O43", "op_id": "data_prep_sec_mill", "machine": null, "start": 24845, "end": 24849, "workers": ["A"], "share_lengths": [4]}
+{"order_id": "O43", "op_id": "support_removal", "machine": null, "start": 34900, "end": 34909, "workers": ["A"], "share_lengths": [9]}
+{"order_id": "O43", "op_id": "grind", "machine": null, "start": 34909, "end": 34924, "workers": ["B"], "share_lengths": [15]}
+{"order_id": "O43", "op_id": "steam", "machine": null, "start": 34924, "end": 34932, "workers": ["B"], "share_lengths": [8]}
+{"order_id": "O43", "op_id": "polish_sec", "machine": null, "start": 34938, "end": 34944, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "O43", "op_id": "data_prep_pri", "machine": null, "start": 24971, "end": 24994, "workers": ["A"], "share_lengths": [23]}
+{"order_id": "O43", "op_id": "polish_pri", "machine": null, "start": 33545, "end": 33569, "workers": ["A"], "share_lengths": [24]}
+{"order_id": "O43", "op_id": "finish_pri", "machine": null, "start": 34912, "end": 34941, "workers": ["C"], "share_lengths": [29], "batch": "O43/finish_pri"}
+{"order_id": "O43", "op_id": "inspect", "machine": null, "start": 34961, "end": 34971, "workers": ["C"], "share_lengths": [10], "batch": "O43/inspect"}
+{"order_id": "O43", "op_id": "document", "machine": null, "start": 34971, "end": 34976, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "O43", "op_id": "pack", "machine": null, "start": 34976, "end": 34985, "workers": ["A"], "share_lengths": [9]}
+{"order_id": "O44", "op_id": "data_prep_sec", "machine": null, "start": 24829, "end": 24863, "workers": ["A"], "share_lengths": [16]}
+{"order_id": "O44", "op_id": "data_prep_sec_mill", "machine": null, "start": 24863, "end": 24869, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "O44", "op_id": "support_removal", "machine": null, "start": 34882, "end": 34889, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "O44", "op_id": "grind", "machine": null, "start": 34889, "end": 34903, "workers": ["B"], "share_lengths": [14]}
+{"order_id": "O44", "op_id": "steam", "machine": null, "start": 34944, "end": 34951, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "O44", "op_id": "polish_sec", "machine": null, "start": 34952, "end": 34961, "workers": ["C"], "share_lengths": [9]}
+{"order_id": "O44", "op_id": "data_prep_pri", "machine": null, "start": 26256, "end": 26278, "workers": ["A"], "share_lengths": [22]}
+{"order_id": "O44", "op_id": "polish_pri", "machine": null, "start": 33557, "end": 33584, "workers": ["B"], "share_lengths": [27]}
+{"order_id": "O44", "op_id": "finish_pri", "machine": null, "start": 34912, "end": 34941, "workers": ["C"], "share_lengths": [29], "batch": "O43/finish_pri"}
+{"order_id": "O44", "op_id": "inspect", "machine": null, "start": 34961, "end": 34971, "workers": ["C"], "share_lengths": [10], "batch": "O43/inspect"}
+{"order_id": "O44", "op_id": "document", "machine": null, "start": 34972, "end": 34978, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "O44", "op_id": "pack", "machine": null, "start": 35022, "end": 35031, "workers": ["A"], "share_lengths": [9], "batch": "O44/pack"}
+{"order_id": "O45", "op_id": "data_prep_sec", "machine": null, "start": 26283, "end": 26314, "workers": ["C"], "share_lengths": [13]}
+{"order_id": "O45", "op_id": "data_prep_sec_mill", "machine": null, "start": 26314, "end": 26319, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "O45", "op_id": "support_removal", "machine": null, "start": 34980, "end": 34988, "workers": ["B"], "share_lengths": [8]}
+{"order_id": "O45", "op_id": "grind", "machine": null, "start": 34988, "end": 35003, "workers": ["B"], "share_lengths": [15]}
+{"order_id": "O45", "op_id": "steam", "machine": null, "start": 35003, "end": 35009, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "O45", "op_id": "polish_sec", "machine": null, "start": 35031, "end": 35039, "workers": ["C"], "share_lengths": [8]}
+{"order_id": "O45", "op_id": "data_prep_pri", "machine": null, "start": 26335, "end": 26363, "workers": ["A"], "share_lengths": [28]}
+{"order_id": "O45", "op_id": "polish_pri", "machine": null, "start": 33418, "end": 33463, "workers": ["C"], "share_lengths": [45]}
+{"order_id": "O45", "op_id": "finish_pri", "machine": null, "start": 34983, "end": 35011, "workers": ["C"], "share_lengths": [28], "batch": "O45/finish_pri"}
+{"order_id": "O45", "op_id": "inspect", "machine": null, "start": 35041, "end": 35047, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "O45", "op_id": "document", "machine": null, "start": 35047, "end": 35053, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "O45", "op_id": "pack", "machine": null, "start": 35053, "end": 35062, "workers": ["A"], "share_lengths": [9]}
+{"order_id": "O46", "op_id": "data_prep_sec", "machine": null, "start": 26261, "end": 26289, "workers": ["C"], "share_lengths": [10]}
+{"order_id": "O46", "op_id": "data_prep_sec_mill", "machine": null, "start": 26289, "end": 26294, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "O46", "op_id": "support_removal", "machine": null, "start": 34902, "end": 34911, "workers": ["C"], "share_lengths": [9]}
+{"order_id": "O46", "op_id": "grind", "machine": null, "start": 34911, "end": 34926, "workers": ["A"], "share_lengths": [15]}
+{"order_id": "O46", "op_id": "steam", "machine": null, "start": 34930, "end": 34935, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "O46", "op_id": "polish_sec", "machine": null, "start": 34935, "end": 34942, "workers": ["B"], "share_lengths": [7]}
+{"order_id": "O46", "op_id": "data_prep_pri", "machine": null, "start": 26294, "end": 26314, "workers": ["B"], "share_lengths": [20]}
+{"order_id": "O46", "op_id": "polish_pri", "machine": null, "start": 33444, "end": 33475, "workers": ["A"], "share_lengths": [31]}
+{"order_id": "O46", "op_id": "finish_pri", "machine": null, "start": 34983, "end": 35011, "workers": ["C"], "share_lengths": [28], "batch": "O45/finish_pri"}
+{"order_id": "O46", "op_id": "inspect", "machine": null, "start": 35011, "end": 35017, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "O46", "op_id": "document", "machine": null, "start": 35017, "end": 35022, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "O46", "op_id": "pack", "machine": null, "start": 35022, "end": 35031, "workers": ["A"], "share_lengths": [9], "batch": "O44/pack"}
+{"order_id": "O47", "op_id": "data_prep_sec", "machine": null, "start": 26220, "end": 26246, "workers": ["B"], "share_lengths": [8]}
+{"order_id": "O47", "op_id": "data_prep_sec_mill", "machine": null, "start": 26291, "end": 26297, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "O47", "op_id": "support_removal", "machine": null, "start": 36362, "end": 36370, "workers": ["C"], "share_lengths": [8]}
+{"order_id": "O47", "op_id": "grind", "machine": null, "start": 36370, "end": 36387, "workers": ["C"], "share_lengths": [17]}
+{"order_id": "O47", "op_id": "steam", "machine": null, "start": 36391, "end": 36400, "workers": ["C"], "share_lengths": [9]}
+{"order_id": "O47", "op_id": "polish_sec", "machine": null, "start": 36400, "end": 36407, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "O47", "op_id": "data_prep_pri", "machine": null, "start": 26363, "end": 26384, "workers": ["A"], "share_lengths": [21]}
+{"order_id": "O47", "op_id": "polish_pri", "machine": null, "start": 33584, "end": 33676, "workers": ["B"], "share_lengths": [92], "batch": "O41/polish_pri"}
+{"order_id": "O47", "op_id": "finish_pri", "machine": null, "start": 36437, "end": 36453, "workers": ["A"], "share_lengths": [16]}
+{"order_id": "O47", "op_id": "inspect", "machine": null, "start": 36453, "end": 36461, "workers": ["A"], "share_lengths": [8]}
+{"order_id": "O47", "op_id": "document", "machine": null, "start": 36461, "end": 36468, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "O47", "op_id": "pack", "machine": null, "start": 36468, "end": 36473, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "O48", "op_id": "data_prep_sec", "machine": null, "start": 26229, "end": 26259, "workers": ["A"], "share_lengths": [12]}
+{"order_id": "O48", "op_id": "data_prep_sec_mill", "machine": null, "start": 26274, "end": 26280, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "O48", "op_id": "support_removal", "machine": null, "start": 36360, "end": 36368, "workers": ["A"], "share_lengths": [8]}
+{"order_id": "O48", "op_id": "grind", "machine": null, "start": 36368, "end": 36382, "workers": ["A"], "share_lengths": [14]}
+{"order_id": "O48", "op_id": "steam", "machine": null, "start": 36382, "end": 36390, "workers": ["B"], "share_lengths": [8], "batch": "O41/steam"}
+{"order_id": "O48", "op_id": "polish_sec", "machine": null, "start": 36407, "end": 36415, "workers": ["B"], "share_lengths": [8]}
+{"order_id": "O48", "op_id": "data_prep_pri", "machine": null, "start": 26313, "end": 26335, "workers": ["A"], "share_lengths": [22]}
+{"order_id": "O48", "op_id": "polish_pri", "machine": null, "start": 33571, "end": 33609, "workers": ["C"], "share_lengths": [38]}
+{"order_id": "O48", "op_id": "finish_pri", "machine": null, "start": 36387, "end": 36426, "workers": ["A"], "share_lengths": [39], "batch": "O41/finish_pri"}
+{"order_id": "O48", "op_id": "inspect", "machine": null, "start": 36426, "end": 36437, "workers": ["A"], "share_lengths": [11], "batch": "O41/inspect"}
+{"order_id": "O48", "op_id": "document", "machine": null, "start": 36452, "end": 36458, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "O48", "op_id": "pack", "machine": null, "start": 36461, "end": 36466, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "P1C1", "op_id": "clean", "machine": null, "start": 523, "end": 532, "workers": ["B"], "share_lengths": [9], "batch": "P1C1/clean"}
+{"order_id": "P1C1", "op_id": "oven", "machine": "oven1", "start": 1494, "end": 1545, "workers": ["A", "A"], "share_lengths": [5, 5]}
+{"order_id": "P1C1", "op_id": "blast", "machine": null, "start": 1545, "end": 1555, "workers": ["C"], "share_lengths": [10], "batch": "P1C1/blast"}
+{"order_id": "P1C1", "op_id": "mill_carrier/setup", "machine": "mill2", "start": 1556, "end": 1561, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "P1C1", "op_id": "mill_carrier", "machine": "mill2", "start": 1561, "end": 1680, "workers": [], "share_lengths": []}
+{"order_id": "P1C1", "op_id": "mill_carrier/removal", "machine": "mill2", "start": 1740, "end": 1746, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "P1C1", "op_id": "qm", "machine": null, "start": 1746, "end": 1783, "workers": ["A"], "share_lengths": [37]}
+{"order_id": "P1C1", "op_id": "rework1/setup", "machine": "mill2", "start": 1783, "end": 1786, "workers": ["A"], "share_lengths": [3]}
+{"order_id": "P1C1", "op_id": "rework1", "machine": "mill2", "start": 1786, "end": 2008, "workers": [], "share_lengths": []}
+{"order_id": "P1C1", "op_id": "recheck1", "machine": null, "start": 2008, "end": 2051, "workers": ["A"], "share_lengths": [43]}
+{"order_id": "P1C1", "op_id": "rework2/setup", "machine": "mill2", "start": 2880, "end": 2887, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "P1C1", "op_id": "rework2", "machine": "mill2", "start": 2887, "end": 3063, "workers": [], "share_lengths": []}
+{"order_id": "P1C1", "op_id": "recheck2", "machine": null, "start": 3065, "end": 3102, "workers": ["A"], "share_lengths": [37]}
+{"order_id": "P1C1", "op_id": "saw", "machine": null, "start": 3265, "end": 3275, "workers": ["C"], "share_lengths": [10]}
+{"order_id": "P1C2", "op_id": "clean", "machine": null, "start": 523, "end": 532, "workers": ["B"], "share_lengths": [9], "batch": "P1C1/clean"}
+{"order_id": "P1C2", "op_id": "oven", "machine": "oven1", "start": 1440, "end": 1491, "workers": ["A", "A"], "share_lengths": [5, 5]}
+{"order_id": "P1C2", "op_id": "blast", "machine": null, "start": 1545, "end": 1555, "workers": ["C"], "share_lengths": [10], "batch": "P1C1/blast"}
+{"order_id": "P1C2", "op_id": "mill_carrier/setup", "machine": "mill2", "start": 3093, "end": 3098, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "P1C2", "op_id": "mill_carrier", "machine": "mill2", "start": 3098, "end": 3208, "workers": [], "share_lengths": []}
+{"order_id": "P1C2", "op_id": "mill_carrier/removal", "machine": "mill2", "start": 3371, "end": 3375, "workers": ["B"], "share_lengths": [4]}
+{"order_id": "P1C2", "op_id": "qm", "machine": null, "start": 3375, "end": 3416, "workers": ["A"], "share_lengths": [41]}
+{"order_id": "P1C2", "op_id": "rework1/setup", "machine": "mill2", "start": 3421, "end": 3428, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "P1C2", "op_id": "rework1", "machine": "mill2", "start": 3428, "end": 3587, "workers": [], "share_lengths": []}
+{"order_id": "P1C2", "op_id": "recheck1", "machine": null, "start": 4362, "end": 4394, "workers": ["C"], "share_lengths": [32]}
+{"order_id": "P1C2", "op_id": "rework2/setup", "machine": "mill2", "start": 4394, "end": 4400, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "P1C2", "op_id": "rework2", "machine": "mill2", "start": 4400, "end": 4586, "workers": [], "share_lengths": []}
+{"order_id": "P1C2", "op_id": "recheck2", "machine": null, "start": 4681, "end": 4716, "workers": ["A"], "share_lengths": [35]}
+{"order_id": "P1C2", "op_id": "saw", "machine": null, "start": 4716, "end": 4727, "workers": ["B"], "share_lengths": [11]}
+{"order_id": "P1B1", "op_id": "mill_blank/setup", "machine": "mill2", "start": 156, "end": 161, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "P1B1", "op_id": "mill_blank", "machine": "mill2", "start": 161, "end": 483, "workers": [], "share_lengths": []}
+{"order_id": "P1B1", "op_id": "mill_blank/removal", "machine": "mill2", "start": 483, "end": 488, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "P1B1", "op_id": "gegenbetten", "machine": null, "start": 489, "end": 517, "workers": ["A"], "share_lengths": [25]}
+{"order_id": "P1B1", "op_id": "mill_flipped/setup", "machine": "mill2", "start": 518, "end": 524, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "P1B1", "op_id": "mill_flipped", "machine": "mill2", "start": 524, "end": 680, "workers": [], "share_lengths": []}
+{"order_id": "P1B1", "op_id": "separate", "machine": null, "start": 1545, "end": 1615, "workers": ["A"], "share_lengths": [70]}
+{"order_id": "P2C1", "op_id": "clean", "machine": null, "start": 2956, "end": 2972, "workers": ["B"], "share_lengths": [16], "batch": "P2C1/clean"}
+{"order_id": "P2C1", "op_id": "oven", "machine": "oven1", "start": 2973, "end": 3024, "workers": ["C", "C"], "share_lengths": [5, 5]}
+{"order_id": "P2C1", "op_id": "blast", "machine": null, "start": 3028, "end": 3037, "workers": ["C"], "share_lengths": [9], "batch": "P2C1/blast"}
+{"order_id": "P2C1", "op_id": "mill_carrier/setup", "machine": "mill1", "start": 3265, "end": 3270, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "P2C1", "op_id": "mill_carrier", "machine": "mill1", "start": 3270, "end": 3359, "workers": [], "share_lengths": []}
+{"order_id": "P2C1", "op_id": "mill_carrier/removal", "machine": "mill1", "start": 3359, "end": 3364, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "P2C1", "op_id": "qm", "machine": null, "start": 4320, "end": 4362, "workers": ["C"], "share_lengths": [42]}
+{"order_id": "P2C1", "op_id": "rework1/setup", "machine": "mill1", "start": 4645, "end": 4652, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "P2C1", "op_id": "rework1", "machine": "mill1", "start": 4652, "end": 4774, "workers": [], "share_lengths": []}
+{"order_id": "P2C1", "op_id": "recheck1", "machine": null, "start": 4800, "end": 4840, "workers": ["C"], "share_lengths": [40]}
+{"order_id": "P2C1", "op_id": "rework2/setup", "machine": "mill2", "start": 4902, "end": 4908, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "P2C1", "op_id": "rework2", "machine": "mill2", "start": 4908, "end": 5104, "workers": [], "share_lengths": []}
+{"order_id": "P2C1", "op_id": "recheck2", "machine": null, "start": 5927, "end": 5963, "workers": ["C"], "share_lengths": [36]}
+{"order_id": "P2C1", "op_id": "saw", "machine": null, "start": 5963, "end": 5971, "workers": ["B"], "share_lengths": [8]}
+{"order_id": "P2C2", "op_id": "clean", "machine": null, "start": 2956, "end": 2972, "workers": ["B"], "share_lengths": [16], "batch": "P2C1/clean"}
+{"order_id": "P2C2", "op_id": "oven", "machine": "oven1", "start": 2973, "end": 3024, "workers": ["C", "C"], "share_lengths": [5, 5]}
+{"order_id": "P2C2", "op_id": "blast", "machine": null, "start": 3028, "end": 3037, "workers": ["C"], "share_lengths": [9], "batch": "P2C1/blast"}
+{"order_id": "P2C2", "op_id": "mill_carrier/setup", "machine": "mill1", "start": 3180, "end": 3187, "workers": ["B"], "share_lengths": [7]}
+{"order_id": "P2C2", "op_id": "mill_carrier", "machine": "mill1", "start": 3187, "end": 3259, "workers": [], "share_lengths": []}
+{"order_id": "P2C2", "op_id": "mill_carrier/removal", "machine": "mill1", "start": 3259, "end": 3265, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "P2C2", "op_id": "qm", "machine": null, "start": 4327, "end": 4367, "workers": ["B"], "share_lengths": [40]}
+{"order_id": "P2C2", "op_id": "rework1/setup", "machine": "mill1", "start": 4794, "end": 4799, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "P2C2", "op_id": "rework1", "machine": "mill1", "start": 4799, "end": 4961, "workers": [], "share_lengths": []}
+{"order_id": "P2C2", "op_id": "recheck1", "machine": null, "start": 5791, "end": 5827, "workers": ["B"], "share_lengths": [36]}
+{"order_id": "P2C2", "op_id": "rework2/setup", "machine": "mill2", "start": 6270, "end": 6274, "workers": ["A"], "share_lengths": [4]}
+{"order_id": "P2C2", "op_id": "rework2", "machine": "mill2", "start": 6274, "end": 6460, "workers": [], "share_lengths": []}
+{"order_id": "P2C2", "op_id": "recheck2", "machine": null, "start": 10386, "end": 10424, "workers": ["B"], "share_lengths": [38]}
+{"order_id": "P2C2", "op_id": "saw", "machine": null, "start": 10424, "end": 10437, "workers": ["B"], "share_lengths": [13]}
+{"order_id": "P2B1", "op_id": "mill_blank/setup", "machine": "mill1", "start": 1977, "end": 1983, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "P2B1", "op_id": "mill_blank", "machine": "mill1", "start": 1988, "end": 2258, "workers": [], "share_lengths": []}
+{"order_id": "P2B1", "op_id": "mill_blank/removal", "machine": "mill1", "start": 2938, "end": 2946, "workers": ["A"], "share_lengths": [8]}
+{"order_id": "P2B1", "op_id": "gegenbetten", "machine": null, "start": 2946, "end": 2983, "workers": ["A"], "share_lengths": [34]}
+{"order_id": "P2B1", "op_id": "mill_flipped/setup", "machine": "mill1", "start": 2983, "end": 2988, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "P2B1", "op_id": "mill_flipped", "machine": "mill1", "start": 2988, "end": 3169, "workers": [], "share_lengths": []}
+{"order_id": "P2B1", "op_id": "separate", "machine": null, "start": 3275, "end": 3317, "workers": ["C"], "share_lengths": [42]}
+{"order_id": "P3C1", "op_id": "clean", "machine": null, "start": 4721, "end": 4735, "workers": ["A"], "share_lengths": [14], "batch": "P3C1/clean"}
+{"order_id": "P3C1", "op_id": "oven", "machine": "oven1", "start": 4770, "end": 4821, "workers": ["A", "B"], "share_lengths": [5, 5]}
+{"order_id": "P3C1", "op_id": "blast", "machine": null, "start": 5760, "end": 5765, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "P3C1", "op_id": "mill_carrier/setup", "machine": "mill1", "start": 5869, "end": 5875, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "P3C1", "op_id": "mill_carrier", "machine": "mill1", "start": 5879, "end": 5950, "workers": [], "share_lengths": []}
+{"order_id": "P3C1", "op_id": "mill_carrier/removal", "machine": "mill1", "start": 6116, "end": 6123, "workers": ["B"], "share_lengths": [7]}
+{"order_id": "P3C1", "op_id": "qm", "machine": null, "start": 6274, "end": 6313, "workers": ["A"], "share_lengths": [39]}
+{"order_id": "P3C1", "op_id": "rework1/setup", "machine": "mill1", "start": 6313, "end": 6319, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "P3C1", "op_id": "rework1", "machine": "mill1", "start": 6319, "end": 6492, "workers": [], "share_lengths": []}
+{"order_id": "P3C1", "op_id": "recheck1", "machine": null, "start": 10104, "end": 10154, "workers": ["B"], "share_lengths": [50]}
+{"order_id": "P3C1", "op_id": "rework2/setup", "machine": "mill1", "start": 10154, "end": 10159, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "P3C1", "op_id": "rework2", "machine": "mill1", "start": 10161, "end": 10346, "workers": [], "share_lengths": []}
+{"order_id": "P3C1", "op_id": "recheck2", "machine": null, "start": 11597, "end": 11640, "workers": ["A"], "share_lengths": [43]}
+{"order_id": "P3C1", "op_id": "saw", "machine": null, "start": 11640, "end": 11657, "workers": ["B"], "share_lengths": [17]}
+{"order_id": "P3C2", "op_id": "clean", "machine": null, "start": 4721, "end": 4735, "workers": ["A"], "share_lengths": [14], "batch": "P3C1/clean"}
+{"order_id": "P3C2", "op_id": "oven", "machine": "oven1", "start": 4770, "end": 4821, "workers": ["A", "B"], "share_lengths": [5, 5]}
+{"order_id": "P3C2", "op_id": "blast", "machine": null, "start": 4821, "end": 4826, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "P3C2", "op_id": "mill_carrier/setup", "machine": "mill2", "start": 5837, "end": 5843, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "P3C2", "op_id": "mill_carrier", "machine": "mill2", "start": 5844, "end": 5948, "workers": [], "share_lengths": []}
+{"order_id": "P3C2", "op_id": "mill_carrier/removal", "machine": "mill2", "start": 5972, "end": 5980, "workers": ["C"], "share_lengths": [8]}
+{"order_id": "P3C2", "op_id": "qm", "machine": null, "start": 6060, "end": 6096, "workers": ["A"], "share_lengths": [36]}
+{"order_id": "P3C2", "op_id": "rework1/setup", "machine": "mill2", "start": 6096, "end": 6101, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "P3C2", "op_id": "rework1", "machine": "mill2", "start": 6101, "end": 6270, "workers": [], "share_lengths": []}
+{"order_id": "P3C2", "op_id": "recheck1", "machine": null, "start": 10094, "end": 10128, "workers": ["A"], "share_lengths": [34]}
+{"order_id": "P3C2", "op_id": "rework2/setup", "machine": "mill2", "start": 10176, "end": 10180, "workers": ["A"], "share_lengths": [4]}
+{"order_id": "P3C2", "op_id": "rework2", "machine": "mill2", "start": 10183, "end": 10357, "workers": [], "share_lengths": []}
+{"order_id": "P3C2", "op_id": "recheck2", "machine": null, "start": 10380, "end": 10415, "workers": ["A"], "share_lengths": [35]}
+{"order_id": "P3C2", "op_id": "saw", "machine": null, "start": 10435, "end": 10446, "workers": ["A"], "share_lengths": [11]}
+{"order_id": "P3B1", "op_id": "mill_blank/setup", "machine": "mill1", "start": 4322, "end": 4328, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "P3B1", "op_id": "mill_blank", "machine": "mill1", "start": 4328, "end": 4639, "workers": [], "share_lengths": []}
+{"order_id": "P3B1", "op_id": "mill_blank/removal", "machine": "mill1", "start": 4639, "end": 4645, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "P3B1", "op_id": "gegenbetten", "machine": null, "start": 4645, "end": 4684, "workers": ["A"], "share_lengths": [36]}
+{"order_id": "P3B1", "op_id": "mill_flipped/setup", "machine": "mill2", "start": 4684, "end": 4689, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "P3B1", "op_id": "mill_flipped", "machine": "mill2", "start": 4689, "end": 4902, "workers": [], "share_lengths": []}
+{"order_id": "P3B1", "op_id": "separate", "machine": null, "start": 4902, "end": 4951, "workers": ["A"], "share_lengths": [49]}
+{"order_id": "P4C1", "op_id": "clean", "machine": null, "start": 5959, "end": 5970, "workers": ["A"], "share_lengths": [11], "batch": "P4C1/clean"}
+{"order_id": "P4C1", "op_id": "oven", "machine": "oven1", "start": 6155, "end": 6206, "workers": ["C", "A"], "share_lengths": [5, 5]}
+{"order_id": "P4C1", "op_id": "blast", "machine": null, "start": 6226, "end": 6231, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "P4C1", "op_id": "mill_carrier/setup", "machine": "mill2", "start": 11543, "end": 11550, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "P4C1", "op_id": "mill_carrier", "machine": "mill2", "start": 11550, "end": 11634, "workers": [], "share_lengths": []}
+{"order_id": "P4C1", "op_id": "mill_carrier/removal", "machine": "mill2", "start": 11639, "end": 11644, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "P4C1", "op_id": "qm", "machine": null, "start": 11841, "end": 11874, "workers": ["C"], "share_lengths": [33]}
+{"order_id": "P4C1", "op_id": "rework1/setup", "machine": "mill2", "start": 11874, "end": 11881, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "P4C1", "op_id": "rework1", "machine": "mill2", "start": 11881, "end": 12117, "workers": [], "share_lengths": []}
+{"order_id": "P4C1", "op_id": "recheck1", "machine": null, "start": 12122, "end": 12159, "workers": ["B"], "share_lengths": [37]}
+{"order_id": "P4C1", "op_id": "rework2/setup", "machine": "mill2", "start": 12960, "end": 12965, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "P4C1", "op_id": "rework2", "machine": "mill2", "start": 12965, "end": 13193, "workers": [], "share_lengths": []}
+{"order_id": "P4C1", "op_id": "recheck2", "machine": null, "start": 13322, "end": 13369, "workers": ["C"], "share_lengths": [47]}
+{"order_id": "P4C1", "op_id": "saw", "machine": null, "start": 13518, "end": 13530, "workers": ["B"], "share_lengths": [12]}
+{"order_id": "P4C2", "op_id": "clean", "machine": null, "start": 5959, "end": 5970, "workers": ["A"], "share_lengths": [11], "batch": "P4C1/clean"}
+{"order_id": "P4C2", "op_id": "oven", "machine": "oven1", "start": 6060, "end": 6111, "workers": ["C", "B"], "share_lengths": [5, 5]}
+{"order_id": "P4C2", "op_id": "blast", "machine": null, "start": 6111, "end": 6117, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "P4C2", "op_id": "mill_carrier/setup", "machine": "mill1", "start": 6187, "end": 6195, "workers": ["A"], "share_lengths": [8]}
+{"order_id": "P4C2", "op_id": "mill_carrier", "machine": "mill1", "start": 6199, "end": 6296, "workers": [], "share_lengths": []}
+{"order_id": "P4C2", "op_id": "mill_carrier/removal", "machine": "mill1", "start": 6296, "end": 6303, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "P4C2", "op_id": "qm", "machine": null, "start": 12008, "end": 12065, "workers": ["C"], "share_lengths": [57]}
+{"order_id": "P4C2", "op_id": "rework1/setup", "machine": "mill1", "start": 12065, "end": 12071, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "P4C2", "op_id": "rework1", "machine": "mill1", "start": 12071, "end": 12232, "workers": [], "share_lengths": []}
+{"order_id": "P4C2", "op_id": "recheck1", "machine": null, "start": 12982, "end": 13017, "workers": ["A"], "share_lengths": [35]}
+{"order_id": "P4C2", "op_id": "rework2/setup", "machine": "mill1", "start": 13055, "end": 13060, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "P4C2", "op_id": "rework2", "machine": "mill1", "start": 13060, "end": 13237, "workers": [], "share_lengths": []}
+{"order_id": "P4C2", "op_id": "recheck2", "machine": null, "start": 13381, "end": 13421, "workers": ["C"], "share_lengths": [40]}
+{"order_id": "P4C2", "op_id": "saw", "machine": null, "start": 13421, "end": 13431, "workers": ["C"], "share_lengths": [10]}
+{"order_id": "P4B1", "op_id": "mill_blank/setup", "machine": "mill2", "start": 10380, "end": 10386, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "P4B1", "op_id": "mill_blank", "machine": "mill2", "start": 10386, "end": 10588, "workers": [], "share_lengths": []}
+{"order_id": "P4B1", "op_id": "mill_blank/removal", "machine": "mill2", "start": 10588, "end": 10594, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "P4B1", "op_id": "gegenbetten", "machine": null, "start": 10594, "end": 10632, "workers": ["C"], "share_lengths": [35]}
+{"order_id": "P4B1", "op_id": "mill_flipped/setup", "machine": "mill2", "start": 10648, "end": 10652, "workers": ["A"], "share_lengths": [4]}
+{"order_id": "P4B1", "op_id": "mill_flipped", "machine": "mill2", "start": 10652, "end": 10778, "workers": [], "share_lengths": []}
+{"order_id": "P4B1", "op_id": "separate", "machine": null, "start": 11520, "end": 11569, "workers": ["B"], "share_lengths": [49]}
+{"order_id": "P5C1", "op_id": "clean", "machine": null, "start": 11907, "end": 11917, "workers": ["A"], "share_lengths": [10], "batch": "P5C1/clean"}
+{"order_id": "P5C1", "op_id": "oven", "machine": "oven1", "start": 11925, "end": 11976, "workers": ["C", "B"], "share_lengths": [5, 5]}
+{"order_id": "P5C1", "op_id": "blast", "machine": null, "start": 12006, "end": 12019, "workers": ["B"], "share_lengths": [13], "batch": "P5C1/blast"}
+{"order_id": "P5C1", "op_id": "mill_carrier/setup", "machine": "mill1", "start": 13237, "end": 13242, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "P5C1", "op_id": "mill_carrier", "machine": "mill1", "start": 13243, "end": 13303, "workers": [], "share_lengths": []}
+{"order_id": "P5C1", "op_id": "mill_carrier/removal", "machine": "mill1", "start": 13453, "end": 13460, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "P5C1", "op_id": "qm", "machine": null, "start": 13460, "end": 13499, "workers": ["B"], "share_lengths": [39]}
+{"order_id": "P5C1", "op_id": "rework1/setup", "machine": "mill1", "start": 13504, "end": 13510, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "P5C1", "op_id": "rework1", "machine": "mill1", "start": 13511, "end": 13647, "workers": [], "share_lengths": []}
+{"order_id": "P5C1", "op_id": "recheck1", "machine": null, "start": 14905, "end": 14951, "workers": ["B"], "share_lengths": [46]}
+{"order_id": "P5C1", "op_id": "rework2/setup", "machine": "mill2", "start": 16218, "end": 16224, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "P5C1", "op_id": "rework2", "machine": "mill2", "start": 16228, "end": 16408, "workers": [], "share_lengths": []}
+{"order_id": "P5C1", "op_id": "recheck2", "machine": null, "start": 20164, "end": 20210, "workers": ["C"], "share_lengths": [46]}
+{"order_id": "P5C1", "op_id": "saw", "machine": null, "start": 20210, "end": 20218, "workers": ["C"], "share_lengths": [8]}
+{"order_id": "P5C2", "op_id": "clean", "machine": null, "start": 11907, "end": 11917, "workers": ["A"], "share_lengths": [10], "batch": "P5C1/clean"}
+{"order_id": "P5C2", "op_id": "oven", "machine": "oven1", "start": 11925, "end": 11976, "workers": ["C", "B"], "share_lengths": [5, 5]}
+{"order_id": "P5C2", "op_id": "blast", "machine": null, "start": 12006, "end": 12019, "workers": ["B"], "share_lengths": [13], "batch": "P5C1/blast"}
+{"order_id": "P5C2", "op_id": "mill_carrier/setup", "machine": "mill2", "start": 13372, "end": 13379, "workers": ["B"], "share_lengths": [7]}
+{"order_id": "P5C2", "op_id": "mill_carrier", "machine": "mill2", "start": 13381, "end": 13415, "workers": [], "share_lengths": []}
+{"order_id": "P5C2", "op_id": "mill_carrier/removal", "machine": "mill2", "start": 13460, "end": 13468, "workers": ["A"], "share_lengths": [8]}
+{"order_id": "P5C2", "op_id": "qm", "machine": null, "start": 13470, "end": 13490, "workers": ["A"], "share_lengths": [20]}
+{"order_id": "P5C2", "op_id": "rework1/setup", "machine": "mill2", "start": 13490, "end": 13495, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "P5C2", "op_id": "rework1", "machine": "mill2", "start": 13495, "end": 13587, "workers": [], "share_lengths": []}
+{"order_id": "P5C2", "op_id": "recheck1", "machine": null, "start": 14762, "end": 14780, "workers": ["A"], "share_lengths": [18]}
+{"order_id": "P5C2", "op_id": "rework2/setup", "machine": "mill2", "start": 14812, "end": 14818, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "P5C2", "op_id": "rework2", "machine": "mill2", "start": 14818, "end": 14990, "workers": [], "share_lengths": []}
+{"order_id": "P5C2", "op_id": "recheck2", "machine": null, "start": 14990, "end": 15012, "workers": ["C"], "share_lengths": [22]}
+{"order_id": "P5C2", "op_id": "saw", "machine": null, "start": 15857, "end": 15861, "workers": ["C"], "share_lengths": [4]}
+{"order_id": "P5B1", "op_id": "mill_blank/setup", "machine": "mill1", "start": 10553, "end": 10558, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "P5B1", "op_id": "mill_blank", "machine": "mill1", "start": 10558, "end": 10698, "workers": [], "share_lengths": []}
+{"order_id": "P5B1", "op_id": "mill_blank/removal", "machine": "mill1", "start": 11526, "end": 11533, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "P5B1", "op_id": "gegenbetten", "machine": null, "start": 11549, "end": 11570, "workers": ["C"], "share_lengths": [18]}
+{"order_id": "P5B1", "op_id": "mill_flipped/setup", "machine": "mill1", "start": 11750, "end": 11755, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "P5B1", "op_id": "mill_flipped", "machine": "mill1", "start": 11758, "end": 11878, "workers": [], "share_lengths": []}
+{"order_id": "P5B1", "op_id": "separate", "machine": null, "start": 12040, "end": 12092, "workers": ["A"], "share_lengths": [52]}
+{"order_id": "P6C1", "op_id": "clean", "machine": null, "start": 13244, "end": 13260, "workers": ["C"], "share_lengths": [16], "batch": "P6C1/clean"}
+{"order_id": "P6C1", "op_id": "oven", "machine": "oven1", "start": 13264, "end": 13315, "workers": ["B", "B"], "share_lengths": [5, 5]}
+{"order_id": "P6C1", "op_id": "blast", "machine": null, "start": 13466, "end": 13476, "workers": ["C"], "share_lengths": [10], "batch": "P6C1/blast"}
+{"order_id": "P6C1", "op_id": "mill_carrier/setup", "machine": "mill1", "start": 14556, "end": 14562, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "P6C1", "op_id": "mill_carrier", "machine": "mill1", "start": 14562, "end": 14597, "workers": [], "share_lengths": []}
+{"order_id": "P6C1", "op_id": "mill_carrier/removal", "machine": "mill1", "start": 14646, "end": 14652, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "P6C1", "op_id": "qm", "machine": null, "start": 14702, "end": 14721, "workers": ["B"], "share_lengths": [19]}
+{"order_id": "P6C1", "op_id": "rework1/setup", "machine": "mill1", "start": 14798, "end": 14805, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "P6C1", "op_id": "rework1", "machine": "mill1", "start": 14805, "end": 14888, "workers": [], "share_lengths": []}
+{"order_id": "P6C1", "op_id": "recheck1", "machine": null, "start": 14888, "end": 14905, "workers": ["B"], "share_lengths": [17]}
+{"order_id": "P6C1", "op_id": "rework2/setup", "machine": "mill2", "start": 14990, "end": 14995, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "P6C1", "op_id": "rework2", "machine": "mill2", "start": 14995, "end": 15106, "workers": [], "share_lengths": []}
+{"order_id": "P6C1", "op_id": "recheck2", "machine": null, "start": 16012, "end": 16032, "workers": ["A"], "share_lengths": [20]}
+{"order_id": "P6C1", "op_id": "saw", "machine": null, "start": 16234, "end": 16239, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "P6C2", "op_id": "clean", "machine": null, "start": 13244, "end": 13260, "workers": ["C"], "share_lengths": [16], "batch": "P6C1/clean"}
+{"order_id": "P6C2", "op_id": "oven", "machine": "oven1", "start": 13264, "end": 13315, "workers": ["B", "B"], "share_lengths": [5, 5]}
+{"order_id": "P6C2", "op_id": "blast", "machine": null, "start": 13466, "end": 13476, "workers": ["C"], "share_lengths": [10], "batch": "P6C1/blast"}
+{"order_id": "P6C2", "op_id": "mill_carrier/setup", "machine": "mill1", "start": 14496, "end": 14503, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "P6C2", "op_id": "mill_carrier", "machine": "mill1", "start": 14503, "end": 14550, "workers": [], "share_lengths": []}
+{"order_id": "P6C2", "op_id": "mill_carrier/removal", "machine": "mill1", "start": 14550, "end": 14555, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "P6C2", "op_id": "qm", "machine": null, "start": 14803, "end": 14827, "workers": ["A"], "share_lengths": [24]}
+{"order_id": "P6C2", "op_id": "rework1/setup", "machine": "mill1", "start": 14888, "end": 14895, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "P6C2", "op_id": "rework1", "machine": "mill1", "start": 14895, "end": 14963, "workers": [], "share_lengths": []}
+{"order_id": "P6C2", "op_id": "recheck1", "machine": null, "start": 16257, "end": 16280, "workers": ["C"], "share_lengths": [23]}
+{"order_id": "P6C2", "op_id": "rework2/setup", "machine": "mill1", "start": 16298, "end": 16305, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "P6C2", "op_id": "rework2", "machine": "mill1", "start": 16305, "end": 16429, "workers": [], "share_lengths": []}
+{"order_id": "P6C2", "op_id": "recheck2", "machine": null, "start": 20304, "end": 20337, "workers": ["C"], "share_lengths": [33]}
+{"order_id": "P6C2", "op_id": "saw", "machine": null, "start": 20337, "end": 20346, "workers": ["C"], "share_lengths": [9]}
+{"order_id": "P6C3", "op_id": "clean", "machine": null, "start": 13198, "end": 13204, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "P6C3", "op_id": "oven", "machine": "oven1", "start": 14878, "end": 14929, "workers": ["A", "C"], "share_lengths": [5, 5]}
+{"order_id": "P6C3", "op_id": "blast", "machine": null, "start": 14953, "end": 14979, "workers": ["B"], "share_lengths": [26], "batch": "P6C3/blast"}
+{"order_id": "P6C3", "op_id": "mill_carrier/setup", "machine": "mill2", "start": 15902, "end": 15908, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "P6C3", "op_id": "mill_carrier", "machine": "mill2", "start": 15908, "end": 15990, "workers": [], "share_lengths": []}
+{"order_id": "P6C3", "op_id": "mill_carrier/removal", "machine": "mill2", "start": 15996, "end": 16002, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "P6C3", "op_id": "qm", "machine": null, "start": 16303, "end": 16336, "workers": ["A"], "share_lengths": [33]}
+{"order_id": "P6C3", "op_id": "rework1/setup", "machine": "mill2", "start": 20240, "end": 20247, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "P6C3", "op_id": "rework1", "machine": "mill2", "start": 20252, "end": 20383, "workers": [], "share_lengths": []}
+{"order_id": "P6C3", "op_id": "recheck1", "machine": null, "start": 20502, "end": 20531, "workers": ["B"], "share_lengths": [29]}
+{"order_id": "P6C3", "op_id": "rework2/setup", "machine": "mill2", "start": 21629, "end": 21635, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "P6C3", "op_id": "rework2", "machine": "mill2", "start": 21637, "end": 21839, "workers": [], "share_lengths": []}
+{"order_id": "P6C3", "op_id": "recheck2", "machine": null, "start": 21974, "end": 22006, "workers": ["B"], "share_lengths": [32]}
+{"order_id": "P6C3", "op_id": "saw", "machine": null, "start": 22156, "end": 22164, "workers": ["B"], "share_lengths": [8]}
+{"order_id": "P6B1", "op_id": "mill_blank/setup", "machine": "mill1", "start": 11539, "end": 11544, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "P6B1", "op_id": "mill_blank", "machine": "mill1", "start": 11544, "end": 11742, "workers": [], "share_lengths": []}
+{"order_id": "P6B1", "op_id": "mill_blank/removal", "machine": "mill1", "start": 11742, "end": 11750, "workers": ["A"], "share_lengths": [8]}
+{"order_id": "P6B1", "op_id": "gegenbetten", "machine": null, "start": 11820, "end": 11848, "workers": ["A"], "share_lengths": [25]}
+{"order_id": "P6B1", "op_id": "mill_flipped/setup", "machine": "mill2", "start": 13193, "end": 13199, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "P6B1", "op_id": "mill_flipped", "machine": "mill2", "start": 13199, "end": 13367, "workers": [], "share_lengths": []}
+{"order_id": "P6B1", "op_id": "separate", "machine": null, "start": 13368, "end": 13414, "workers": ["A"], "share_lengths": [46]}
+{"order_id": "P7C1", "op_id": "clean", "machine": null, "start": 14783, "end": 14792, "workers": ["A"], "share_lengths": [9], "batch": "P7C1/clean"}
+{"order_id": "P7C1", "op_id": "oven", "machine": "oven1", "start": 14827, "end": 14878, "workers": ["B", "A"], "share_lengths": [5, 5]}
+{"order_id": "P7C1", "op_id": "blast", "machine": null, "start": 14953, "end": 14979, "workers": ["B"], "share_lengths": [26], "batch": "P6C3/blast"}
+{"order_id": "P7C1", "op_id": "mill_carrier/setup", "machine": "mill2", "start": 20383, "end": 20390, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "P7C1", "op_id": "mill_carrier", "machine": "mill2", "start": 20390, "end": 20485, "workers": [], "share_lengths": []}
+{"order_id": "P7C1", "op_id": "mill_carrier/removal", "machine": "mill2", "start": 20598, "end": 20605, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "P7C1", "op_id": "qm", "machine": null, "start": 20605, "end": 20648, "workers": ["C"], "share_lengths": [43]}
+{"order_id": "P7C1", "op_id": "rework1/setup", "machine": "mill2", "start": 20648, "end": 20655, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "P7C1", "op_id": "rework1", "machine": "mill2", "start": 20655, "end": 20849, "workers": [], "share_lengths": []}
+{"order_id": "P7C1", "op_id": "recheck1", "machine": null, "start": 21634, "end": 21689, "workers": ["A"], "share_lengths": [55]}
+{"order_id": "P7C1", "op_id": "rework2/setup", "machine": "mill1", "start": 21732, "end": 21737, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "P7C1", "op_id": "rework2", "machine": "mill1", "start": 21742, "end": 21932, "workers": [], "share_lengths": []}
+{"order_id": "P7C1", "op_id": "recheck2", "machine": null, "start": 22033, "end": 22069, "workers": ["C"], "share_lengths": [36]}
+{"order_id": "P7C1", "op_id": "saw", "machine": null, "start": 22069, "end": 22077, "workers": ["C"], "share_lengths": [8]}
+{"order_id": "P7C2", "op_id": "clean", "machine": null, "start": 14783, "end": 14792, "workers": ["A"], "share_lengths": [9], "batch": "P7C1/clean"}
+{"order_id": "P7C2", "op_id": "oven", "machine": "oven1", "start": 14878, "end": 14929, "workers": ["A", "C"], "share_lengths": [5, 5]}
+{"order_id": "P7C2", "op_id": "blast", "machine": null, "start": 14953, "end": 14979, "workers": ["B"], "share_lengths": [26], "batch": "P6C3/blast"}
+{"order_id": "P7C2", "op_id": "mill_carrier/setup", "machine": "mill1", "start": 15840, "end": 15846, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "P7C2", "op_id": "mill_carrier", "machine": "mill1", "start": 15846, "end": 15868, "workers": [], "share_lengths": []}
+{"order_id": "P7C2", "op_id": "mill_carrier/removal", "machine": "mill1", "start": 15963, "end": 15973, "workers": ["A"], "share_lengths": [10]}
+{"order_id": "P7C2", "op_id": "qm", "machine": null, "start": 15973, "end": 15985, "workers": ["B"], "share_lengths": [12]}
+{"order_id": "P7C2", "op_id": "rework1/setup", "machine": "mill1", "start": 15990, "end": 15998, "workers": ["B"], "share_lengths": [8]}
+{"order_id": "P7C2", "op_id": "rework1", "machine": "mill1", "start": 15998, "end": 16066, "workers": [], "share_lengths": []}
+{"order_id": "P7C2", "op_id": "recheck1", "machine": null, "start": 16069, "end": 16091, "workers": ["C"], "share_lengths": [22]}
+{"order_id": "P7C2", "op_id": "rework2/setup", "machine": "mill2", "start": 16156, "end": 16164, "workers": ["C"], "share_lengths": [8]}
+{"order_id": "P7C2", "op_id": "rework2", "machine": "mill2", "start": 16164, "end": 16218, "workers": [], "share_lengths": []}
+{"order_id": "P7C2", "op_id": "recheck2", "machine": null, "start": 16218, "end": 16229, "workers": ["C"], "share_lengths": [11]}
+{"order_id": "P7C2", "op_id": "saw", "machine": null, "start": 16230, "end": 16236, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "P7B1", "op_id": "mill_blank/setup", "machine": "mill2", "start": 14408, "end": 14414, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "P7B1", "op_id": "mill_blank", "machine": "mill2", "start": 14414, "end": 14559, "workers": [], "share_lengths": []}
+{"order_id": "P7B1", "op_id": "mill_blank/removal", "machine": "mill2", "start": 14559, "end": 14566, "workers": ["B"], "share_lengths": [7]}
+{"order_id": "P7B1", "op_id": "gegenbetten", "machine": null, "start": 14566, "end": 14585, "workers": ["A"], "share_lengths": [16]}
+{"order_id": "P7B1", "op_id": "mill_flipped/setup", "machine": "mill2", "start": 14585, "end": 14591, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "P7B1", "op_id": "mill_flipped", "machine": "mill2", "start": 14591, "end": 14744, "workers": [], "share_lengths": []}
+{"order_id": "P7B1", "op_id": "separate", "machine": null, "start": 14744, "end": 14780, "workers": ["B"], "share_lengths": [36]}
+{"order_id": "P8C1", "op_id": "clean", "machine": null, "start": 14808, "end": 14821, "workers": ["C"], "share_lengths": [13], "batch": "P8C1/clean"}
+{"order_id": "P8C1", "op_id": "oven", "machine": "oven1", "start": 16212, "end": 16263, "workers": ["B", "B"], "share_lengths": [5, 5]}
+{"order_id": "P8C1", "op_id": "blast", "machine": null, "start": 16264, "end": 16269, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "P8C1", "op_id": "mill_carrier/setup", "machine": "mill1", "start": 16429, "end": 16435, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "P8C1", "op_id": "mill_carrier", "machine": "mill1", "start": 16435, "end": 16478, "workers": [], "share_lengths": []}
+{"order_id": "P8C1", "op_id": "mill_carrier/removal", "machine": "mill1", "start": 20229, "end": 20235, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "P8C1", "op_id": "qm", "machine": null, "start": 20616, "end": 20644, "workers": ["A"], "share_lengths": [28]}
+{"order_id": "P8C1", "op_id": "rework1/setup", "machine": "mill1", "start": 22010, "end": 22017, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "P8C1", "op_id": "rework1", "machine": "mill1", "start": 22022, "end": 22110, "workers": [], "share_lengths": []}
+{"order_id": "P8C1", "op_id": "recheck1", "machine": null, "start": 22110, "end": 22138, "workers": ["C"], "share_lengths": [28]}
+{"order_id": "P8C1", "op_id": "rework2/setup", "machine": "mill1", "start": 23159, "end": 23164, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "P8C1", "op_id": "rework2", "machine": "mill1", "start": 23168, "end": 23256, "workers": [], "share_lengths": []}
+{"order_id": "P8C1", "op_id": "recheck2", "machine": null, "start": 23257, "end": 23273, "workers": ["B"], "share_lengths": [16]}
+{"order_id": "P8C1", "op_id": "saw", "machine": null, "start": 23387, "end": 23395, "workers": ["C"], "share_lengths": [8]}
+{"order_id": "P8C2", "op_id": "clean", "machine": null, "start": 14808, "end": 14821, "workers": ["C"], "share_lengths": [13], "batch": "P8C1/clean"}
+{"order_id": "P8C2", "op_id": "oven", "machine": "oven1", "start": 14827, "end": 14878, "workers": ["B", "A"], "share_lengths": [5, 5]}
+{"order_id": "P8C2", "op_id": "blast", "machine": null, "start": 14953, "end": 14979, "workers": ["B"], "share_lengths": [26], "batch": "P6C3/blast"}
+{"order_id": "P8C2", "op_id": "mill_carrier/setup", "machine": "mill1", "start": 16253, "end": 16257, "workers": ["C"], "share_lengths": [4]}
+{"order_id": "P8C2", "op_id": "mill_carrier", "machine": "mill1", "start": 16262, "end": 16292, "workers": [], "share_lengths": []}
+{"order_id": "P8C2", "op_id": "mill_carrier/removal", "machine": "mill1", "start": 16292, "end": 16298, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "P8C2", "op_id": "qm", "machine": null, "start": 20653, "end": 20680, "workers": ["A"], "share_lengths": [27]}
+{"order_id": "P8C2", "op_id": "rework1/setup", "machine": "mill1", "start": 21623, "end": 21629, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "P8C2", "op_id": "rework1", "machine": "mill1", "start": 21629, "end": 21732, "workers": [], "share_lengths": []}
+{"order_id": "P8C2", "op_id": "recheck1", "machine": null, "start": 22006, "end": 22038, "workers": ["B"], "share_lengths": [32]}
+{"order_id": "P8C2", "op_id": "rework2/setup", "machine": "mill1", "start": 23258, "end": 23264, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "P8C2", "op_id": "rework2", "machine": "mill1", "start": 23264, "end": 23380, "workers": [], "share_lengths": []}
+{"order_id": "P8C2", "op_id": "recheck2", "machine": null, "start": 23380, "end": 23399, "workers": ["A"], "share_lengths": [19]}
+{"order_id": "P8C2", "op_id": "saw", "machine": null, "start": 23506, "end": 23516, "workers": ["A"], "share_lengths": [10]}
+{"order_id": "P8B1", "op_id": "mill_blank/setup", "machine": "mill1", "start": 16066, "end": 16070, "workers": ["B"], "share_lengths": [4]}
+{"order_id": "P8B1", "op_id": "mill_blank", "machine": "mill1", "start": 16070, "end": 16184, "workers": [], "share_lengths": []}
+{"order_id": "P8B1", "op_id": "mill_blank/removal", "machine": "mill1", "start": 16246, "end": 16253, "workers": ["B"], "share_lengths": [7]}
+{"order_id": "P8B1", "op_id": "gegenbetten", "machine": null, "start": 16263, "end": 16279, "workers": ["B"], "share_lengths": [13]}
+{"order_id": "P8B1", "op_id": "mill_flipped/setup", "machine": "mill2", "start": 16408, "end": 16414, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "P8B1", "op_id": "mill_flipped", "machine": "mill2", "start": 16414, "end": 16481, "workers": [], "share_lengths": []}
+{"order_id": "P8B1", "op_id": "separate", "machine": null, "start": 20347, "end": 20385, "workers": ["C"], "share_lengths": [38]}
+{"order_id": "P9C1", "op_id": "clean", "machine": null, "start": 20303, "end": 20320, "workers": ["B"], "share_lengths": [17], "batch": "P9C1/clean"}
+{"order_id": "P9C1", "op_id": "oven", "machine": "oven1", "start": 20630, "end": 20685, "workers": ["B", "A"], "share_lengths": [5, 5]}
+{"order_id": "P9C1", "op_id": "blast", "machine": null, "start": 22145, "end": 22149, "workers": ["B"], "share_lengths": [4]}
+{"order_id": "P9C1", "op_id": "mill_carrier/setup", "machine": "mill2", "start": 23205, "end": 23211, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "P9C1", "op_id": "mill_carrier", "machine": "mill2", "start": 23211, "end": 23271, "workers": [], "share_lengths": []}
+{"order_id": "P9C1", "op_id": "mill_carrier/removal", "machine": "mill2", "start": 23477, "end": 23483, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "P9C1", "op_id": "qm", "machine": null, "start": 23540, "end": 23571, "workers": ["A"], "share_lengths": [31]}
+{"order_id": "P9C1", "op_id": "rework1/setup", "machine": "mill2", "start": 24570, "end": 24575, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "P9C1", "op_id": "rework1", "machine": "mill2", "start": 24575, "end": 24732, "workers": [], "share_lengths": []}
+{"order_id": "P9C1", "op_id": "recheck1", "machine": null, "start": 24849, "end": 24894, "workers": ["A"], "share_lengths": [45]}
+{"order_id": "P9C1", "op_id": "rework2/setup", "machine": "mill2", "start": 26151, "end": 26156, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "P9C1", "op_id": "rework2", "machine": "mill2", "start": 26156, "end": 26263, "workers": [], "share_lengths": []}
+{"order_id": "P9C1", "op_id": "recheck2", "machine": null, "start": 26362, "end": 26380, "workers": ["B"], "share_lengths": [18]}
+{"order_id": "P9C1", "op_id": "saw", "machine": null, "start": 26384, "end": 26396, "workers": ["B"], "share_lengths": [12]}
+{"order_id": "P9C2", "op_id": "clean", "machine": null, "start": 20303, "end": 20320, "workers": ["B"], "share_lengths": [17], "batch": "P9C1/clean"}
+{"order_id": "P9C2", "op_id": "oven", "machine": "oven1", "start": 20565, "end": 20616, "workers": ["B", "A"], "share_lengths": [5, 5]}
+{"order_id": "P9C2", "op_id": "blast", "machine": null, "start": 21877, "end": 21888, "workers": ["C"], "share_lengths": [11], "batch": "P9C2/blast"}
+{"order_id": "P9C2", "op_id": "mill_carrier/setup", "machine": "mill2", "start": 23483, "end": 23488, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "P9C2", "op_id": "mill_carrier", "machine": "mill2", "start": 23490, "end": 23535, "workers": [], "share_lengths": []}
+{"order_id": "P9C2", "op_id": "mill_carrier/removal", "machine": "mill2", "start": 23535, "end": 23540, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "P9C2", "op_id": "qm", "machine": null, "start": 23540, "end": 23565, "workers": ["C"], "share_lengths": [25]}
+{"order_id": "P9C2", "op_id": "rework1/setup", "machine": "mill2", "start": 24820, "end": 24827, "workers": ["B"], "share_lengths": [7]}
+{"order_id": "P9C2", "op_id": "rework1", "machine": "mill2", "start": 24832, "end": 24905, "workers": [], "share_lengths": []}
+{"order_id": "P9C2", "op_id": "recheck1", "machine": null, "start": 24937, "end": 24966, "workers": ["A"], "share_lengths": [29]}
+{"order_id": "P9C2", "op_id": "rework2/setup", "machine": "mill1", "start": 25016, "end": 25021, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "P9C2", "op_id": "rework2", "machine": "mill1", "start": 25021, "end": 25108, "workers": [], "share_lengths": []}
+{"order_id": "P9C2", "op_id": "recheck2", "machine": null, "start": 26151, "end": 26169, "workers": ["A"], "share_lengths": [18]}
+{"order_id": "P9C2", "op_id": "saw", "machine": null, "start": 26240, "end": 26247, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "P9C3", "op_id": "clean", "machine": null, "start": 20303, "end": 20320, "workers": ["B"], "share_lengths": [17], "batch": "P9C1/clean"}
+{"order_id": "P9C3", "op_id": "oven", "machine": "oven1", "start": 20630, "end": 20685, "workers": ["B", "A"], "share_lengths": [5, 5]}
+{"order_id": "P9C3", "op_id": "blast", "machine": null, "start": 20707, "end": 20711, "workers": ["B"], "share_lengths": [4]}
+{"order_id": "P9C3", "op_id": "mill_carrier/setup", "machine": "mill2", "start": 21839, "end": 21844, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "P9C3", "op_id": "mill_carrier", "machine": "mill2", "start": 21844, "end": 21864, "workers": [], "share_lengths": []}
+{"order_id": "P9C3", "op_id": "mill_carrier/removal", "machine": "mill2", "start": 21868, "end": 21874, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "P9C3", "op_id": "qm", "machine": null, "start": 22139, "end": 22156, "workers": ["C"], "share_lengths": [17]}
+{"order_id": "P9C3", "op_id": "rework1/setup", "machine": "mill1", "start": 23380, "end": 23387, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "P9C3", "op_id": "rework1", "machine": "mill1", "start": 23387, "end": 23472, "workers": [], "share_lengths": []}
+{"order_id": "P9C3", "op_id": "recheck1", "machine": null, "start": 23472, "end": 23488, "workers": ["B"], "share_lengths": [16]}
+{"order_id": "P9C3", "op_id": "rework2/setup", "machine": "mill2", "start": 24485, "end": 24490, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "P9C3", "op_id": "rework2", "machine": "mill2", "start": 24490, "end": 24568, "workers": [], "share_lengths": []}
+{"order_id": "P9C3", "op_id": "recheck2", "machine": null, "start": 24725, "end": 24741, "workers": ["C"], "share_lengths": [16]}
+{"order_id": "P9C3", "op_id": "saw", "machine": null, "start": 24741, "end": 24747, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "P9B1", "op_id": "mill_blank/setup", "machine": "mill1", "start": 20567, "end": 20572, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "P9B1", "op_id": "mill_blank", "machine": "mill1", "start": 20572, "end": 20736, "workers": [], "share_lengths": []}
+{"order_id": "P9B1", "op_id": "mill_blank/removal", "machine": "mill1", "start": 21603, "end": 21610, "workers": ["B"], "share_lengths": [7]}
+{"order_id": "P9B1", "op_id": "gegenbetten", "machine": null, "start": 21610, "end": 21630, "workers": ["B"], "share_lengths": [17]}
+{"order_id": "P9B1", "op_id": "mill_flipped/setup", "machine": "mill2", "start": 21906, "end": 21911, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "P9B1", "op_id": "mill_flipped", "machine": "mill2", "start": 21912, "end": 22075, "workers": [], "share_lengths": []}
+{"order_id": "P9B1", "op_id": "separate", "machine": null, "start": 22082, "end": 22118, "workers": ["A"], "share_lengths": [36]}
+{"order_id": "P10C1", "op_id": "clean", "machine": null, "start": 20703, "end": 20712, "workers": ["C"], "share_lengths": [9]}
+{"order_id": "P10C1", "op_id": "oven", "machine": "oven1", "start": 21803, "end": 21854, "workers": ["C", "B"], "share_lengths": [5, 5]}
+{"order_id": "P10C1", "op_id": "blast", "machine": null, "start": 21877, "end": 21888, "workers": ["C"], "share_lengths": [11], "batch": "P9C2/blast"}
+{"order_id": "P10C1", "op_id": "mill_carrier/setup", "machine": "mill1", "start": 21932, "end": 21937, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "P10C1", "op_id": "mill_carrier", "machine": "mill1", "start": 21937, "end": 22004, "workers": [], "share_lengths": []}
+{"order_id": "P10C1", "op_id": "mill_carrier/removal", "machine": "mill1", "start": 22004, "end": 22010, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "P10C1", "op_id": "qm", "machine": null, "start": 22010, "end": 22031, "workers": ["C"], "share_lengths": [21]}
+{"order_id": "P10C1", "op_id": "rework1/setup", "machine": "mill1", "start": 22112, "end": 22117, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "P10C1", "op_id": "rework1", "machine": "mill1", "start": 22121, "end": 22260, "workers": [], "share_lengths": []}
+{"order_id": "P10C1", "op_id": "recheck1", "machine": null, "start": 23156, "end": 23183, "workers": ["A"], "share_lengths": [27]}
+{"order_id": "P10C1", "op_id": "rework2/setup", "machine": "mill2", "start": 23544, "end": 23549, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "P10C1", "op_id": "rework2", "machine": "mill2", "start": 23549, "end": 23694, "workers": [], "share_lengths": []}
+{"order_id": "P10C1", "op_id": "recheck2", "machine": null, "start": 24917, "end": 24949, "workers": ["B"], "share_lengths": [32]}
+{"order_id": "P10C1", "op_id": "saw", "machine": null, "start": 25030, "end": 25036, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "P10B1", "op_id": "mill_blank/setup", "machine": "mill1", "start": 20235, "end": 20243, "workers": ["C"], "share_lengths": [8]}
+{"order_id": "P10B1", "op_id": "mill_blank", "machine": "mill1", "start": 20243, "end": 20348, "workers": [], "share_lengths": []}
+{"order_id": "P10B1", "op_id": "mill_blank/removal", "machine": "mill1", "start": 20388, "end": 20393, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "P10B1", "op_id": "gegenbetten", "machine": null, "start": 20393, "end": 20407, "workers": ["A"], "share_lengths": [11]}
+{"order_id": "P10B1", "op_id": "mill_flipped/setup", "machine": "mill1", "start": 20407, "end": 20413, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "P10B1", "op_id": "mill_flipped", "machine": "mill1", "start": 20413, "end": 20478, "workers": [], "share_lengths": []}
+{"order_id": "P10B1", "op_id": "separate", "machine": null, "start": 20615, "end": 20630, "workers": ["B"], "share_lengths": [15]}
+{"order_id": "P11C1", "op_id": "clean", "machine": null, "start": 21965, "end": 21974, "workers": ["B"], "share_lengths": [9]}
+{"order_id": "P11C1", "op_id": "oven", "machine": "oven1", "start": 23090, "end": 23141, "workers": ["C", "A"], "share_lengths": [5, 5]}
+{"order_id": "P11C1", "op_id": "blast", "machine": null, "start": 23141, "end": 23153, "workers": ["A"], "share_lengths": [12], "batch": "P11C1/blast"}
+{"order_id": "P11C1", "op_id": "mill_carrier/setup", "machine": "mill2", "start": 30248, "end": 30253, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "P11C1", "op_id": "mill_carrier", "machine": "mill2", "start": 30253, "end": 30316, "workers": [], "share_lengths": []}
+{"order_id": "P11C1", "op_id": "mill_carrier/removal", "machine": "mill2", "start": 30342, "end": 30347, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "P11C1", "op_id": "qm", "machine": null, "start": 30547, "end": 30589, "workers": ["B"], "share_lengths": [42]}
+{"order_id": "P11C1", "op_id": "rework1/setup", "machine": "mill2", "start": 30602, "end": 30609, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "P11C1", "op_id": "rework1", "machine": "mill2", "start": 30609, "end": 30748, "workers": [], "share_lengths": []}
+{"order_id": "P11C1", "op_id": "recheck1", "machine": null, "start": 30748, "end": 30777, "workers": ["B"], "share_lengths": [29]}
+{"order_id": "P11C1", "op_id": "rework2/setup", "machine": "mill1", "start": 32116, "end": 32122, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "P11C1", "op_id": "rework2", "machine": "mill1", "start": 32122, "end": 32241, "workers": [], "share_lengths": []}
+{"order_id": "P11C1", "op_id": "recheck2", "machine": null, "start": 33120, "end": 33166, "workers": ["A"], "share_lengths": [46]}
+{"order_id": "P11C1", "op_id": "saw", "machine": null, "start": 33170, "end": 33180, "workers": ["B"], "share_lengths": [10]}
+{"order_id": "P11C2", "op_id": "clean", "machine": null, "start": 21965, "end": 21975, "workers": ["C"], "share_lengths": [10]}
+{"order_id": "P11C2", "op_id": "oven", "machine": "oven1", "start": 23090, "end": 23141, "workers": ["C", "A"], "share_lengths": [5, 5]}
+{"order_id": "P11C2", "op_id": "blast", "machine": null, "start": 23141, "end": 23153, "workers": ["A"], "share_lengths": [12], "batch": "P11C1/blast"}
+{"order_id": "P11C2", "op_id": "mill_carrier/setup", "machine": "mill2", "start": 26280, "end": 26287, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "P11C2", "op_id": "mill_carrier", "machine": "mill2", "start": 26287, "end": 26418, "workers": [], "share_lengths": []}
+{"order_id": "P11C2", "op_id": "mill_carrier/removal", "machine": "mill2", "start": 26437, "end": 26443, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "P11C2", "op_id": "qm", "machine": null, "start": 30388, "end": 30411, "workers": ["C"], "share_lengths": [23]}
+{"order_id": "P11C2", "op_id": "rework1/setup", "machine": "mill1", "start": 31996, "end": 32002, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "P11C2", "op_id": "rework1", "machine": "mill1", "start": 32007, "end": 32116, "workers": [], "share_lengths": []}
+{"order_id": "P11C2", "op_id": "recheck1", "machine": null, "start": 32198, "end": 32230, "workers": ["C"], "share_lengths": [32]}
+{"order_id": "P11C2", "op_id": "rework2/setup", "machine": "mill2", "start": 33124, "end": 33131, "workers": ["B"], "share_lengths": [7]}
+{"order_id": "P11C2", "op_id": "rework2", "machine": "mill2", "start": 33135, "end": 33257, "workers": [], "share_lengths": []}
+{"order_id": "P11C2", "op_id": "recheck2", "machine": null, "start": 33307, "end": 33336, "workers": ["A"], "share_lengths": [29]}
+{"order_id": "P11C2", "op_id": "saw", "machine": null, "start": 33352, "end": 33361, "workers": ["B"], "share_lengths": [9]}
+{"order_id": "P11B1", "op_id": "mill_blank/setup", "machine": "mill2", "start": 22075, "end": 22082, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "P11B1", "op_id": "mill_blank", "machine": "mill2", "start": 22082, "end": 22238, "workers": [], "share_lengths": []}
+{"order_id": "P11B1", "op_id": "mill_blank/removal", "machine": "mill2", "start": 23179, "end": 23186, "workers": ["B"], "share_lengths": [7]}
+{"order_id": "P11B1", "op_id": "gegenbetten", "machine": null, "start": 23484, "end": 23505, "workers": ["A"], "share_lengths": [18]}
+{"order_id": "P11B1", "op_id": "mill_flipped/setup", "machine": "mill2", "start": 26464, "end": 26471, "workers": ["B"], "share_lengths": [7]}
+{"order_id": "P11B1", "op_id": "mill_flipped", "machine": "mill2", "start": 26475, "end": 26614, "workers": [], "share_lengths": []}
+{"order_id": "P11B1", "op_id": "separate", "machine": null, "start": 30308, "end": 30350, "workers": ["B"], "share_lengths": [42]}
+{"order_id": "P12C1", "op_id": "clean", "machine": null, "start": 23221, "end": 23233, "workers": ["C"], "share_lengths": [12], "batch": "P12C1/clean"}
+{"order_id": "P12C1", "op_id": "oven", "machine": "oven1", "start": 23234, "end": 23285, "workers": ["A", "B"], "share_lengths": [5, 5]}
+{"order_id": "P12C1", "op_id": "blast", "machine": null, "start": 23344, "end": 23354, "workers": ["C"], "share_lengths": [10], "batch": "P12C1/blast"}
+{"order_id": "P12C1", "op_id": "mill_carrier/setup", "machine": "mill2", "start": 24918, "end": 24924, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "P12C1", "op_id": "mill_carrier", "machine": "mill2", "start": 24924, "end": 24962, "workers": [], "share_lengths": []}
+{"order_id": "P12C1", "op_id": "mill_carrier/removal", "machine": "mill2", "start": 25016, "end": 25020, "workers": ["C"], "share_lengths": [4]}
+{"order_id": "P12C1", "op_id": "qm", "machine": null, "start": 25954, "end": 25971, "workers": ["C"], "share_lengths": [17]}
+{"order_id": "P12C1", "op_id": "rework1/setup", "machine": "mill2", "start": 25973, "end": 25977, "workers": ["C"], "share_lengths": [4]}
+{"order_id": "P12C1", "op_id": "rework1", "machine": "mill2", "start": 25977, "end": 26151, "workers": [], "share_lengths": []}
+{"order_id": "P12C1", "op_id": "recheck1", "machine": null, "start": 26151, "end": 26175, "workers": ["C"], "share_lengths": [24]}
+{"order_id": "P12C1", "op_id": "rework2/setup", "machine": "mill1", "start": 26235, "end": 26240, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "P12C1", "op_id": "rework2", "machine": "mill1", "start": 26240, "end": 26347, "workers": [], "share_lengths": []}
+{"order_id": "P12C1", "op_id": "recheck2", "machine": null, "start": 26347, "end": 26377, "workers": ["C"], "share_lengths": [30]}
+{"order_id": "P12C1", "op_id": "saw", "machine": null, "start": 26380, "end": 26387, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "P12C2", "op_id": "clean", "machine": null, "start": 23221, "end": 23233, "workers": ["C"], "share_lengths": [12], "batch": "P12C1/clean"}
+{"order_id": "P12C2", "op_id": "oven", "machine": "oven1", "start": 23234, "end": 23285, "workers": ["A", "B"], "share_lengths": [5, 5]}
+{"order_id": "P12C2", "op_id": "blast", "machine": null, "start": 23344, "end": 23354, "workers": ["C"], "share_lengths": [10], "batch": "P12C1/blast"}
+{"order_id": "P12C2", "op_id": "mill_carrier/setup", "machine": "mill1", "start": 24910, "end": 24918, "workers": ["A"], "share_lengths": [8]}
+{"order_id": "P12C2", "op_id": "mill_carrier", "machine": "mill1", "start": 24922, "end": 24999, "workers": [], "share_lengths": []}
+{"order_id": "P12C2", "op_id": "mill_carrier/removal", "machine": "mill1", "start": 25010, "end": 25016, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "P12C2", "op_id": "qm", "machine": null, "start": 25979, "end": 26028, "workers": ["A"], "share_lengths": [49]}
+{"order_id": "P12C2", "op_id": "rework1/setup", "machine": "mill1", "start": 26449, "end": 26454, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "P12C2", "op_id": "rework1", "machine": "mill1", "start": 26454, "end": 26658, "workers": [], "share_lengths": []}
+{"order_id": "P12C2", "op_id": "recheck1", "machine": null, "start": 30302, "end": 30341, "workers": ["A"], "share_lengths": [39]}
+{"order_id": "P12C2", "op_id": "rework2/setup", "machine": "mill1", "start": 30542, "end": 30550, "workers": ["A"], "share_lengths": [8]}
+{"order_id": "P12C2", "op_id": "rework2", "machine": "mill1", "start": 30550, "end": 30789, "workers": [], "share_lengths": []}
+{"order_id": "P12C2", "op_id": "recheck2", "machine": null, "start": 30789, "end": 30820, "workers": ["A"], "share_lengths": [31]}
+{"order_id": "P12C2", "op_id": "saw", "machine": null, "start": 31680, "end": 31691, "workers": ["C"], "share_lengths": [11]}
+{"order_id": "P12B1", "op_id": "mill_blank/setup", "machine": "mill1", "start": 23472, "end": 23477, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "P12B1", "op_id": "mill_blank", "machine": "mill1", "start": 23477, "end": 23673, "workers": [], "share_lengths": []}
+{"order_id": "P12B1", "op_id": "mill_blank/removal", "machine": "mill1", "start": 24480, "end": 24485, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "P12B1", "op_id": "gegenbetten", "machine": null, "start": 24649, "end": 24668, "workers": ["A"], "share_lengths": [16]}
+{"order_id": "P12B1", "op_id": "mill_flipped/setup", "machine": "mill1", "start": 24781, "end": 24789, "workers": ["B"], "share_lengths": [8]}
+{"order_id": "P12B1", "op_id": "mill_flipped", "machine": "mill1", "start": 24792, "end": 24910, "workers": [], "share_lengths": []}
+{"order_id": "P12B1", "op_id": "separate", "machine": null, "start": 24910, "end": 24945, "workers": ["C"], "share_lengths": [35]}
+{"order_id": "P13C1", "op_id": "clean", "machine": null, "start": 24665, "end": 24671, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "P13C1", "op_id": "oven", "machine": "oven1", "start": 24783, "end": 24834, "workers": ["A", "B"], "share_lengths": [5, 5]}
+{"order_id": "P13C1", "op_id": "blast", "machine": null, "start": 24834, "end": 24841, "workers": ["B"], "share_lengths": [7]}
+{"order_id": "P13C1", "op_id": "mill_carrier/setup", "machine": "mill1", "start": 26347, "end": 26352, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "P13C1", "op_id": "mill_carrier", "machine": "mill1", "start": 26352, "end": 26425, "workers": [], "share_lengths": []}
+{"order_id": "P13C1", "op_id": "mill_carrier/removal", "machine": "mill1", "start": 26443, "end": 26449, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "P13C1", "op_id": "qm", "machine": null, "start": 30241, "end": 30263, "workers": ["A"], "share_lengths": [22]}
+{"order_id": "P13C1", "op_id": "rework1/setup", "machine": "mill1", "start": 30297, "end": 30303, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "P13C1", "op_id": "rework1", "machine": "mill1", "start": 30303, "end": 30517, "workers": [], "share_lengths": []}
+{"order_id": "P13C1", "op_id": "recheck1", "machine": null, "start": 30575, "end": 30599, "workers": ["A"], "share_lengths": [24]}
+{"order_id": "P13C1", "op_id": "rework2/setup", "machine": "mill1", "start": 30789, "end": 30799, "workers": ["C"], "share_lengths": [10]}
+{"order_id": "P13C1", "op_id": "rework2", "machine": "mill1", "start": 30803, "end": 30952, "workers": [], "share_lengths": []}
+{"order_id": "P13C1", "op_id": "recheck2", "machine": null, "start": 31787, "end": 31819, "workers": ["C"], "share_lengths": [32]}
+{"order_id": "P13C1", "op_id": "saw", "machine": null, "start": 31824, "end": 31834, "workers": ["A"], "share_lengths": [10]}
+{"order_id": "P13B1", "op_id": "mill_blank/setup", "machine": "mill1", "start": 24503, "end": 24508, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "P13B1", "op_id": "mill_blank", "machine": "mill1", "start": 24508, "end": 24620, "workers": [], "share_lengths": []}
+{"order_id": "P13B1", "op_id": "mill_blank/removal", "machine": "mill1", "start": 24624, "end": 24629, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "P13B1", "op_id": "gegenbetten", "machine": null, "start": 24629, "end": 24644, "workers": ["A"], "share_lengths": [12]}
+{"order_id": "P13B1", "op_id": "mill_flipped/setup", "machine": "mill1", "start": 24644, "end": 24648, "workers": ["A"], "share_lengths": [4]}
+{"order_id": "P13B1", "op_id": "mill_flipped", "machine": "mill1", "start": 24652, "end": 24727, "workers": [], "share_lengths": []}
+{"order_id": "P13B1", "op_id": "separate", "machine": null, "start": 24789, "end": 24820, "workers": ["B"], "share_lengths": [31]}
+{"order_id": "P14C1", "op_id": "clean", "machine": null, "start": 30404, "end": 30412, "workers": ["B"], "share_lengths": [8], "batch": "P14C1/clean"}
+{"order_id": "P14C1", "op_id": "oven", "machine": "oven1", "start": 30415, "end": 30466, "workers": ["B", "A"], "share_lengths": [5, 5]}
+{"order_id": "P14C1", "op_id": "blast", "machine": null, "start": 30466, "end": 30471, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "P14C1", "op_id": "mill_carrier/setup", "machine": "mill2", "start": 32185, "end": 32193, "workers": ["C"], "share_lengths": [8]}
+{"order_id": "P14C1", "op_id": "mill_carrier", "machine": "mill2", "start": 32193, "end": 32272, "workers": [], "share_lengths": []}
+{"order_id": "P14C1", "op_id": "mill_carrier/removal", "machine": "mill2", "start": 33120, "end": 33124, "workers": ["B"], "share_lengths": [4]}
+{"order_id": "P14C1", "op_id": "qm", "machine": null, "start": 34860, "end": 34891, "workers": ["C"], "share_lengths": [31]}
+{"order_id": "P14C1", "op_id": "rework1/setup", "machine": "mill2", "start": 34891, "end": 34898, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "P14C1", "op_id": "rework1", "machine": "mill2", "start": 34898, "end": 35089, "workers": [], "share_lengths": []}
+{"order_id": "P14C1", "op_id": "recheck1", "machine": null, "start": 35089, "end": 35130, "workers": ["B"], "share_lengths": [41]}
+{"order_id": "P14C1", "op_id": "rework2/setup", "machine": "mill2", "start": 35130, "end": 35135, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "P14C1", "op_id": "rework2", "machine": "mill2", "start": 35135, "end": 35450, "workers": [], "share_lengths": []}
+{"order_id": "P14C1", "op_id": "recheck2", "machine": null, "start": 36001, "end": 36057, "workers": ["A"], "share_lengths": [56]}
+{"order_id": "P14C1", "op_id": "saw", "machine": null, "start": 36057, "end": 36068, "workers": ["C"], "share_lengths": [11]}
+{"order_id": "P14C2", "op_id": "clean", "machine": null, "start": 30404, "end": 30412, "workers": ["B"], "share_lengths": [8], "batch": "P14C1/clean"}
+{"order_id": "P14C2", "op_id": "oven", "machine": "oven1", "start": 30415, "end": 30466, "workers": ["B", "A"], "share_lengths": [5, 5]}
+{"order_id": "P14C2", "op_id": "blast", "machine": null, "start": 30466, "end": 30471, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "P14C2", "op_id": "mill_carrier/setup", "machine": "mill2", "start": 30477, "end": 30484, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "P14C2", "op_id": "mill_carrier", "machine": "mill2", "start": 30484, "end": 30591, "workers": [], "share_lengths": []}
+{"order_id": "P14C2", "op_id": "mill_carrier/removal", "machine": "mill2", "start": 30591, "end": 30597, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "P14C2", "op_id": "qm", "machine": null, "start": 33584, "end": 33617, "workers": ["A"], "share_lengths": [33]}
+{"order_id": "P14C2", "op_id": "rework1/setup", "machine": "mill1", "start": 33622, "end": 33629, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "P14C2", "op_id": "rework1", "machine": "mill1", "start": 33632, "end": 33849, "workers": [], "share_lengths": []}
+{"order_id": "P14C2", "op_id": "recheck1", "machine": null, "start": 34560, "end": 34597, "workers": ["C"], "share_lengths": [37]}
+{"order_id": "P14C2", "op_id": "rework2/setup", "machine": "mill1", "start": 34600, "end": 34607, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "P14C2", "op_id": "rework2", "machine": "mill1", "start": 34607, "end": 34763, "workers": [], "share_lengths": []}
+{"order_id": "P14C2", "op_id": "recheck2", "machine": null, "start": 34763, "end": 34794, "workers": ["C"], "share_lengths": [31]}
+{"order_id": "P14C2", "op_id": "saw", "machine": null, "start": 34865, "end": 34877, "workers": ["B"], "share_lengths": [12]}
+{"order_id": "P14B1", "op_id": "mill_blank/setup", "machine": "mill1", "start": 31726, "end": 31731, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "P14B1", "op_id": "mill_blank", "machine": "mill1", "start": 31731, "end": 31955, "workers": [], "share_lengths": []}
+{"order_id": "P14B1", "op_id": "mill_blank/removal", "machine": "mill1", "start": 31980, "end": 31987, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "P14B1", "op_id": "gegenbetten", "machine": null, "start": 31993, "end": 32019, "workers": ["C"], "share_lengths": [23]}
+{"order_id": "P14B1", "op_id": "mill_flipped/setup", "machine": "mill1", "start": 33302, "end": 33308, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "P14B1", "op_id": "mill_flipped", "machine": "mill1", "start": 33308, "end": 33468, "workers": [], "share_lengths": []}
+{"order_id": "P14B1", "op_id": "separate", "machine": null, "start": 33491, "end": 33526, "workers": ["A"], "share_lengths": [35]}
+{"order_id": "P15C1", "op_id": "clean", "machine": null, "start": 31778, "end": 31788, "workers": ["A"], "share_lengths": [10], "batch": "P15C1/clean"}
+{"order_id": "P15C1", "op_id": "oven", "machine": "oven1", "start": 31788, "end": 31839, "workers": ["B", "A"], "share_lengths": [5, 5]}
+{"order_id": "P15C1", "op_id": "blast", "machine": null, "start": 31839, "end": 31851, "workers": ["C"], "share_lengths": [12], "batch": "P15C1/blast"}
+{"order_id": "P15C1", "op_id": "mill_carrier/setup", "machine": "mill1", "start": 32241, "end": 32247, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "P15C1", "op_id": "mill_carrier", "machine": "mill1", "start": 32247, "end": 32307, "workers": [], "share_lengths": []}
+{"order_id": "P15C1", "op_id": "mill_carrier/removal", "machine": "mill1", "start": 33120, "end": 33128, "workers": ["C"], "share_lengths": [8]}
+{"order_id": "P15C1", "op_id": "qm", "machine": null, "start": 33475, "end": 33532, "workers": ["B"], "share_lengths": [57]}
+{"order_id": "P15C1", "op_id": "rework1/setup", "machine": "mill2", "start": 33534, "end": 33540, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "P15C1", "op_id": "rework1", "machine": "mill2", "start": 33540, "end": 33676, "workers": [], "share_lengths": []}
+{"order_id": "P15C1", "op_id": "recheck1", "machine": null, "start": 33676, "end": 33722, "workers": ["C"], "share_lengths": [46]}
+{"order_id": "P15C1", "op_id": "rework2/setup", "machine": "mill2", "start": 33722, "end": 33728, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "P15C1", "op_id": "rework2", "machine": "mill2", "start": 33728, "end": 33914, "workers": [], "share_lengths": []}
+{"order_id": "P15C1", "op_id": "recheck2", "machine": null, "start": 34592, "end": 34624, "workers": ["B"], "share_lengths": [32]}
+{"order_id": "P15C1", "op_id": "saw", "machine": null, "start": 34891, "end": 34902, "workers": ["C"], "share_lengths": [11]}
+{"order_id": "P15C2", "op_id": "clean", "machine": null, "start": 31778, "end": 31788, "workers": ["A"], "share_lengths": [10], "batch": "P15C1/clean"}
+{"order_id": "P15C2", "op_id": "oven", "machine": "oven1", "start": 31788, "end": 31839, "workers": ["B", "A"], "share_lengths": [5, 5]}
+{"order_id": "P15C2", "op_id": "blast", "machine": null, "start": 31839, "end": 31851, "workers": ["C"], "share_lengths": [12], "batch": "P15C1/blast"}
+{"order_id": "P15C2", "op_id": "mill_carrier/setup", "machine": "mill2", "start": 33257, "end": 33263, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "P15C2", "op_id": "mill_carrier", "machine": "mill2", "start": 33265, "end": 33352, "workers": [], "share_lengths": []}
+{"order_id": "P15C2", "op_id": "mill_carrier/removal", "machine": "mill2", "start": 33352, "end": 33358, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "P15C2", "op_id": "qm", "machine": null, "start": 34560, "end": 34603, "workers": ["A"], "share_lengths": [43]}
+{"order_id": "P15C2", "op_id": "rework1/setup", "machine": "mill1", "start": 34944, "end": 34951, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "P15C2", "op_id": "rework1", "machine": "mill1", "start": 34951, "end": 35100, "workers": [], "share_lengths": []}
+{"order_id": "P15C2", "op_id": "recheck1", "machine": null, "start": 36000, "end": 36040, "workers": ["C"], "share_lengths": [40]}
+{"order_id": "P15C2", "op_id": "rework2/setup", "machine": "mill1", "start": 36040, "end": 36045, "workers": ["C"], "share_lengths": [5]}
+{"order_id": "P15C2", "op_id": "rework2", "machine": "mill1", "start": 36045, "end": 36311, "workers": [], "share_lengths": []}
+{"order_id": "P15C2", "op_id": "recheck2", "machine": null, "start": 36311, "end": 36346, "workers": ["B"], "share_lengths": [35]}
+{"order_id": "P15C2", "op_id": "saw", "machine": null, "start": 36346, "end": 36360, "workers": ["A"], "share_lengths": [14]}
+{"order_id": "P15B1", "op_id": "mill_blank/setup", "machine": "mill2", "start": 30794, "end": 30798, "workers": ["B"], "share_lengths": [4]}
+{"order_id": "P15B1", "op_id": "mill_blank", "machine": "mill2", "start": 30798, "end": 30972, "workers": [], "share_lengths": []}
+{"order_id": "P15B1", "op_id": "mill_blank/removal", "machine": "mill2", "start": 32175, "end": 32181, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "P15B1", "op_id": "gegenbetten", "machine": null, "start": 32181, "end": 32217, "workers": ["A"], "share_lengths": [33]}
+{"order_id": "P15B1", "op_id": "mill_flipped/setup", "machine": "mill1", "start": 33144, "end": 33150, "workers": ["C"], "share_lengths": [6]}
+{"order_id": "P15B1", "op_id": "mill_flipped", "machine": "mill1", "start": 33150, "end": 33300, "workers": [], "share_lengths": []}
+{"order_id": "P15B1", "op_id": "separate", "machine": null, "start": 33302, "end": 33347, "workers": ["C"], "share_lengths": [45]}
+{"order_id": "P1R1", "op_id": "setup", "machine": "print1", "start": 79, "end": 106, "workers": ["A"], "share_lengths": [27]}
+{"order_id": "P1R1", "op_id": "print", "machine": "print1", "start": 111, "end": 485, "workers": [], "share_lengths": []}
+{"order_id": "P1R1", "op_id": "removal", "machine": "print1", "start": 513, "end": 519, "workers": ["B"], "share_lengths": [6]}
+{"order_id": "P2R1", "op_id": "setup", "machine": "print1", "start": 1871, "end": 1900, "workers": ["A"], "share_lengths": [29]}
+{"order_id": "P2R1", "op_id": "print", "machine": "print1", "start": 2599, "end": 2947, "workers": [], "share_lengths": []}
+{"order_id": "P2R1", "op_id": "removal", "machine": "print1", "start": 2947, "end": 2956, "workers": ["B"], "share_lengths": [9]}
+{"order_id": "P3R1", "op_id": "setup", "machine": "print1", "start": 4350, "end": 4383, "workers": ["A"], "share_lengths": [33]}
+{"order_id": "P3R1", "op_id": "print", "machine": "print1", "start": 4383, "end": 4698, "workers": [], "share_lengths": []}
+{"order_id": "P3R1", "op_id": "removal", "machine": "print1", "start": 4714, "end": 4721, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "P4R1", "op_id": "setup", "machine": "print1", "start": 4821, "end": 4856, "workers": ["B"], "share_lengths": [35]}
+{"order_id": "P4R1", "op_id": "print", "machine": "print1", "start": 5476, "end": 5799, "workers": [], "share_lengths": []}
+{"order_id": "P4R1", "op_id": "removal", "machine": "print1", "start": 5843, "end": 5848, "workers": ["A"], "share_lengths": [5]}
+{"order_id": "P5R1", "op_id": "setup", "machine": "print1", "start": 10629, "end": 10661, "workers": ["C"], "share_lengths": [32]}
+{"order_id": "P5R1", "op_id": "print", "machine": "print1", "start": 10663, "end": 10839, "workers": [], "share_lengths": []}
+{"order_id": "P5R1", "op_id": "removal", "machine": "print1", "start": 11899, "end": 11907, "workers": ["A"], "share_lengths": [8]}
+{"order_id": "P6R1", "op_id": "setup", "machine": "print1", "start": 11951, "end": 11975, "workers": ["C"], "share_lengths": [24]}
+{"order_id": "P6R1", "op_id": "print", "machine": "print1", "start": 11976, "end": 12282, "workers": [], "share_lengths": []}
+{"order_id": "P6R1", "op_id": "removal", "machine": "print1", "start": 12977, "end": 12985, "workers": ["C"], "share_lengths": [8]}
+{"order_id": "P7R1", "op_id": "setup", "machine": "print1", "start": 13020, "end": 13056, "workers": ["B"], "share_lengths": [36]}
+{"order_id": "P7R1", "op_id": "print", "machine": "print1", "start": 13056, "end": 13320, "workers": [], "share_lengths": []}
+{"order_id": "P7R1", "op_id": "removal", "machine": "print1", "start": 14400, "end": 14408, "workers": ["A"], "share_lengths": [8]}
+{"order_id": "P8R1", "op_id": "setup", "machine": "print1", "start": 14411, "end": 14440, "workers": ["B"], "share_lengths": [29]}
+{"order_id": "P8R1", "op_id": "print", "machine": "print1", "start": 14444, "end": 14735, "workers": [], "share_lengths": []}
+{"order_id": "P8R1", "op_id": "removal", "machine": "print1", "start": 14756, "end": 14763, "workers": ["C"], "share_lengths": [7]}
+{"order_id": "P9R1", "op_id": "setup", "machine": "print1", "start": 16161, "end": 16199, "workers": ["B"], "share_lengths": [38]}
+{"order_id": "P9R1", "op_id": "print", "machine": "print1", "start": 16199, "end": 16502, "workers": [], "share_lengths": []}
+{"order_id": "P9R1", "op_id": "removal", "machine": "print1", "start": 20295, "end": 20303, "workers": ["A"], "share_lengths": [8]}
+{"order_id": "P10R1", "op_id": "setup", "machine": "print1", "start": 20404, "end": 20429, "workers": ["A"], "share_lengths": [25]}
+{"order_id": "P10R1", "op_id": "print", "machine": "print1", "start": 20429, "end": 20560, "workers": [], "share_lengths": []}
+{"order_id": "P10R1", "op_id": "removal", "machine": "print1", "start": 20560, "end": 20565, "workers": ["B"], "share_lengths": [5]}
+{"order_id": "P11R1", "op_id": "setup", "machine": "print1", "start": 21600, "end": 21626, "workers": ["C"], "share_lengths": [26]}
+{"order_id": "P11R1", "op_id": "print", "machine": "print1", "start": 21626, "end": 21881, "workers": [], "share_lengths": []}
+{"order_id": "P11R1", "op_id": "removal", "machine": "print1", "start": 21957, "end": 21965, "workers": ["B"], "share_lengths": [8]}
+{"order_id": "P12R1", "op_id": "setup", "machine": "print1", "start": 22038, "end": 22073, "workers": ["B"], "share_lengths": [35]}
+{"order_id": "P12R1", "op_id": "print", "machine": "print1", "start": 22073, "end": 22258, "workers": [], "share_lengths": []}
+{"order_id": "P12R1", "op_id": "removal", "machine": "print1", "start": 23211, "end": 23221, "workers": ["A"], "share_lengths": [10]}
+{"order_id": "P13R1", "op_id": "setup", "machine": "print1", "start": 23488, "end": 23520, "workers": ["B"], "share_lengths": [32]}
+{"order_id": "P13R1", "op_id": "print", "machine": "print1", "start": 23525, "end": 23674, "workers": [], "share_lengths": []}
+{"order_id": "P13R1", "op_id": "removal", "machine": "print1", "start": 24570, "end": 24577, "workers": ["A"], "share_lengths": [7]}
+{"order_id": "P14R1", "op_id": "setup", "machine": "print1", "start": 24879, "end": 24907, "workers": ["B"], "share_lengths": [28]}
+{"order_id": "P14R1", "op_id": "print", "machine": "print1", "start": 24910, "end": 25266, "workers": [], "share_lengths": []}
+{"order_id": "P14R1", "op_id": "removal", "machine": "print1", "start": 30393, "end": 30399, "workers": ["A"], "share_lengths": [6]}
+{"order_id": "P15R1", "op_id": "setup", "machine": "print1", "start": 30399, "end": 30422, "workers": ["A"], "share_lengths": [23]}
+{"order_id": "P15R1", "op_id": "print", "machine": "print1", "start": 30422, "end": 30764, "workers": [], "share_lengths": []}
+{"order_id": "P15R1", "op_id": "removal", "machine": "print1", "start": 31770, "end": 31776, "workers": ["A"], "share_lengths": [6]}

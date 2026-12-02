@@ -42,13 +42,23 @@ scontrol show reservations                           # reservations of other use
 
 ## How the array script works
 
-CP-SAT runs with 8 threads (`ExperimentConfig.workers`, 2026-11-28), so a run takes 8 physical cores and a node of
-16 cores holds two runs. The script submits 4 array tasks, two per node; task t runs the indices t, t+4, t+8, …
-one after the other with `uv run experiment task --index i`. Before that, it skips every index whose row file
-exists with the configuration's hash (any host), so a task cut off by its time limit loses only its current run:
-submit the script again and it continues. `--time-min` lets Slurm shorten a task so it ends before the
-reservation. The `.venv` is synced once on the login node, and the jobs run with `UV_NO_SYNC=1`, so the tasks
-never modify the same `.venv` at once.
+The cluster allocates whole nodes (`scontrol show config`: `SelectType = select/linear`, found 2026-12-02 by the
+session "Kapazitätssignal (N1) aus dem Plan": a task asking for 8 CPUs held all 32 of its node). CP-SAT runs with 8
+threads (`ExperimentConfig.workers`, 2026-11-28), so a run takes 8 physical cores and a node of 16 cores holds two
+runs. The script therefore submits 2 array tasks, one per node, each with `--cpus-per-task=32`, and each task runs
+two lanes at once. A lane is pinned with `taskset -c` to 8 physical cores of its own with both hardware threads (the
+CPUs read from `lscpu -p=CPU,CORE`; the script checks that the job's cpuset allows them all). Task t holds the lanes
+2t and 2t+1, and lane l runs the indices l, l+4, l+8, … one after the other with `uv run experiment task --index i`.
+Before that, it skips every index whose row file exists with the configuration's hash (any host), so a task cut off
+by its time limit loses only its current runs: submit the script again and it continues. `--time-min` lets Slurm
+shorten a task so it ends before the reservation. The `.venv` is synced once on the login node, and the jobs run
+with `UV_NO_SYNC=1`, so the lanes never modify the same `.venv` at once.
+
+Two lanes side by side share the node's memory bandwidth and caches. CP-SAT stops each call at a wall-clock limit, so
+its results depend on that throughput: a table never mixes runs of this script with runs alone on a node (every job
+before 2026-12-02, e.g. 238047, ran one 8-CPU task per node). A dry run lists each lane's runs without starting them:
+`DRY=1 SLURM_ARRAY_TASK_ID=0 SLURM_ARRAY_TASK_COUNT=2 SLURM_SUBMIT_DIR=$PWD bash scripts/slurm-array.sh <names>` (on
+the login node; it needs `lscpu`).
 
 ## Submitting
 

@@ -1,0 +1,4 @@
+C:\Users\pauls\code\fidentis\simulation\.venv\Lib\site-packages\pydantic\main.py:587: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `tuple[int, ...]` - serialized value may not be as expected [field_name='seeds', input_value=[2], input_type=list])
+  return self.__pydantic_serializer__.to_json(
+results\repair-overtime-test\rot-off\rows\cpsat-k5-0-1-2.json 45

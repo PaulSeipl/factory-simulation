@@ -114,6 +114,13 @@ def test_policy_time_limit_only_for_cpsat():
     assert c.digest() != config({"p": {"planner": "cpsat"}}).digest()
 
 
+def test_overtime_tolerance_in_the_policy():
+    with pytest.raises(ValidationError, match="greater than or equal to 0"):
+        config({"p": {"planner": "rule", "overtime_tolerance": -1}})
+    assert (config({"p": {"planner": "rule", "overtime_tolerance": 30}}).digest()
+            != config({"p": {"planner": "rule"}}).digest())
+
+
 def test_kappa_needs_scripted_days():
     fields = config({"p": {"planner": "rule"}}).model_dump(mode="json")
     with pytest.raises(ValidationError, match="kappa needs scripted"):

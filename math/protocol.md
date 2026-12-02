@@ -8,6 +8,22 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-12-02 (154) — Slurm array script: two pinned lanes per whole node — uncommitted
+
+- **Decided (user, 2026-12-02):** rebuild `scripts/slurm-array.sh` and `scripts/slurm.md` like the norm runs of the
+  session "Kapazitätssignal (N1) aus dem Plan" (commit `967dcf8`), so every allocated node is fully used.
+- **Found (that session, checked here):** Abaki allocates whole nodes (`SelectType = select/linear`); every task of
+  job 238047 has `AllocCPUS` 32 with 8 CPU threads used. Its runs each ran alone on a node, so they compare among
+  themselves; they are not mixed with runs of two lanes per node.
+- **Done:** `scripts/slurm-array.sh`: array 0-1, `--cpus-per-task=32`, no `--hint=nomultithread`; each task runs the
+  lanes 2t and 2t+1 side by side, each pinned with `taskset -c` to 8 physical cores with both hardware threads
+  (`cpus` from `lscpu -p=CPU,CORE`, with the cpuset check of `967dcf8`); lane l runs the indices l, l+4, ... and skips
+  rows of the current hash as before; `DRY=1` lists the runs. `scripts/slurm.md` "How the array script works"
+  rewritten. Checked locally with a stand-in `lscpu` of 16 cores x 2 threads: the two tasks list the 33 runs of
+  `sw-kappa-daily-load85` once each, lanes on CPUs 0-7,16-23 and 8-15,24-31.
+- **Open:** not yet run on the cluster; the next submission gets the second-model review (CLAUDE.md). What the
+  neighbour lane costs CP-SAT: the solo run of the norm runs (protocol (151)).
+
 ## 2026-12-01 (153) — Exploration of norm, phantoms and objective closed; main experiments next — uncommitted
 
 - **Decided (user, 2026-12-01):** the exploration of release norm, phantoms and forecast has to end now, because it
@@ -84,8 +100,20 @@ the commits and the change logs of the component files and are therefore shorter
   Inconclusive: the same `off` arm twice gives 33/30 and 46/45 reschedulings, overtime 6/165 and 79/191, shortfall
   1479/2163 and 989/353 (wall-limited CP-SAT calls at 3 s under 4 parallel runs); the shortened config has almost
   no cascades (1-4), so it cannot show their removal.
-- **Open:** a test where the cascades occur (the sweep configuration, seed 2, cpsat and k5-0-1, tolerance 0 and 30;
-  about 1 h per run, locally or on Slurm after a second review); whether `repair_overtime` belongs into the
+- **Found (tolerance, full sweep configuration, user 2026-12-02 "Lokal"):** `results/repair-overtime-test/full_test.py`,
+  seed 2, 6 CP-SAT workers, the two arms of a policy side by side on the laptop (12 cores), folders `full-tol0`,
+  `full-tol30`:
+  | policy | tol | reschedulings | within 5 min | tardy | tardy days | overtime | buffer shortfall | broken promises |
+  |---|---|---|---|---|---|---|---|---|
+  | cpsat | 0 | 67 | 16 | 11 | 43 | 470 | 2166 | 5 |
+  | cpsat | 30 | 47 | 3 | 12 | 53 | 930 | 864 | 12 |
+  | k5-0-1 | 0 | 74 | 16 | 10 | 35 | 296 | 1824 | 10 |
+  | k5-0-1 | 30 | 43 | 2 | 8 | 19 | 941 | 0 | 4 |
+  The cascades almost vanish (16 to 3 and 2) and the reschedulings fall by 30-42 %; the realized overtime doubles to
+  triples; tardiness mixed (cpsat worse, k5-0-1 better); buffer shortfall down. One seed per arm, and the noise is
+  large: the same k5-0-1 seed 2 without tolerance had 207 reschedulings on the cluster (8 workers, alone per node)
+  and 74 here. Supports the cascade mechanism; the effect on tardiness and overtime is not settled.
+- **Open:** more seeds before the tolerance enters the main experiments; whether `repair_overtime` belongs into the
   experiments stays no (user). The kappa sweep numbers (147) compare the replan counts under this effect.
 
 ## 2026-12-01 (151) — Decision criterion for the release norm (N5) and its Slurm runs — uncommitted

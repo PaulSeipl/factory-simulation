@@ -77,6 +77,9 @@ class ReschedulingPolicy:
     max_objective_change: int | None = None  # trigger if objective(repaired) deviates from objective(anchor) by more
     period: int | None = None  # safety net: complete rescheduling at the latest this many minutes after the last one
     repair_overtime: bool = False  # the repair may move shares into overtime up to the window (math/05, section 3)
+    # minutes by which the repair may extend a worker's planned overtime of a day (never overtime on a day without
+    # planned overtime), within the window (math/05, section 3; user 2026-12-01)
+    overtime_tolerance: int = 0
     # trigger if an operation finishes at least this many minutes before its end in the current plan while the
     # repaired plan still has tardiness or overtime (math/05, section 3; user 2026-11-11)
     early_finish: int | None = None
@@ -92,6 +95,8 @@ class ReschedulingPolicy:
             raise ValueError("max_buffer_loss and buffer must be given together")
         if self.buffer is not None and not 0 < self.buffer < 1440:
             raise ValueError(f"buffer must lie in (0, 1440), got {self.buffer}")
+        if self.overtime_tolerance < 0:
+            raise ValueError(f"overtime_tolerance must be non-negative, got {self.overtime_tolerance}")
 
 
 class Anchor(NamedTuple):
@@ -200,7 +205,8 @@ def adapt_plan(
     if _unaffected(ci, snap, current, current_breaks):  # the factory ran as planned: the repair would keep the plan
         repaired, repaired_breaks = current, current_breaks
     else:
-        repaired, repaired_breaks = repair_plan(ci, snap, current, current_breaks, overtime=policy.repair_overtime)
+        repaired, repaired_breaks = repair_plan(ci, snap, current, current_breaks, overtime=policy.repair_overtime,
+                                                tolerance=policy.overtime_tolerance)
     if ci.calendar is None or not ci.worker_ids:
         repaired_breaks = current_breaks
     periodic = (policy.period is not None and len(snap.frozen) < ci.n_ops  # something left to plan

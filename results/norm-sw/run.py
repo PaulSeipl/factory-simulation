@@ -1,6 +1,6 @@
 """Release norm (math/33 (N5)) in the schöne Welt against release without a norm (decisions.md, user 2026-11-30).
 
-    uv run python results/norm-sw/run.py <policy> <norm|norm3|none> [<measure> <runout> [<seed>]]
+    uv run python results/norm-sw/run.py <policy> <norm|norm3|none|flow> [<measure> <runout> [<seed>]]
 
 Defaults: 5 measured + 2 run-out days, seed 3, `experiments/sw-daily-load95.json`. Writes, with the tag
 "<arm>-<policy>-<seed>": the replans and the nesting decisions as they happen (JSONL), then the realized schedule, the
@@ -27,7 +27,7 @@ OUT = Path(__file__).parent
 policy, arm = sys.argv[1], sys.argv[2]
 measure, runout = (int(sys.argv[3]), int(sys.argv[4])) if len(sys.argv) > 4 else (5, 2)
 seed = int(sys.argv[5]) if len(sys.argv) > 5 else 3
-assert arm in ("norm", "norm3", "none"), arm
+assert arm in ("norm", "norm3", "none", "flow"), arm
 tag = f"{arm}-{policy}-{seed}"
 MILLS = ("mill1", "mill2")
 NIGHT_RUN = (160 + 200) // 2  # typical overnight run (118): mean of the longest rework and blank-milling run of a day
@@ -37,7 +37,7 @@ DEFAULT = 5  # telescopes of a default order in the schöne Welt
 cfg = read_model(Path("experiments/sw-daily-load95.json"), ex.ExperimentConfig)
 days = cfg.days.model_copy(update={"measure": measure, "runout": runout})
 cfg = cfg.model_copy(update={"days": days, "name": f"{cfg.name}-{arm}"})  # own plan folder per arm
-if arm != "none":
+if arm.startswith("norm"):
     base = cfg.arrivals.base
     load = default_order_load(base, MILLS, DEFAULT)[0]
     norm = ReleaseNorm(machines=MILLS, capacity_per_day=average_daily_capacity(base.calendar, NIGHT_RUN, machines=2,
@@ -47,6 +47,13 @@ if arm != "none":
     # quota_size is the telescopes per default order in the budget (Nesting.budget), so it must match default_load
     cfg = cfg.model_copy(update={"arrivals": cfg.arrivals.model_copy(update={"norm": norm, "quota_size": DEFAULT})})
     print(json.dumps({"norm": norm.model_dump()}))
+
+if arm == "flow":  # bind all; every CP-SAT call lex(sum C_k, overtime), triggered calls too (user 2026-12-01)
+    import simulation.objectives as ob
+    FLOW = ob.lexicographic(ob.TOTAL_COMPLETION, ob.OVERTIME)
+    # run_one builds the phantom objective, the plain objective and the short objective of triggered calls from these
+    ex.phantom_objective = lambda *a, **k: FLOW
+    ex.lexicographic = lambda *a, **k: FLOW
 
 captured = {}
 _execute = ex.execute

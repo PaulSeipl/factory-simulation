@@ -209,6 +209,7 @@ Extensions (checked in Zotero, 2026-11-09). [Be] = Berti et al. (2021, PDF p. 5)
 | $\delta_C$, $\delta_S$, $\delta_{S,\mathrm{mean}}$ | thresholds for $\lvert \Delta C \rvert$, $\Delta S$ and $\Delta S_{\mathrm{mean}}$ that trigger a complete rescheduling | [05](05_rescheduling-frozen-part.md) |
 | $\Delta f$, $\delta_f$ | deviation of the planner's objective $f$ of the repaired plan from the anchor; its threshold | [05](05_rescheduling-frozen-part.md) |
 | $\delta_t$, $t_A$ | period of the safety net (a threshold on $t - t_A$, family $\delta$; not $\tau$: the carrier kind); time of the anchor (last complete rescheduling, 0 for the start plan) | [05](05_rescheduling-frozen-part.md) |
+| $\mathrm{tol}^{\mathrm{ot}}$ | minutes by which the repair may extend a worker's planned overtime of a day ($e_{z,\nu} > h^{\mathrm{E}}$), at most up to $h^{\mathrm{E}} + \overline{\mathrm{ot}}$; no overtime on a day without (not $\delta$: the trigger thresholds) | [05](05_rescheduling-frozen-part.md) |
 | $\kappa$, $\chi$ | change budget; number of changed machine assignments of a new plan (both removed 2026-11-28, kept for the historical results) | [05](05_rescheduling-frozen-part.md) |
 | $\bar C^{\text{new}}_o$ | completion of $o$ in the plan proposed by a complete rescheduling | [05](05_rescheduling-frozen-part.md) |
 | $m^0(o)$, $S^0_o$ | machine and start of $o$ in the start plan of a run | [23](23_metrics.md) |
