@@ -9,7 +9,7 @@ t = 0; its due dates are spread as if it had been accepted over the n working da
 
 import math
 import random
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import (
     BaseModel,
@@ -41,6 +41,30 @@ class ReleaseNorm(BaseModel):
     window_days: PositiveInt  # n^win: the norm is window_days * capacity_per_day (no default: user 2026-11-18)
     default_load: PositiveFloat  # minutes of a default order on the gated machines (default_order_load)
     forecast: dict[int, NonNegativeFloat] = {}  # weekday of the next nesting -> orders expected (Fidentis)
+    # "wip": the norm (N5). "plan": the capacity signal (N1, user 2026-12-01): the free minutes of the current plan on
+    # the gated machines in the window of window_days working days from today's shift start, minus the phantoms of
+    # the later nesting days (or, without phantoms, the forecast of every nesting day in the window), and binding only
+    # by the timing rule if no print run of print_run minutes fits on a printer before the next nesting
+    source: Literal["wip", "plan"] = "wip"
+    printers: tuple[str, ...] = ()  # (N1): printer IDs of the gap check
+    print_run: NonNegativeInt = 0  # (N1): minutes of the print run of one default order (default_order_load)
+
+    @model_validator(mode="after")
+    def check_source(self) -> Self:
+        if self.source == "plan" and not (self.printers and self.print_run):
+            raise ValueError("the capacity signal (source 'plan') needs printers and print_run")
+        if self.source == "wip" and (self.printers or self.print_run):
+            raise ValueError("printers and print_run belong to the capacity signal (source 'plan')")
+        return self
+
+    @model_serializer(mode="wrap")
+    def _omit_signal_defaults(self, handler):
+        # left out for the norm (N5) (added 2026-12-01), so the configuration hashes of the norm runs stay valid
+        data = handler(self)
+        if self.source == "wip":
+            for key in ("source", "printers", "print_run"):
+                data.pop(key, None)
+        return data
 
 
 class ArrivalParams(BaseModel):

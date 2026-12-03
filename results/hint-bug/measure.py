@@ -1,4 +1,4 @@
-"""Effect of the random hint between lexicographic levels (protocol (146), fix af74219) on small configurations.
+"""Effect of the random hint between lexicographic levels (protocol (154), fix af74219) on small configurations.
 
 Usage (from the project root): python results/hint-bug/measure.py <variant> <config> [seed ...]
 The variant names the code under test; which code is imported decides PYTHONPATH (the fixed code: the project's

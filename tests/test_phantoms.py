@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from simulation.arrival_generator import ArrivalParams
-from simulation.calendar import cutoffs
+from simulation.calendar import cutoffs, next_cutoff
 from simulation.carrier_generator import CarrierGeneratorParams
 from simulation.check.feasibility import check_schedule
 from simulation.control.nesting import Nesting
@@ -14,6 +14,7 @@ from simulation.control.phantoms import (
     PhantomDay,
     _chains,
     _contract,
+    _grown,
     _working_day_end,
     is_phantom,
     phantom_planner,
@@ -73,6 +74,16 @@ def test_a_narrow_window_cuts_the_chains_and_moves_the_due_date(day):
         roles = {op["id"]: op["role"] for op in o["operations"]}
         assert roles[chain[0]] == "form" and roles[chain[-1]] == "separate"
     assert o["due_date"] < day.orders[0]["due_date"] and o["due_date"] in cutoffs(BASE.calendar, o["due_date"])
+
+
+def test_a_rest_longer_than_the_due_window_keeps_the_due_date_at_the_release(day):
+    """A loaded shop can push a phantom's end past due - release; the moved due date stays a cutoff at or after
+    the release (V10), and the orders still validate."""
+    op_times, order_end = day.alone
+    late = {k: e + 30 * 1440 for k, e in order_end.items()}
+    part = day.truncated(day.t + 1440, (op_times, late))
+    assert part and all(o["due_date"] == next_cutoff(BASE.calendar, o["release"]) for o in part)
+    _grown(nesting().instance(), [(day, part)])  # raises on V10
 
 
 def test_a_window_before_the_forming_operations_leaves_the_day_out(day):
@@ -195,6 +206,24 @@ def test_a_loaded_shop_cuts_at_least_as_much_as_an_empty_one():
     assert all(check_schedule(ci, p.assignments, breaks=p.breaks) == [] for p in plans)
 
 
+def test_the_hint_holds_the_real_orders_alone():
+    """2026-11-30: the phantoms of the last plan were hinted as they were, not repaired with the real orders; after a
+    disturbance they overlapped and the hint completion was INFEASIBLE. The next call gets the current plan only."""
+    n = nesting()
+    ci = compile_instance(n.instance())
+    hints = []
+
+    def inner(c, s, cur):
+        hints.append(list(cur))
+        return dispatch_planner(spt, ect)(c, s, cur)
+
+    planner = phantom_planner(inner, n, FORECAST, days=1)
+    current = planner(ci, snap(ci, 0), []).assignments
+    assert planner.phantoms  # the last plan has phantoms, which earlier went into the next hint
+    planner(ci, snap(ci, 0), current)
+    assert hints[-1] == list(current) and not any(is_phantom(a.order_id) for a in hints[-1])
+
+
 def test_an_unknown_truncation_is_rejected():
     with pytest.raises(ValueError, match="truncation must be"):
         phantom_planner(dispatch_planner(spt, ect), nesting(), FORECAST, truncation="full")
@@ -295,3 +324,13 @@ def test_a_hint_breaking_a_symmetry_pair_is_completed(hint_against_symmetry):
     assert r.hint_completion in ("OPTIMAL", "FEASIBLE") and r.status in ("OPTIMAL", "FEASIBLE")
     broken = _broken(c, hint, pairs)
     assert _broken(c, r.schedule, [p for p in pairs if p not in broken]) == []
+
+
+def test_the_phantom_planner_hands_its_phantoms_to_nesting():
+    # the reserve of the capacity signal (N1, math/33) is read from the phantoms of the last plan
+    n = nesting()
+    ci = compile_instance(n.instance())
+    planner = phantom_planner(dispatch_planner(spt, ect), n, FORECAST)
+    assert n.phantom_planner is planner
+    planner(ci, snap(ci, 0), [])
+    assert n.phantom_planner.phantoms and all(is_phantom(a.order_id) for a in n.phantom_planner.phantoms)

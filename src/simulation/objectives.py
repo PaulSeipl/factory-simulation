@@ -298,6 +298,16 @@ def _tardy_orders(ci: CompiledInstance, schedule: Sequence[Assignment], _breaks=
 TOTAL_TARDINESS = Objective(
     name="total_tardiness", evaluate=_total_tardiness, cpsat=_tardiness_cpsat, spread=_tardiness_spread,
 )
+def _completion_cpsat(model, ci, _starts, ends, horizon, _cal=None):
+    cks = _order_end_vars(model, ci, ends, horizon)
+    return sum(cks[k] for k in _due_orders(ci))
+
+
+TOTAL_COMPLETION = Objective(  # sum_k C_k over the orders with a due date (math/06 (O9)): rewards finishing early
+    name="total_completion",
+    evaluate=lambda ci, schedule, _breaks=(): sum(_order_ends(ci, schedule)[k] for k in _due_orders(ci)),
+    cpsat=_completion_cpsat, spread=lambda ci: len(_due_orders(ci)) * horizon_bound(ci),
+)
 TARDY_ORDERS = Objective(
     name="tardy_orders", evaluate=_tardy_orders, cpsat=_tardy_orders_cpsat,
     spread=lambda ci: len(_due_orders(ci)),
@@ -580,6 +590,30 @@ def phantom_objective(buffer: int, is_phantom: Callable[[str], bool],
     return lexicographic(on_orders(TOTAL_TARDINESS, real, "real"), *promise,
                          on_orders(TOTAL_TARDINESS, is_phantom, "phantom"),
                          OVERTIME, on_orders(cutoff_slack(buffer), real, "real"))
+
+
+def weighted(*terms: tuple[int, Objective]) -> Objective:
+    """sum_i kappa_i f_i as one level (math/06 (O9)): integer weights >= 0, at least one positive (CP-SAT needs
+    integer coefficients)."""
+    if not terms or any(not isinstance(w, int) or w < 0 for w, _ in terms) or not any(w for w, _ in terms):
+        raise ValueError(f"weights must be integers >= 0, at least one positive, got {[w for w, _ in terms]}")
+    return Objective(
+        name="+".join(f"{w}*{f.name}" for w, f in terms),
+        evaluate=lambda ci, s, breaks=(): sum(w * f.evaluate(ci, s, breaks) for w, f in terms),
+        cpsat=lambda model, ci, starts, ends, horizon, cal=None: sum(
+            w * f.cpsat(model, ci, starts, ends, horizon, cal) for w, f in terms if w),
+        spread=lambda ci: sum(w * f.spread(ci) for w, f in terms),
+    )
+
+
+def weighted_tail(buffer: int, keep: Callable[[str], bool] = lambda _k: True,
+                  kappa: tuple[int, int, int] = (5, 2, 1)) -> Objective:
+    """The last level of (O9) (user 2026-12-01): kappa_O * overtime + kappa_S * cutoff-buffer shortfall + kappa_C *
+    total completion, the last two over the orders passing `keep` (the real ones with phantoms). Default weights
+    (5, 2, 1): own setting, accepted by the user for a first test."""
+    kappa_o, kappa_s, kappa_c = kappa
+    return weighted((kappa_o, OVERTIME), (kappa_s, on_orders(cutoff_slack(buffer), keep, "real")),
+                    (kappa_c, on_orders(TOTAL_COMPLETION, keep, "real")))
 
 
 def worker_objective(theta_o: Fraction | int) -> Objective:

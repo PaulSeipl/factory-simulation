@@ -1,0 +1,13 @@
+{"t": 240, "pool": 0, "bound": 0, "held": 0, "budget": null, "bound_telescopes": 0}
+{"t": 1680, "pool": 4, "bound": 4, "held": 0, "budget": [25.238095238095237, 39.04761904761905], "bound_telescopes": 20}
+{"t": 3120, "pool": 4, "bound": 3, "held": 1, "budget": [17.904761904761905, 39.04761904761905], "bound_telescopes": 15}
+{"t": 4560, "pool": 5, "bound": 2, "held": 3, "budget": [14.333333333333334, 39.04761904761905], "bound_telescopes": 10}
+{"t": 6000, "pool": 7, "bound": 3, "held": 4, "budget": [15.253968253968255, 39.04761904761905], "bound_telescopes": 15}
+{"t": 10320, "pool": 8, "bound": 3, "held": 5, "budget": [14.19047619047619, 39.04761904761905], "bound_telescopes": 13}
+{"t": 11760, "pool": 9, "bound": 3, "held": 6, "budget": [15.206349206349206, 39.04761904761905], "bound_telescopes": 15}
+{"t": 13200, "pool": 6, "bound": 2, "held": 4, "budget": [12.936507936507937, 39.04761904761905], "bound_telescopes": 12}
+{"t": 14640, "pool": 4, "bound": 2, "held": 2, "budget": [14.047619047619047, 39.04761904761905], "bound_telescopes": 10}
+{"t": 16080, "pool": 2, "bound": 2, "held": 0, "budget": [14.841269841269842, 39.04761904761905], "bound_telescopes": 10}
+{"t": 20400, "pool": 0, "bound": 0, "held": 0, "budget": null, "bound_telescopes": 0}
+{"t": 21840, "pool": 0, "bound": 0, "held": 0, "budget": null, "bound_telescopes": 0}
+{"t": 23280, "pool": 0, "bound": 0, "held": 0, "budget": null, "bound_telescopes": 0}

@@ -8,22 +8,24 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
-## 2026-12-03 (149) — Review of the CP-SAT refactor branch; merge of main
+## 2026-12-03 (157) — Review of the CP-SAT refactor branch; merge of main
 
-- **Decided (user):** the frozen horizon stays one working day (open point of (148) closed); fix the test lost in
-  (148); prepare the pull request.
+- **Decided (user):** the frozen horizon stays one working day (open point of (156) closed); fix the test lost in
+  (156); prepare the pull request.
 - **Done:** `test_stability::test_an_s_batch_is_fixed_only_with_all_its_members` restored: in `c43b283` its `def`
   line was overwritten, so its body ran at the end of `test_after_a_free_operation_its_machine_stays_free` (both
   checks still ran; the rows H-sbatch and H-until of `results/mutation-cpsat/mutants.csv` name this test). Merged
-  `origin/main` into the branch.
+  `origin/main` into the branch: its entries (146)–(153) of 2026-11-30/12-01 took the numbers of this branch, so the
+  branch's entries are renumbered (146)→(154), (147)→(155), (148)→(156), (149)→(157), with their references in
+  [12](12_cp-sat.md) and `results/hint-bug/measure.py`; the change-log rows of [12](12_cp-sat.md) are ordered by date.
 - **Found (review):** the stop watcher's timeout ($2 T L + 1$) leaves out the hint completion's own time limit, so a
   stop in the last $T$ of such a solve is not seen (already in `main`; no wrong result, only no early end). The
   calendar `execute` test compares the break time with the default `break_latest` (13:00) as a string.
 - **Open:** none.
 
-## 2026-12-02 (148) — math/12 in line with the code; tests for the C10 capacity and the frozen horizon — `c43b283`
+## 2026-12-02 (156) — math/12 in line with the code; tests for the C10 capacity and the frozen horizon — `c43b283`
 
-- **Decided (user):** fix the seven passages of [12](12_cp-sat.md) listed in (147); small hand tests for C8 and the
+- **Decided (user):** fix the seven passages of [12](12_cp-sat.md) listed in (155); small hand tests for C8 and the
   C10 capacity; tighten the weak asserts; check the frozen horizon (C7$^h$) too.
 - **Done:** [12](12_cp-sat.md): §2 the horizon of the static model, with pointers to §3 (cap), §7 (snapshot), §7b
   (calendar); §3 p-batch families need equal shares, the s-batch hint by rank (§6); §4 levels solved one after
@@ -41,18 +43,18 @@ the commits and the change logs of the component files and are therefore shorter
   warm-start comment says the cap makes it hold by construction. Mutation script extended by seven mutants of the
   frozen horizon (`control/stability.py`, `sim/snapshot.py`).
 - **Found:** C8 had a hand test already (`test_carriers::test_cpsat_optimum_by_hand` kills the mutant): the finding
-  of (147) came from running the mutants on eight test files only; no new C8 test. The C10 capacity had none that
+  of (155) came from running the mutants on eight test files only; no new C8 test. The C10 capacity had none that
   binds (capacity 3 for three carriers, or none): now killed by the capacity-2 case. Frozen horizon: the code
   (`frozen_keys`, `with_frozen_horizon`) matches C7$^h$ of [05](05_rescheduling-frozen-part.md) §3; of seven mutants
   two survived all CP-SAT tests (only a prefix per machine; only what fits the started part): the `nesting` fixture
   has no machine with two independent fixed operations and no plan before $t$; both are killed by the new tests.
   The horizon is the same minute of the next working day ($t^{\mathrm{fr}}$, `same_time_working_days_later`), not
   the current shift.
-- **Open:** none from (147). Whether the horizon should be the current shift instead of one working day (user).
+- **Open:** none from (155). Whether the horizon should be the current shift instead of one working day (user).
 
-## 2026-12-01 (147) — Effect of the hint bug; CP-SAT model against the math; mutation test of the tests — `dc8499a`
+## 2026-12-01 (155) — Effect of the hint bug; CP-SAT model against the math; mutation test of the tests — `dc8499a`
 
-- **Decided (user):** measure the effect of the bug of (146) on a small configuration; check the CP-SAT model
+- **Decided (user):** measure the effect of the bug of (154) on a small configuration; check the CP-SAT model
   against `math/`; check whether each test tests the right thing.
 - **Done:** `results/hint-bug/` (`measure.py`, `compare.py`, `probe.py`; CSV per configuration): the code before
   the fix (`git archive 5298a3a src` in front of PYTHONPATH) twice against the fixed code, one thread,
@@ -92,7 +94,7 @@ the commits and the change logs of the component files and are therefore shorter
 - **Open:** fix the [12](12_cp-sat.md) text (user to decide); hand tests for C8 and the C10 capacity; the weak asserts
   above.
 
-## 2026-12-01 (146) — CP-SAT: random hint between lexicographic levels; refactor of `solve` — `af74219`, `8499870`, `5d9c908`, `ae56ab4`, `a936811`
+## 2026-12-01 (154) — CP-SAT: random hint between lexicographic levels; refactor of `solve` — `af74219`, `8499870`, `5d9c908`, `ae56ab4`, `a936811`
 
 Worktree branch `worktree-cpsat-refactor` (from `5298a3a`; numbered after (145) of the main checkout).
 
@@ -134,7 +136,516 @@ Worktree branch `worktree-cpsat-refactor` (from `5298a3a`; numbered after (145) 
   lexicographic objective must not go into it unchecked. Error path only: `_hinted_worker_time` now runs only with
   a calendar (before, a hint with an unknown worker raised also without one).
 
-## 2026-11-28 (142) — Slurm array script for 8 CPU threads per run — uncommitted
+## 2026-12-01 (153) — Exploration of norm, phantoms and objective closed; main experiments next — uncommitted
+
+- **Decided (user, 2026-12-01):** the exploration of release norm, phantoms and forecast has to end now, because it
+  costs too much time. Next and highest priority is preparing the main experiments with CP-SAT and the GA. For every
+  open thread:
+  - **κ-sweep (147), Slurm job 238047:** it runs to the end. Rule fixed before the full results are seen: the policy
+    with the fewest `acc_tardy_days`, averaged over both loads (85 %, 95 %) and the 3 seeds, sets the CP-SAT
+    objective of the main experiments. If it is not clearly ahead of lex($\sum C_k$, overtime) of (149), that
+    objective is taken instead. Limit: the (149) flow run is local, one seed, 5 measured days, so that comparison is
+    rough.
+  - **Norm runs (151), Slurm job 238413:** they run. Afterwards only the criterion of (151) is checked, yes or no,
+    with no further exploration. If no: release "bind all", and the norm goes into the thesis as an explored variant.
+  - **Phantoms (N6):** one arm in the main experiments, CP-SAT with phantoms next to CP-SAT without. It is judged by
+    the broken promises (`acc_broken_promises`). The GA runs without phantoms.
+- **Closed, not pursued** (thesis: as explored, with their reasons):
+  - capacity signal (N7), see (150);
+  - the open points of (146): repair against new plan, a term for early starts of unattended runs, the distribution
+    over days and workers as an objective;
+  - the open points of (149): more norm windows (4 days, no reserve), (N5) against (N7), a cascade guard, flow time
+    with the norm. Only the measurement by acceptance stays (below).
+- **Open:**
+  - Evaluate jobs 238047 and 238413 by the rules above, once in. The results of 238413 lie in the cluster worktree
+    `~/simulation/.worktrees/norm-crit` until copied back.
+  - Whether `repair_overtime` enters the main experiments, see (152): a user decision, not exploration.
+  - `experiment.measured` selects by release; with a norm it must select by acceptance (149). Needed only if the
+    norm passes.
+  - Thesis: (N5), (N6), (N7), (O9) and the trigger cascades of (149)/(152) as explored work;
+    [33](33_order-release-interface.md) §6 gets the schöne-Welt result.
+
+## 2026-12-01 (152) — Why the weighted (O9) runs replan more: replan cascades and `repair_overtime` — uncommitted
+
+- **Decided (user, 2026-12-01):** check the hypothesis "κ_C packs the plan tight" on the plans of the kappa sweep (147),
+  then test whether `repair_overtime=True` (math/05 §3) stops the cascades. No code changed.
+- **Done:** diagnosis on the 7 finished runs of task 0 of Slurm job 238047 (`sw-kappa-daily-load85`), and 4 local
+  test runs; scripts and results in `results/repair-overtime-test/` (`slack_diag.py`, `cascade_diag.py`,
+  `tonight_diag.py`, `quick_diag.py`; `rot_test.py` patches `ReschedulingPolicy` with `repair_overtime=True` from
+  outside, the arms `rot-off` / `rot-on`).
+- **Found:**
+  - Trigger kinds (Slurm runs): the extra complete reschedulings are `work_shift`, `night_loss` and `buffer_loss`;
+    `arrival` (8) and `early_finish` (6-8) are the same in every run. Same seed 2: lexicographic 75, k5-0-1 207.
+  - The κ_C hypothesis is not supported: the share of open operations without slack to the previous operation of
+    their order is 48 % (lexicographic), 58-61 % (κ_C = 1), 57 % (κ_C = 0), 67 % (rule, fewest replans: 48). Slack
+    approximated by the order chain (the nested instance was not rebuilt).
+  - Replan cascades: the next complete rescheduling within 5 min follows 20/75 replans (lexicographic, seed 2) and
+    115/207 (k5-0-1, seed 2); median time to the next one 40 vs 2 min. Before a quick one the plan has overtime on
+    the same evening in 85-100 % of the cases, before a later one in 40-78 %; rule 0/6. The triggering repair itself
+    is not in the plan log.
+  - Local test (seed 2, 2 measured + 1 run-out day, 3 s per level, trigger 6 s, 3 workers, 4 runs in parallel):
+    | policy | arm | reschedulings | within 5 min | measured tardy | overtime | buffer shortfall |
+    |---|---|---|---|---|---|---|
+    | cpsat | off | 33 | 3 | 8 | 6 | 1479 |
+    | cpsat | on | 22 | 0 | 1 | 1372 | 2012 |
+    | k5-0-1 | off | 46 | 5 | 5 | 79 | 989 |
+    | k5-0-1 | on | 29 | 2 | 0 | 1725 | 2059 |
+    With `repair_overtime` a third fewer reschedulings, far less tardiness, but about 20 times the realized overtime:
+    a different policy, not a neutral fix. The shortened run shows few cascades already without it (3/33, 5/46), so
+    it does not confirm the cascade mechanism of the Slurm runs.
+- **Decided (user, 2026-12-01, later):** not `repair_overtime` ("kein Fan davon, dass der Repair die Überstunden
+  plant"); instead a tolerance on planned overtime, tested on a small instance.
+- **Done (tolerance):** `repair_plan(..., tolerance=...)` (`planners/repair.py`, `_calendar`): on a day with planned
+  overtime of worker $z$ the window ends at $\min(e_{z,\nu} + \mathrm{tol}^{\mathrm{ot}}, h^{\mathrm{E}} +
+  \overline{\mathrm{ot}})$, on a day without at $h^{\mathrm{E}}$; `ReschedulingPolicy.overtime_tolerance` (default 0,
+  negative rejected), `PolicyConfig.overtime_tolerance` (None: 0, out of the digest when unset). math/05 §3 (Shares),
+  notation ($\mathrm{tol}^{\mathrm{ot}}$). Tests: `tests/test_repair_calendar.py` (tolerance 0/20/25/30 on a hand
+  chain, no overtime on a day without, window cap, negative rejected), `tests/test_experiment_schoene_welt.py`
+  (`test_overtime_tolerance_in_the_policy`); 215 repair and rescheduling tests pass.
+- **Found (tolerance, the shortened config above, arms `rot-off` rerun and `rot-tol30`):**
+  | policy | arm | reschedulings | within 5 min | measured tardy | overtime | buffer shortfall |
+  |---|---|---|---|---|---|---|
+  | cpsat | off | 30 | 1 | 7 | 165 | 2163 |
+  | cpsat | tol 30 | 28 | 1 | 8 | 53 | 257 |
+  | k5-0-1 | off | 45 | 3 | 7 | 191 | 353 |
+  | k5-0-1 | tol 30 | 38 | 4 | 4 | 759 | 1299 |
+  Inconclusive: the same `off` arm twice gives 33/30 and 46/45 reschedulings, overtime 6/165 and 79/191, shortfall
+  1479/2163 and 989/353 (wall-limited CP-SAT calls at 3 s under 4 parallel runs); the shortened config has almost
+  no cascades (1-4), so it cannot show their removal.
+- **Open:** a test where the cascades occur (the sweep configuration, seed 2, cpsat and k5-0-1, tolerance 0 and 30;
+  about 1 h per run, locally or on Slurm after a second review); whether `repair_overtime` belongs into the
+  experiments stays no (user). The kappa sweep numbers (147) compare the replan counts under this effect.
+
+## 2026-12-01 (151) — Decision criterion for the release norm (N5) and its Slurm runs — uncommitted
+
+- **Decided (user, 2026-12-01, session "N1 Kapazitätssignal"; fixed before any further result is looked at):**
+  - Candidate: norm 3 working days + reserve (arm `norm3` of (149)) against bind all (`none`), nothing else.
+  - Measurement: paired (same scenario per seed), seeds 1-5, policies `rule` and `cpsat-phantoms`,
+    `sw-daily-load95`, 5 measured + 2 run-out days, over the orders accepted on the measured days (`by_acceptance`).
+    All 20 runs on abakus21/22 (one machine type per table); the local seed-3 runs of (149) are not mixed in.
+  - Main metric: `acc_tardy_days` (the count of tardy orders saturates at load 95 %: 20 of 20 for CP-SAT in (149)).
+  - The norm enters the main experiments only if all four hold:
+    1. the main metric falls by at least 15 % on the mean over the seeds, for both policies (15 %: clearly above
+       CP-SAT's run-to-run spread, about 7 % in (144)/(149));
+    2. it is lower in at least 4 of the 5 seeds, for both policies;
+    3. guard: `acc_broken_promises` does not rise on the mean;
+    4. guard: `acc_max_pool_time` stays at most 2 working days in every run (else the waiting only moves from the
+       shop into the pool; the seed-3 runs of (149) had 4-5 days and would fail it).
+  - Otherwise: release "bind all" in the main experiments; the norm goes into the thesis as an explored variant.
+  - The 15 % and the 2 days are a proposal of the session, accepted by the user; not derived.
+- **Done:**
+  - `results/norm-crit/run.py`: copy of `results/norm-sw/run.py` (that folder belongs to the (149) session), arms
+    limited to `norm3` and `none`, the code otherwise the same; no source file changed.
+  - `results/norm-crit/slurm.sh`: array 0-3 on abakus21/22, 8 CPUs per task, `--time=12:00:00`; task t runs the runs
+    t, t+4, ... (CP-SAT first: 3, 3, 2, 2 CP-SAT runs per task), skips a run whose row file exists, writes one log per
+    run next to the results. `DRY=1` lists the runs without running them.
+  - Checked locally: the dry listing of all four tasks (20 runs, each once); `rule` with `none` and `norm3`, 1 + 1
+    days, seed 1, both write their row (outputs deleted afterwards, so the cluster does not skip them).
+- **Review (second model, Sonnet, 2026-12-01):** no blocker apart from the missing commit; resources as the reviewed
+  `scripts/slurm-array.sh` (4 x 8 cores, 12 h against about 5.2 h worst case per task on laptop times), writes only
+  in `results/norm-crit/`, no two tasks share a file, the configuration is the decided one. Fixed after it: the row
+  is written atomically (temp file and rename), `DRY=1` no longer touches the logs. Kept as known limits: the skip
+  ignores the commit (delete the rows before a rerun on a new commit), no claim files (check `squeue` before a
+  resubmit), runtime on abakus21/22 not measured.
+- **Submitted (2026-12-01):** commit `896984f`; on the cluster in its own worktree
+  `~/simulation/.worktrees/norm-crit` (own `.venv`), because job 238047 of the session "Experimente Slurm" runs from
+  `~/simulation` at 62abc4d and its pending tasks must not see a new checkout (second-model review of the exact
+  commands: clean). Dry listing on the login node as locally. Job 238413, array 0-3, pending behind 238047. Results
+  stay in the worktree's `results/norm-crit/` until copied to the laptop; do not remove the worktree before.
+- **Resubmitted (2026-12-02):** Abaki allocates whole nodes (`SelectType=select/linear`: job 238047_3 asked for
+  cpu=8 and holds cpu=32), so 238413 would have run one task per node on 8 of 16 cores; cancelled while pending.
+  User: every allocated node is used in full. `slurm.sh` now: array 0-2, `--cpus-per-task=32`; tasks 0 and 1 run two
+  lanes at once, each pinned by `taskset` to 8 physical cores with both threads (from `lscpu -p=CPU,CORE`), and check
+  with `nproc` that the cpuset allows the whole mask (taskset intersects silently: `taskset -c 0,1,99 nproc` gives 2);
+  task 2 runs `norm3-cpsat-phantoms-1` once more alone on a node (`RUN_SUFFIX=-solo` in `run.py`) to measure what the
+  neighbour lane costs CP-SAT (one pair; confounded by CP-SAT's run-to-run spread and possibly another node). Second
+  review: the bash is correct; its fixes (log dir, cpuset check, no `--hint=nomultithread`) are in. Finding sent to the
+  session "Experimente Slurm" (its `scripts/slurm.md` and `slurm-array.sh` assume two tasks per node).
+- **Open:** copy the results back; compare the solo run with its paired twin; after the runs, evaluate the criterion in
+  `results/norm-crit/` (no table script yet).
+
+## 2026-12-01 (150) — Capacity signal (N7) closed: explored, not pursued — uncommitted
+
+- **Decided (user, 2026-12-01, session "N1 Kapazitätssignal"):** stop the work on the release side; (N7) is closed as
+  explored, not pursued. No reserve alignment. The phantoms (N6) stay relevant for realistic completion dates
+  (Fidentis). The free mill and print capacity for nesting is taken as planner-independent (aggregate, as (N5)).
+- **Done:** math/33 header, (N7) status, §6 "closed" bullet with the reasons, change log. No code change; `source`
+  `"plan"` in `ReleaseNorm` and `Nesting._signal` with their tests stay (default `"wip"`, the (N5) path unchanged).
+- **Found (reasons, see (148)):** the reserve with phantoms depends on the truncation of (N6) (window end from the
+  last call, whole days dropped in a loaded shop: 0-2060 against 5040 min), so the two arms were not comparable;
+  each fix exposed a further coupling; no measured gain (smoke runs, 1 seed, 1 measured day).
+- **Open:** fix beforehand the criterion by which the (N5) runs (entry (149)) decide whether a release norm enters the
+  main experiments, else release "bind all"; judge phantoms by the promises (`acc_broken_promises`), not by the
+  release; thesis: (N7) as an explored approach with its reasons (modeling chapter, order release).
+
+## 2026-12-01 (149) — Release norm (N5) in the schöne Welt, sw-daily-load95 — uncommitted
+
+**Decided (user, 2026-11-30 and 2026-12-01; answers in `results/norm-sw/decisions.md`):**
+- Norm (N5) with window 2 working days and the reserve of the forecast (4 orders of 5 a day). After the smoke test
+  the user added the looser 3 days + reserve.
+- Held-back orders keep their due date from acceptance (as `Nesting` does). The measured orders are those
+  accepted on the measured days. Lead time and pool time count from acceptance.
+- Scenario `sw-daily-load95`, seed 3, 5 measured + 2 run-out days; policies `rule` and `cpsat-phantoms`. A no-norm
+  reference was rerun with the same runner, because the short runs of (144) kept no schedule or instance.
+- Boundary planner/nesting (user question, answered from [33](33_order-release-interface.md) §1): nesting is the
+  release function above the planner. The planner's only output to it is the capacity signal (N1). Nesting in the
+  experiments is the fixed stand-in (N4).
+- The conflict with (124) (the same norm for every planner): keep both as variants. (N5) is the planner-independent
+  reference; (N1) from each planner's own plan was built in its own session, see (148).
+
+**Done:**
+- `results/norm-sw/run.py` builds the norm variants by `model_copy` on the loaded `ExperimentConfig`. No source file
+  changed. `run_one` accepts a norm together with `days` unchanged.
+- Norm parameters:
+  - $\overline{\mathrm{cap}} = 1500$: `average_daily_capacity(cal, 180, machines=2, overtime=False)`, with the night
+    run $(160 + 200)/2$ of a 4 × 5 day, as in (118) and (122).
+  - $\hat\psi = 315$: `default_order_load`, 5 telescopes nested alone.
+  - `quota_size` 5: the telescopes per default order in `Nesting.budget`. Left at its default of 4, the budget in
+    telescopes would be 20 % too small.
+- The runner patches `execute`, `_reschedule`, `stable_planner` and `Nesting.bind`. It streams the reschedulings
+  and the nesting decisions as JSONL, and measures by acceptance day (`by_acceptance`).
+- `results/norm-sw/table.py` writes `table.md`. There, "held" means a pool time above 240 min, the normal wait from
+  acceptance at 08:00 to nesting at 12:00.
+
+**Found** (orders accepted on the 5 measured days, one seed):
+
+| policy | release | tardy | tardy days | lead time [d] | broken promises | overtime [min] | held | mean / max pool [d] | replans |
+|---|---|---|---|---|---|---|---|---|---|
+| rule | bind all | 17 | 57 | 9.24 | 18 | 451 | 0 | 0.17 / 0.17 | 80 |
+| rule | 2 d + reserve | 19 | 70 | 10.37 | 15 | 242 | 20 | 4.22 / 5.17 | 53 |
+| rule | 3 d + reserve | 17 | 42 | 7.95 | 20 | 540 | 11 | 1.57 / 4.17 | 72 |
+| cpsat-phantoms | bind all | 20 | 95 | 11.69 | 20 | 447 | 0 | 0.17 / 0.17 | 87 |
+| cpsat-phantoms | 2 d + reserve | 20 | 102 | 13.07 | 20 | 179 | 20 | 4.57 / 5.17 | 95 |
+| cpsat-phantoms | 3 d + reserve | 20 | 69 | 9.96 | 20 | 383 | 12 | 1.97 / 5.17 | 166 |
+
+- **2 days + reserve is too tight.** The budget $3000 - 1260 - \mathrm{wip}$ is about 1000 min (16 telescopes, 3
+  orders) at $\mathrm{wip} \approx 700$. The norm releases below the arrival rate, already in the warm-up. The pool
+  grows, and release then comes mostly from the timing rule. The rule gets worse (57 → 70 tardy days). CP-SAT stays
+  about unchanged: 95 → 102 lies within its run-to-run spread (95 here against 89 in (144); wall clock with 8 threads,
+  not reproducible, (124)). Overtime halves for both: the waiting moves from the shop to the pool.
+- **3 days + reserve shortens tardiness and lead time for both policies:**
+  - rule: 57 → 42 tardy days, lead time 9.24 → 7.95 days;
+  - cpsat-phantoms: 95 → 69 tardy days, lead time 11.69 → 9.96 days.
+  - The number of tardy orders stays the same (17, 20).
+- **The rule stays better than CP-SAT with phantoms in every arm** (42 against 69 tardy days with 3 d + reserve). The
+  hypothesis of (144) holds only partly: the norm removes part of CP-SAT's loss, but not the gap. That fits (146):
+  CP-SAT leaves capacity idle.
+- **Measuring by release misleads with a norm.** `experiment.measured` selects the orders by release, so held
+  orders fall out of the window. Example, rule with 2 d + reserve:
+  - by release: 13 orders, 11 tardy, 18 tardy days;
+  - by acceptance: 20 orders, 19 tardy, 70 tardy days.
+- **Cost:** cpsat-phantoms with 3 d + reserve needed 166 reschedulings (93 min) against 87 (61 min). Almost all
+  extra calls are triggers (`work_shift` 135, `night_loss` 137 against 69 and 65).
+- **Limits:**
+  - One seed, so not significant.
+  - The arms ran on three code states (`5298a3a+dirty`, `26ff914+dirty`, `62abc4d+dirty`). Checked by diff:
+    - `planners/cpsat.py` and `control/rescheduling.py` are unchanged.
+    - In `experiment.py` the triggered budget `limit / len(short.levels)` still gives limit / 2 with the stability
+      rule. (O9) applies only with `kappa`, (N7) only with `source="plan"`.
+    - The (145) hint fix was already in the bind-all CP-SAT run: 1 FALLBACK there, against 12 in (144).
+    - Only the dirty state before 26ff914 cannot be diffed exactly.
+  - The (N7) smoke runs of the other session (`results/n1-sw/`, 12:24–12:49) ran at the same time as
+    cpsat-phantoms with 2 d + reserve (12:15–13:20). CPU contention weakens that arm's wall-limited CP-SAT calls.
+  - cpsat-phantoms with 3 d + reserve doubled the triggers. The cause is not separated: the run itself, or load on
+    the laptop.
+  - Lead times are in calendar days.
+  - The norm counts the WIP at nominal durations, while the run realizes about × 1.22 at load 95, the same bias as
+    the planner.
+
+**Follow-up (user questions, 2026-12-01):**
+
+- **Trigger cascades.** The extra reschedulings are cascades, not extra disturbances. Measured as reschedulings
+  less than 30 min after the previous one:
+
+  | arm | quick / all |
+  |---|---|
+  | cpsat-phantoms, 3 d + reserve | 101 / 166 |
+  | cpsat-phantoms, bind all | 31 / 87 |
+  | rule | 19 / 80 |
+
+  Mechanism, from `norm3-cpsat-phantoms-3-decisions.jsonl`, day 9, $t = 13177$–$13198$, 11 complete reschedulings
+  in 21 minutes:
+  1. A running operation overruns minute by minute. Each repair then shifts the plan by 1 min.
+  2. Once the delay crosses a boundary (shift end, break window, a worker share that no longer fits), the shift
+     repair moves whole chains by up to 3990 min with a 160 min night loss. The repair keeps the order per machine
+     and worker, so one missed slot drags the chain.
+  3. `work_shift` and `night_loss` fire. The short call (real tardiness, promises; no buffer level) plans with zero
+     margin again.
+  4. The next overrun minute tips it again.
+
+  Why this arm cascades more is not separated.
+- **CP-SAT status** (complete reschedulings, OPTIMAL / all):
+
+  | arm | arrival | triggered | wall-limited triggered | FALLBACK |
+  |---|---|---|---|---|
+  | bind all | 3 / 11 | 16 / 76 | 60 | 1 |
+  | 2 d + reserve | 3 / 14 | 42 / 81 | 39 | 0 |
+  | 3 d + reserve | 2 / 14 | 38 / 152 | 114 | 0 |
+
+- **Flow time** (user: lex(sum C_k, overtime), triggered calls too, cpsat-phantoms, bind all; arm `flow` of
+  `results/norm-sw/run.py`). It patches `ex.phantom_objective` and `ex.lexicographic`, with no source change.
+  Phantoms count in $\sum C_k$; promises are still made and measured, but are no level.
+  - Tardiness: 20 of 20 tardy (unchanged), 57 tardy days against 95 with the lexicographic objective, equal to the
+    rule (57).
+  - Lead time 9.32 days against 11.69; broken promises 13 against 20; overtime 141 min against 447, the lowest of
+    all arms.
+  - Solver: no call OPTIMAL (80 triggered, all at the wall limit). Cascades 34 of 91, so no damping.
+  - Reading (own): a level that rewards finishing early helps CP-SAT more than the norm. This fits (146)/(147),
+    which say nothing rewarded early work.
+  - The rule with 3 d + reserve (42) stays the best arm. One seed.
+
+**Open:**
+- **For the session "Experimente Slurm":** `experiment.measured` should select by acceptance as soon as a norm is
+  used.
+- More seeds with 3 d + reserve. Possibly 4 days or a window without a reserve.
+- The comparison (N5) against (N7) from (148) on the same arms.
+- Flow time with the 3 d + reserve norm and with more seeds; a cascade guard (a minimum time between triggered
+  calls, or slack in the short objective).
+- The supervisor point of (144), whether the schöne-Welt runs release with a norm: suggest 3 d + reserve.
+- [33](33_order-release-interface.md) §6 "Parametrization of the norm" should get the schöne-Welt result.
+
+---
+
+## 2026-12-01 (148) — Capacity signal (N1) from the plan as release variant (N7) — uncommitted
+
+- **Decided (user, 2026-12-01, session "N1 Kapazitätssignal"):** (N1) becomes rule (N7) of math/33, a variant next
+  to the norm (N5). Window $n^{\mathrm{win}} = 5$ working days, one sum (user: the goal is to finish an order in 5
+  days; the 2 days came from the norm). Reserve with phantoms: what the phantoms of the nesting days after $\gamma$
+  occupy in the window; today's phantoms do not count (replaced by the orders bound now). Without phantoms: the
+  forecast of every nesting day in the window times $\hat\psi$ (4 days $\times$ 4 orders $\times$ 315 min). Printer:
+  a yes/no gap of one default print run before the next nesting (user chose it over leaving the printer out); no
+  gap: budget 0, only the timing rule binds. Nesting consumes the budget by (N4) unchanged. Nominal durations, the
+  bias at load 95 % documented, not corrected. One line in `phantoms.py` hands the phantom planner to nesting (user
+  approved; the hint handling is untouched). Smoke tests with `rule` and `rule` inside the phantom planner;
+  `cpsat-phantoms` only after the (N5) runs (CPU).
+- **Done:**
+  - `arrival_generator.ReleaseNorm`: `source` (`"wip"` | `"plan"`), `printers`, `print_run`, validation, left out of
+    the dump at `"wip"` (hashes of the (N5) configurations unchanged).
+  - `control.nesting.Nesting._signal`, called by `Nesting.budget` for `"plan"`; `Nesting.phantom_planner`;
+    `control.phantoms.phantom_planner` sets it (one line).
+  - Tests: `tests/test_nesting.py` +11 (signal by hand: 5.76 of 12 telescopes; no print gap: 0; a gap only at night: 0; with phantoms:
+    8.32 of 14.56; the norm serializes as before; four negative; a run on the dental example, every order by its
+    due date, tight capacity: some held back), `tests/test_phantoms.py` +1. `test_nesting`, `test_phantoms`, `test_release`: 70 passed. The (N5)
+    tests (budget by hand, bind all equals the static arrivals) pass unchanged.
+  - Runner `results/n1-sw/run.py` (copy of `results/norm-sw/run.py`, arm `n1`, policy `rule-phantoms`).
+  - math/33 (N7), §5, §6, change log; math/notation.md: $M^{\mathrm{gate}}$, $M^{\mathrm{prt}}$,
+    $\mathrm{win}_\gamma$, $p^{\mathrm{prt}}$, $O^{\mathrm{ph}}_{>\gamma}$.
+- **Found (smoke, `sw-daily-load95`, seed 3, 1 measured + 1 run-out day; $\overline{\mathrm{cap}} = 1500$,
+  $\hat\psi = 315$, $p^{\mathrm{prt}} = 111$):**
+  - `rule`: budget 13-25 telescopes against a capacity of 39, binds about 3 of 4 orders a day, the pool grows to 9;
+    accepted on the measured day: 4 orders, 3 tardy (5 days), lead time 8148 min, mean pool time 2040 min.
+  - `rule-phantoms`: the later phantoms hold 0-2060 min of the window (1690, 1175, 2055, 2060, 680, 0),
+    capacity 86-119 telescopes, every order is bound at once; 4 orders, 2 tardy (2 days), lead time 5773 min,
+    pool time 240 min.
+  - Why the reserves differ (logged per nesting): both leave out today's nesting (its phantom block, 1010-1175
+    min, is what the orders bound now replace; user: correct), so that is not a cause. The truncation "loaded" leaves out whole phantom days whose forming operations start after $t^{\mathrm{cut}}$
+    (at 3120 only two phantom days in the plan of 1680, at 11760 only today's); and the phantom planner cuts at 5
+    working days from its last call, the signal window counts from $\gamma$. Not a bug of (N7); one seed, one
+    measured day: no conclusion on the policies.
+  - Wider tests: `tests/test_experiment.py`, `test_experiment_schoene_welt.py`, `test_arrival_generator.py` 85
+    passed; the run test of (N7) now asserts that the signal holds orders back (tight capacity).
+- **Follow-up (user, same day):** the print gap must start within a shift: `gap` now takes the first start in
+  $[h^{\mathrm{S}}, h^{\mathrm{E}})$ of a working day (`calendar.shift_window`, no overtime, setup as one minute);
+  test `test_signal_print_gap_must_start_in_a_shift`. The smoke rows above are from before this fix. The reserve
+  alignment is to be discussed first (user).
+- **Open:** align the two reserves or not (user, discuss first); `cpsat-phantoms` with (N7) after the (N5) runs; seeds and days
+  of a real comparison; `ExperimentConfig` has no own check for (N7) (it is a `ReleaseNorm`, so the hindsight check
+  covers it).
+
+## 2026-12-01 (147) — Weight sweep of (O9) in the experiment runner — uncommitted
+
+- **Decided (user, through the other session):** a weight sweep of the weighted last level (O9) of math/06 on
+  Slurm, 3 seeds only; grid $\kappa_O \in \{1, 5, 25\}$, $\kappa_S \in \{0, 2\}$, $\kappa_C \in \{0, 1\}$
+  without $\kappa_S = \kappa_C = 0$ (9 variants), plus the lexicographic CP-SAT objective and the rule; plain
+  CP-SAT with the stability rule and triggered CP-SAT calls, no phantoms; sw-daily-load85/95 with 3 measured days
+  and 1 runout day, 10 s per CP-SAT level. The hint completion stays outside the call budget (user, 2026-12-01).
+  Every call gets the same wall clock (user, after the review of the first commit 962075c found 40 s per full
+  call for the lexicographic objective against 30 s for the weighted one): `PolicyConfig.time_limit`, the weighted
+  policies 3 levels at $40/3$ s. Every Slurm submission is checked by a second model first (user, now in
+  CLAUDE.md): no needless blocking of the university's nodes, no unusual commands or extra permissions.
+- **Done:**
+  - `experiment.py`: `PolicyConfig.kappa` (three integers $\ge 0$, at least one positive; needs scripted `days`;
+    out of the digest while unset). With it the last levels become $f^{\mathrm{w}}$: plain
+    $\operatorname{lex}(T, [T^{\mathrm{pr}}], f^{\mathrm{w}})$, with phantoms the phantom tardiness before
+    $f^{\mathrm{w}}$, and the short calls $\operatorname{lex}(T, [T^{\mathrm{pr}}], f^{\mathrm{w}})$; the
+    budget of a short CP-SAT call is split by its number of levels. New row column `measured_buffer_shortfall`
+    (math/23 (M8'')); `PolicyConfig.time_limit` (CP-SAT seconds per level for one policy, planner `cpsat` only,
+    out of the digest while unset); the realized schedule is written per run (`plans/<policy>-<seed>-realized.jsonl`) for later
+    metrics such as mill hours in the first days.
+  - `scripts/make_kappa_sweep_experiments.py` -> `experiments/sw-kappa-daily-load85.json`,
+    `sw-kappa-daily-load95.json` (11 policies x 3 seeds each, 66 runs).
+  - Tests (`tests/test_experiment_schoene_welt.py`): bad kappa rejected (three cases), kappa without scripted days
+    rejected, a short run with kappa and triggered CP-SAT, digest differs from the lexicographic policy.
+  - math/12 §7c, math/06 (O9) implementation note, math/23 (M8''), change logs.
+- **Open:** submission on Slurm (not yet done); mill busy hours of the first 3 working days are to be computed from
+  the realized schedules after the runs.
+
+## 2026-12-01 (146) — Plan views of the short smoke runs; CP-SAT leaves capacity idle; weighted last level (O9) — uncommitted
+
+**Decided (user):**
+- The rule result is reliable (one seed, but the rule was never better than CP-SAT before): CP-SAT's loss has a cause.
+- The schöne-Welt runs without a norm are an open point for the supervisor ((144)); a test of the norm runs in its own session ("Norm mit den Tagesvarianten").
+- Slack matters most for rescheduling in an uncertain factory, the more so as it is a trigger.
+- A weighted last level instead of the lexicographic tail, weights $(\kappa_O, \kappa_S, \kappa_C) = (5, 2, 1)$ for a first test.
+- A weight sweep on a smaller instance, 3 seeds, computed on Slurm (the laptop is overloaded).
+
+**Decided (own, reported):**
+- The day views reuse `viz.shift_bars`; `Bar` gets the field `owner`, so that bars can be colored by carrier and order.
+
+**Done:**
+- `results/smoke-141/run.py` now writes the phantom part of every call (with workers), the realized plan and the final instance, under its own prefix. Short runs (5 + 2 days, sw-daily-load95, seed 3):
+  - `viz-rule`;
+  - `viz-cpsat-phantoms`, old hint;
+  - `vizfix-cpsat-phantoms`, with the hint fix of (145);
+  - `viz-cpsat`, no phantoms (counter-check).
+- Plots in `results/smoke-141/fig/`:
+  - `plot_plans.py`: realized plan, busy hours, planned margin, phantom plans, realized margin;
+  - `plot_days.py`: a day matrix with 5 working days per image, and one image per call with 3 working days and the phantoms hatched, indexed in `calls.csv`.
+- (O9) in `simulation.objectives`: `TOTAL_COMPLETION`, `weighted`, `weighted_tail`. [06](06_due-dates.md) §4, §5 and change log; [notation](notation.md) $\kappa_O, \kappa_S, \kappa_C, f^{\mathrm{w}}, \mathcal{K}^r$.
+- Tests in `tests/test_worker_objective.py`: hand values, 4 negative tests of the weights, and the overtime trade-off on two orders (CP-SAT value = evaluated); 35 passed.
+- The sweep was handed to the session "Experimente Slurm":
+  - instance sw-daily-load95 and -load85, 3 measured days + 1 run-out day;
+  - weights $\kappa_O \in \{1, 5, 25\}$, $\kappa_S \in \{0, 2\}$, $\kappa_C \in \{0, 1\}$, without $\kappa_S = \kappa_C = 0$;
+  - plus the lexicographic objective and the rule;
+  - plain CP-SAT, 10 s per level, 66 runs.
+
+**Found:**
+
+| run | tardy (of 20) | tardy days | broken promises | overtime | reschedulings | FALLBACK |
+|---|---|---|---|---|---|---|
+| rule | 17 | 57 | 18 | 451 | 80 | – |
+| CP-SAT + phantoms, old hint | 20 | 85 | 18 | 284 | 95 | 12 |
+| CP-SAT + phantoms, hint fix | 20 | 78 | 20 | 626 | 122 | 1 |
+| CP-SAT, no phantoms | 20 | 88 | 20 | 608 | 129 | 3 |
+
+The plain CP-SAT run shared the CPU with a run of the norm session from 11:13 on, so its numbers are distorted.
+
+- **Not the phantoms:** without phantoms CP-SAT ends as badly. The phantoms do not help here either. In 27 of the 95 calls with the old hint there were none:
+  - 12 FALLBACK;
+  - 15 where truncation "loaded" dropped every phantom day, because the backlog pushes their print behind the window.
+- **Nothing rewards early work:**
+  - CP-SAT plans every order with a margin of about 0 h; under the rule the early cohorts get +50 to +90 h.
+  - Up to day 10 the mills run 102 h with CP-SAT against 112 h with the rule. On days 1–3, mill1 runs 3–4.6 h a day with CP-SAT against 5–12.5 h with the rule.
+  - Prints are bundled: none on day 1, over 11 h on days 2 and 15.
+  - Unattended prints start late in the night (P3R1: set up at 16:42–17:05, print at 19:33; P5R1: set up Friday, printed Monday 03:16), since the removal falls on the next morning either way.
+  - Phantoms use mill2 about 4 times as often as mill1, although both mills are eligible. My reading: with no reward for early work, the solver's search order decides [uncertain].
+- **Why:**
+  - 81 of 92 calls are triggered and run lex(real T, promises) only: no slack, no overtime.
+  - In arrival calls the slack is the fifth of five levels of 30 s each (shortfall up to 6705 min).
+  - With the hint fix, overtime grows from 284 to 626, since triggered calls set it freely.
+- **No comparison:** `_reschedule` keeps the planner's plan without comparing it with the repaired one. The user suggests keeping the repair when it is better on the real orders.
+
+**Open:**
+- The sweep (Slurm session); the weights $\kappa$ are an own setting without a source [uncertain].
+- Repair against the new plan, compared on the real orders (needs the objective from `run_one`).
+- A term that rewards early starts of unattended runs (the late night print is not caught by $\sum C_k$).
+- The distribution over days and workers as an objective (user: balance between flow time and a fair distribution).
+- Thesis: sections that describe the objective of the rolling plan.
+
+---
+
+## 2026-11-30 (145) — Phantom hint without the phantoms of the last plan — uncommitted
+
+- **Decided (user):** the phantom wrapper hints only the current plan of the real orders; the phantoms are placed by
+  the hint completion (CP-SAT) or ranked last by the encoding (GA).
+- **Done:** `control/phantoms.py` (`phantom_planner`: `inner(ci_all, snapshot, current)` instead of the current plan
+  plus `planner.phantoms`; module docstring); test `test_the_hint_holds_the_real_orders_alone`
+  (`tests/test_phantoms.py`, 19 passed); math/33 §3 item 5, §5 and change log.
+- **Found:** in the short CP-SAT smoke run (protocol (144), sw-daily-load95, seed 3) all 12 FALLBACKs of the 81
+  triggered calls had an INFEASIBLE hint completion, 48 of 81 had one. Cause, from the checker on the hint
+  (scratchpad diagnosis, not kept): the shift repair moves only the real orders, the phantoms of the last plan
+  kept their times, so the hint had machine (C9) and worker (C12) overlaps, each between a phantom and a real
+  operation. With the real plan alone as hint the completion was OPTIMAL in all 3 FALLBACK cases tested (t = 6012,
+  14635, 14833; levels [15, 17], [57, 57], [50, 39] instead of no plan) and in 3 early cases gave the same values as
+  before. Repairing the combined plan (`repair_plan`) does not help: in 2 of 5 cases it raised "the orders per
+  machine and worker contain a cycle" (the order is read from the overlapping start times), in 2 a phantom
+  operation stayed inside a real run (C9), in 1 no overlap was left and the completion was still INFEASIBLE (not
+  clarified; the diagnosis passed no breaks to the repair). The hint completion has its own time limit outside
+  the call budget: a triggered call took about 31 s with a budget of 30 s (up to 45 s possible), while the GA
+  gets exactly the budget.
+- **Open:** the hint completion stays outside the call budget (user 2026-12-01: not counted in). The short smoke run again with the fix (FALLBACK count, tardiness). Arrival and nesting calls lose the
+  warm start of the phantoms; effect not measured.
+
+## 2026-11-30 (144) — Smoke runs of the new triggers; phantom due date before release — uncommitted
+
+**Decided:** keep the triggers of (141) as they are for now (user); the time limit of triggered calls is set by the
+session "Experimente Slurm" (143). Floor the moved phantom due date at the release (Claude, bug fix).
+
+**Done:** smoke runs `results/smoke-141/run.py` on `sw-daily-load95`, seed 3, configs before (143). Fix in
+`PhantomDay.truncated` (`src/simulation/control/phantoms.py`): $d^{\mathrm{ph}}_k$ is the first cutoff at or after
+$\max(d_k - p^{\mathrm{tail}}_k, r_k)$ ([33](33_order-release-interface.md) §3 item 3). New test
+`test_a_rest_longer_than_the_due_window_keeps_the_due_date_at_the_release`; `tests/test_phantoms.py` 18 passed.
+
+**Found:**
+- Rule: 189 complete reschedulings (29 arrival, 160 triggered; `work_shift` 150, `night_loss` 135,
+  `buffer_loss` 48, `early_finish` 5), against 394 with `max_shift`. Measured: 78 of 80 orders tardy, 852 tardy
+  days, 75 broken promises, overtime 773. The rule still collapses at 95 % (bias, [22](22_scenarios.md)).
+  Wall time 108 min against 56 min before, with fewer reschedulings; not separated whether from CPU contention with
+  the parallel CP-SAT run or from the cost of the trigger metrics at every repair.
+- CP-SAT with phantoms: crashed after 237 min at $t = 25955$ (day ≈ 18) with V10 on a phantom order
+  ("due date 24720 before release 26160"). With truncation "loaded" at 95 % the phantom waits behind the backlog,
+  so the rest exceeds $d_k - r_k$. Up to the crash: 137 reschedulings (13 arrival, 124 triggered; `night_loss` 113,
+  `work_shift` 108, `buffer_loss` 45, `early_finish` 2), ≈ 7 triggered per day, triggered calls at the 120 s wall
+  limit. No final row.
+
+- Short smoke run with the fix (user: run locally, shorter; `run.py <policy> 5 2`: 5 measured + 2 run-out days,
+  configs of (143), files `results/smoke-141/short-*`): CP-SAT with phantoms 92 reschedulings (11 arrival, 81
+  triggered), wall time 50 min (triggered calls 1613 s, arrival calls 974 s); 12 of the 81 triggered calls end as
+  FALLBACK after ≈ 16 s (no plan within the short limit, so the rule plan of the real orders alone). Rule: 80
+  reschedulings (11 arrival, 69 triggered), 6 min. Measured (20 orders, one seed): CP-SAT with phantoms 20 tardy,
+  89 tardy days, 20 broken promises; rule 17 tardy, 57 tardy days, 18 broken promises. At 95 % with the bias the
+  phantoms take capacity the real orders lack; one seed, not significant.
+
+**Open:** **for the supervisor (user 2026-11-30):** the schöne-Welt runs release without a norm (nesting binds all,
+`run_one`; set in the implementation of (140), not decided by the user). With a norm the backlog at 95 % would wait
+before release instead of in the plan, where it competes with the phantoms; earlier runs (notebook 09): the norm
+helps the rule and makes the GA worse. A test of the norm with the day variants runs in its own session.
+Whether the short limit of triggered calls is too short for CP-SAT with phantoms (15 % FALLBACK; per the session
+"Experimente Slurm" every FALLBACK has an infeasible hint, the hint is the cause); profile the trigger metrics if
+the wall time stays doubled; Slurm runs with phantoms started on the old code must be restarted.
+
+---
+
+## 2026-11-30 (143) — Short reschedulings after disturbances, parallel GA, GA without generation limit — uncommitted
+
+- **Decided (user):** a rescheduling triggered by a disturbance gets one wall-clock budget per call, the same for
+  CP-SAT and the GA (30 s, after the smoke runs below; 60 s would have been allowed), with only the tardiness levels; nesting and
+  arrival calls keep 30 s per level and every level. Both variants run as separate policies. The GA runs in
+  parallel (master-slave, chosen after a measurement, with joblib) and stops at its time limit or after 20
+  generations without improvement (patience 20, first guess) instead of a generation limit; in triggered calls also
+  at value 0. Under disturbance only 10 seeds in `one_day` and `daily` (seeds 1 to 10, so `one_day` uses the first
+  10 of its 20 variant days).
+- **Done:**
+  - `planners/ga.py`: `GaParams.workers` (master-slave ranking in joblib worker processes, only the values travel
+    back), `warm_workers`, `GaResult.timed_out`; `wall_limited` of the GA planner now means "the time limit ended it".
+  - `planners/by_trigger.py`: `by_trigger(planned, triggered)` by `Snapshot.triggers`.
+  - `experiment.py`: `ExperimentConfig.trigger_time_limit`, `PolicyConfig.triggered` ("cpsat" or "ga"), both out
+    of the hash while unset; the GA needs generations, patience or both; GA calls get `config.workers` processes;
+    `_ga_start` reads `timed_out` (it compared with a generation limit that may now be None).
+  - `scripts/make_schoene_welt_experiments.py`: GA policies with patience 20, no generation limit; under
+    disturbance `trigger_time_limit` 30 and 10 seeds in `one_day` and `daily`, `cpsat` and `cpsat-phantoms` with `triggered: "cpsat"`, new `cpsat-ga` and
+    `cpsat-phantoms-ga` with `triggered: "ga"`. `experiments/sw-*.json` regenerated (hashes changed).
+  - `GaParams.target`: stop once the incumbent reaches it; 0 for the triggered GA calls (both levels are tardiness,
+    so 0 is a lower bound).
+  - `pyproject.toml`, `uv.lock`: joblib 1.6.0 (with cloudpickle 3.1.3).
+  - `math/12_cp-sat.md` §7c, `math/14_genetic-algorithm.md` §3b, change logs.
+  - Tests: parallel = serial result with a generation limit, `timed_out`, `workers` 0 rejected, the target stops
+    after the seeding (`tests/test_ga.py`); planner choice by trigger (`tests/test_by_trigger.py`); triggered
+    settings rejected,
+    patience-only GA runs, the triggered planner runs only after disturbances, hash (`tests/test_experiment.py`).
+- **Found:** the objectives hold lambdas and closures, so the standard `pickle` (spawn, forkserver) cannot send
+  them; loky's cloudpickle can. On the laptop one decode costs 6 to 18 ms, a transfer to 8 workers 35 to 60 ms; 8
+  workers gave 3.3 times the evaluations of the serial GA in 10 s (math/14 §3b). With the generation limit of 15 the
+  GA ended long before CP-SAT's wall clock, so the old sw policies did not compare the two on the same time.
+  Smoke runs of the other session (sw-daily-load95, seed 3, old configurations): the rule 160 triggered of 189
+  complete reschedulings, 78 of 80 orders tardy; cpsat-phantoms until its crash at day 18 (protocol 144) about 7
+  triggered calls a day, each at the old 120 s limit, FEASIBLE. Under 95 % load the value 0 is out of reach, so
+  every triggered call uses its whole budget: about 200 per run, 1.7 h at 30 s.
+- **Open:** the rule run took 108 min against 56 min before (other load on the laptop or the trigger metrics in
+  every repair; not clarified). Speedup not measured on the cluster. The load85/95 configurations are not to be submitted yet (the
+  robustness question for the supervisor, protocol (141)). Patience 20 is a guess.
+
+## 2026-11-28 (142) — Slurm array script for 8 CPU threads per run — 5298a3a
 
 - **Decided (user):** rebuild `scripts/slurm-array.sh` for the runs with 8 CP-SAT threads (138), for every policy
   (the start plan is CP-SAT in each).
@@ -148,7 +659,7 @@ Worktree branch `worktree-cpsat-refactor` (from `5298a3a`; numbered after (145) 
 - **Open:** not yet run on the cluster: whether `--hint=nomultithread` gives 8 whole cores and whether `--time-min`
   fits a task before the reservation. The runs are split by index, not on demand: tasks with long runs end last.
 
-## 2026-11-29 (141) — Triggers in working time, lost night runs, buffer trigger — uncommitted
+## 2026-11-29 (141) — Triggers in working time, lost night runs, buffer trigger — 5298a3a
 
 - **Decided (user):** under disturbance a trigger stays, but `max_shift` in calendar minutes overstates a move over
   the night (a few shift minutes count as ~15 h), while a run that loses its night really loses machine time; a
@@ -169,7 +680,7 @@ Worktree branch `worktree-cpsat-refactor` (from `5298a3a`; numbered after (145) 
   the load target stays so, or the planner gets the known mean (scaled durations); the thresholds; a smoke run with
   the new triggers.
 
-## 2026-11-28 (140) — Schöne-Welt experiments for Slurm: day scenarios, target load, phantoms and stability in the runner — uncommitted
+## 2026-11-28 (140) — Schöne-Welt experiments for Slurm: day scenarios, target load, phantoms and stability in the runner — 5298a3a
 
 - **Decided (user):** experiments on the Slurm nodes with the scenarios (1) constant schöne Welt, (2) one deviating
   day (20 seeds averaging to the schöne Welt), (3) every day a variant (20 seeds), (4) new: load peak (one week 5
@@ -196,7 +707,7 @@ Worktree branch `worktree-cpsat-refactor` (from `5298a3a`; numbered after (145) 
 - **Open:** the smoke runs of CP-SAT and the GA at full size; the run times per policy before submitting; the
   time-limit split by trigger (Slurm session); whether `max_shift` 120 is the right trigger under disturbance.
 
-## 2026-11-28 (139) — Change budget removed; the frozen horizon keeps the breaks too — uncommitted
+## 2026-11-28 (139) — Change budget removed; the frozen horizon keeps the breaks too — 5298a3a
 
 - **Decided (user):** remove the stability check $\kappa$ (change budget) from [05](05_rescheduling-frozen-part.md),
   CP-SAT and the GA; the breaks in the frozen horizon are fixed too, where possible; a test that the fixed operations
@@ -219,7 +730,7 @@ Worktree branch `worktree-cpsat-refactor` (from `5298a3a`; numbered after (145) 
 - **Open:** the experiment CSVs of `experiments/results/` still have `accepted_reschedulings` (old rows; new rows
   lack it). Thesis: no section on the change budget found (`grep` over `../seipl27/**/*.tex`).
 
-## 2026-11-28 (138) — Several CP-SAT threads in the experiments, for the Slurm runs — uncommitted
+## 2026-11-28 (138) — Several CP-SAT threads in the experiments, for the Slurm runs — 03fd1fa
 
 - **Decided (user):** CP-SAT runs with several threads in the experiments so that it finds useful plans in a
   realistic time; the tables average over more seeds instead of repeating a seed. 8 threads (recommended: the
@@ -240,7 +751,7 @@ Worktree branch `worktree-cpsat-refactor` (from `5298a3a`; numbered after (145) 
   `--cpus-per-task=8 --hint=nomultithread`, several runs per task; `slurm.md` (`quota` does not exist there).
   (4) `notebooks/phantom_runs.py` takes `os.cpu_count()` threads, on a Slurm node all CPUs of the node.
 
-## 2026-11-28 (137) — Stability rule for every planner: frozen horizon and promises — uncommitted
+## 2026-11-28 (137) — Stability rule for every planner: frozen horizon and promises — 03fd1fa
 
 - **Decided (user):** a stability rule before the experiment, the same for CP-SAT and the GA. Not the start-time
   deviation as a level (later operations may change); instead a soft frozen horizon (the next orders not thrown

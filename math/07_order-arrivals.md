@@ -275,10 +275,10 @@ file. The commit is not part of "done": after a code change, rerun with `--resta
 | 2026-11-22 | uncommitted | Planner `"ga"` in `PolicyConfig` with `generations`; hash unchanged for older configurations. |
 | 2026-11-19 | uncommitted | `run` continues the runs this host has not done (`--restart`), `list --missing`, `--policy`/`--seed`. |
 | 2026-11-18 | uncommitted | §3a: with a norm the arrival comes from the run ([33](33_order-release-interface.md) step B3). |
-| 2026-11-28 | uncommitted | §5: `ExperimentConfig.workers` (CP-SAT threads per call), 8 in every configuration. |
+| 2026-11-28 | 03fd1fa | §5: `ExperimentConfig.workers` (CP-SAT threads per call), 8 in every configuration. |
 | 2026-11-25 | uncommitted | §3b: scripted arrivals (`days`) and day variants with exact means. |
 | 2026-11-17 | uncommitted | §3a: with a release quota the arrival is the first nesting time the rule binds the order ([33](33_order-release-interface.md) (N4)). |
 | 2026-11-12 | c72a018 | Step 4: arrival process (§3a) and `arrival_generator`. |
 | 2026-11-12 | uncommitted | Step 3: arrival trigger in `execute` / `adapt_plan`, budget over old operations, `inserted`; hand-computed mini instance. |
-| 2026-11-28 | uncommitted | The change budget and its arrival test removed ([05](05_rescheduling-frozen-part.md), user). |
-| 2026-11-28 | uncommitted | §3b: experiment scenarios of the schöne Welt (constant, one day, daily, peak) with three disturbance levels (user). |
+| 2026-11-28 | 5298a3a | The change budget and its arrival test removed ([05](05_rescheduling-frozen-part.md), user). |
+| 2026-11-28 | 5298a3a | §3b: experiment scenarios of the schöne Welt (constant, one day, daily, peak) with three disturbance levels (user). |

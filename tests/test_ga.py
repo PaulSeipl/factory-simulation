@@ -1,5 +1,6 @@
 """The BRKGA (math/14_genetic-algorithm.md): the decoder's delay window, decoding, the GA loop. Small instances only."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -158,6 +159,7 @@ def test_encode_ranks_by_start_and_keeps_the_machines():
     ({"generations": None, "time_limit": None}, "generation limit, a time limit or both"),
     ({"population": 5, "elite": 0.1}, "at least one elite"),
     ({"population": 10, "elite": 0.5, "mutants": 0.5}, "at least one elite and one child"),
+    ({"workers": 0}, "workers 0: at least one"),
 ])
 def test_invalid_params_rejected(params, message):
     with pytest.raises(ValueError, match=message):
@@ -340,6 +342,31 @@ def test_patience_stops_after_that_many_generations_without_a_better_incumbent()
 
 def test_without_patience_the_generation_limit_holds():
     assert solve_ga(TOY, MAKESPAN, GaParams(population=20, generations=12, time_limit=None)).generations == 12
+
+
+@pytest.mark.parametrize("name", ["toy-dag-3x4", "s-batches"])
+def test_parallel_ranking_gives_the_serial_result(name):
+    # master-slave (math/14): the parent draws every vector of a generation first, so with a generation limit and no
+    # time limit two worker processes find the same incumbent after every generation as the serial loop
+    ci = INSTANCES[name]()
+    serial = solve_ga(ci, MAKESPAN, FAST)
+    parallel = solve_ga(ci, MAKESPAN, GaParams(population=20, generations=15, time_limit=None, workers=2))
+    assert parallel.history == serial.history and parallel.evaluations == serial.evaluations
+    assert parallel.value == serial.value and parallel.plan == serial.plan
+    assert not check_schedule(ci, parallel.plan.assignments, breaks=parallel.plan.breaks)
+
+
+def test_time_limit_marks_the_result_and_patience_does_not():
+    assert solve_ga(TOY, MAKESPAN, GaParams(population=20, generations=None, time_limit=0.2, workers=2)).timed_out
+    assert not solve_ga(TOY, MAKESPAN, GaParams(population=20, generations=None, time_limit=60, patience=2)).timed_out
+
+
+def test_target_stops_once_the_incumbent_reaches_it():
+    # a target every plan reaches: the GA stops after the seeding; without one it runs its generations
+    params = GaParams(population=20, generations=5, time_limit=None)
+    reached = solve_ga(TOY, MAKESPAN, replace(params, target=10**9))
+    assert reached.generations == 0 and not reached.timed_out
+    assert solve_ga(TOY, MAKESPAN, params).generations == 5
 
 
 def test_patience_below_one_rejected():

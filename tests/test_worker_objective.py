@@ -22,11 +22,16 @@ from simulation.objectives import (
     ACTIVE_MAKESPAN,
     BREAK_PENALTY,
     MAKESPAN,
+    OVERTIME,
+    TOTAL_COMPLETION,
     TOTAL_TARDINESS,
     cutoff_slack,
     level_weights,
+    lexicographic,
     overtime,
     tardiness_and_overtime,
+    weighted,
+    weighted_tail,
     worker_objective,
     worker_objective_with_slack,
 )
@@ -290,6 +295,41 @@ def test_cutoff_slack_needs_a_calendar():
             {"id": "op", "step": "s", "duration": 10, "worker": {"whole": True}}]}]}))
     with pytest.raises(ValueError, match="calendar"):
         cutoff_slack(60).evaluate(ci, plan)
+
+
+# --- weighted last level (math/06 (O9), user 2026-12-01) -----------------------------------------------------------
+
+TWO_MONDAY = [  # A Monday 16:30-18:00 (30 minutes overtime), B Tuesday 08:00-10:30
+    Assignment(order_id="A", op_id="op", machine=None, start=510, end=600, workers=("W1",)),
+    Assignment(order_id="B", op_id="op", machine=None, start=1440, end=1590, workers=("W1",)),
+]
+
+
+def test_total_completion_and_weighted_by_hand():
+    # C_A + C_B = 600 + 1590; overtime 30; both end over 60 minutes before Tuesday 12:00: no shortfall
+    ci = two_orders()
+    assert TOTAL_COMPLETION.evaluate(ci, TWO_MONDAY) == 2190
+    assert weighted_tail(60).evaluate(ci, TWO_MONDAY) == 5 * 30 + 2 * 0 + 1 * 2190
+    assert weighted((3, TOTAL_COMPLETION), (0, OVERTIME)).evaluate(ci, TWO_MONDAY) == 3 * 2190
+
+
+@pytest.mark.parametrize("terms", [(), ((-1, OVERTIME),), ((0, OVERTIME),), ((Fraction(1, 2), OVERTIME),)])
+def test_weighted_rejects_bad_weights(terms):
+    with pytest.raises(ValueError, match="weights"):
+        weighted(*terms)
+
+
+@pytest.mark.parametrize(("kappa_o", "a_end", "minutes"), [
+    (5, 600, 30),    # Monday with overtime: 5 * 30 + 600 + 1590 = 2340
+    (50, 1530, 0),   # Tuesday A 08:00-09:30, B -12:00: 2 * 60 + 1530 + 1680 = 3330 < 50 * 30 + 2190
+])
+def test_weighted_tail_trades_overtime_for_early_completion(kappa_o, a_end, minutes):
+    ci = two_orders()
+    objective = lexicographic(TOTAL_TARDINESS, weighted_tail(60, kappa=(kappa_o, 2, 1)))
+    result = optimum(ci, objective)
+    ends = {a.order_id: a.end for a in result.schedule}
+    assert TOTAL_TARDINESS.evaluate(ci, result.schedule) == 0
+    assert (ends["A"], overtime(ci, result.schedule)) == (a_end, minutes)
 
 
 def test_worker_objective_with_slack_on_toy_workshop():

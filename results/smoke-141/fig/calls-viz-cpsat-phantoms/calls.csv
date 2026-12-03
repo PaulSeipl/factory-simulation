@@ -1,0 +1,96 @@
+image,t,day,triggers,status,phantom_ops,levels
+call_000_t5.png,5,0,buffer_loss,OPTIMAL,140,0 0
+call_001_t421.png,421,0,work_shift,OPTIMAL,110,0 0
+call_002_t472.png,472,0,work_shift,OPTIMAL,110,0 0
+call_003_t1648.png,1648,1,work_shift+night_loss,OPTIMAL,147,2 2
+call_004_t1680.png,1680,1,arrival,OPTIMAL,106,2 2 0 0 0
+call_005_t1840.png,1840,1,night_loss,OPTIMAL,82,2 2
+call_006_t2005.png,2005,1,work_shift+night_loss+buffer_loss,OPTIMAL,77,2 2
+call_007_t2009.png,2009,1,work_shift,OPTIMAL,105,2 2
+call_008_t3120.png,3120,2,arrival,OPTIMAL,95,2 2 0 5 601
+call_009_t3214.png,3214,2,work_shift+night_loss,OPTIMAL,97,2 4
+call_010_t3252.png,3252,2,night_loss+buffer_loss,OPTIMAL,90,2 4
+call_011_t4521.png,4521,3,work_shift+night_loss+buffer_loss,OPTIMAL,109,2 4
+call_012_t4540.png,4540,3,work_shift+night_loss,OPTIMAL,125,4 6
+call_013_t4560.png,4560,3,arrival,FEASIBLE,76,4 6 2 10 2204
+call_014_t4658.png,4658,3,work_shift+night_loss+buffer_loss,FEASIBLE,63,8 9
+call_015_t4855.png,4855,3,work_shift+night_loss,OPTIMAL,74,4 6
+call_016_t4856.png,4856,3,work_shift+night_loss,FEASIBLE,36,11 6
+call_017_t4998.png,4998,3,early_finish,OPTIMAL,76,4 6
+call_018_t5955.png,5955,4,work_shift+night_loss+buffer_loss,FEASIBLE,94,10 10
+call_019_t6000.png,6000,4,arrival,FEASIBLE,55,6 8 2 376 4155
+call_020_t6104.png,6104,4,work_shift+night_loss+buffer_loss,FALLBACK,0,
+call_021_t6139.png,6139,4,work_shift+night_loss+buffer_loss,FEASIBLE,100,12 14
+call_022_t6312.png,6312,4,work_shift+night_loss+buffer_loss,FALLBACK,0,
+call_023_t6325.png,6325,4,night_loss,FEASIBLE,59,11 10
+call_024_t10320.png,10320,7,arrival,FEASIBLE,89,8 10 0 161 6102
+call_025_t10385.png,10385,7,work_shift+night_loss,FALLBACK,0,
+call_026_t10420.png,10420,7,work_shift+night_loss,FEASIBLE,84,20 22
+call_027_t10604.png,10604,7,work_shift+night_loss,FEASIBLE,60,16 14
+call_028_t10612.png,10612,7,work_shift+night_loss+buffer_loss,FALLBACK,0,
+call_029_t10710.png,10710,7,early_finish,FEASIBLE,58,14 16
+call_030_t11561.png,11561,8,work_shift+night_loss+buffer_loss,FEASIBLE,111,29 26
+call_031_t11760.png,11760,8,arrival,FEASIBLE,78,52 21 0 403 3233
+call_032_t11848.png,11848,8,work_shift+night_loss,FALLBACK,0,
+call_033_t11960.png,11960,8,work_shift+night_loss+buffer_loss,FEASIBLE,79,28 28
+call_034_t11980.png,11980,8,work_shift+night_loss+buffer_loss,FEASIBLE,81,30 28
+call_035_t13200.png,13200,9,arrival,FEASIBLE,63,28 22 0 327 7489
+call_036_t13264.png,13264,9,work_shift+night_loss+buffer_loss,FEASIBLE,0,47 35
+call_037_t13298.png,13298,9,night_loss,FEASIBLE,28,38 33
+call_038_t13303.png,13303,9,work_shift+night_loss,FALLBACK,0,
+call_039_t14465.png,14465,10,work_shift+night_loss+buffer_loss,FEASIBLE,36,39 32
+call_040_t14640.png,14640,10,arrival,FEASIBLE,0,38 28 0 439 9345
+call_041_t14779.png,14779,10,work_shift+night_loss,FEASIBLE,0,66 44
+call_042_t14779.png,14779,10,work_shift,FEASIBLE,0,63 43
+call_043_t14784.png,14784,10,work_shift+night_loss,FEASIBLE,0,63 44
+call_044_t14832.png,14832,10,work_shift+night_loss,FEASIBLE,0,63 44
+call_045_t14843.png,14843,10,work_shift+night_loss,FEASIBLE,23,63 44
+call_046_t14875.png,14875,10,work_shift,FEASIBLE,0,62 44
+call_047_t14895.png,14895,10,early_finish,FEASIBLE,28,62 44
+call_048_t14899.png,14899,10,work_shift+night_loss,FEASIBLE,0,68 46
+call_049_t15965.png,15965,11,work_shift+night_loss,FEASIBLE,28,77 51
+call_050_t16080.png,16080,11,arrival,FEASIBLE,0,79 40 0 296 10317
+call_051_t16186.png,16186,11,work_shift+night_loss,FEASIBLE,0,78 51
+call_052_t16388.png,16388,11,night_loss,FEASIBLE,0,78 51
+call_053_t20266.png,20266,14,work_shift+night_loss,FEASIBLE,58,83 55
+call_054_t20368.png,20368,14,work_shift+night_loss,FEASIBLE,0,81 52
+call_055_t20400.png,20400,14,arrival,FEASIBLE,25,111 51 0 276 13892
+call_056_t20600.png,20600,14,work_shift+night_loss,FALLBACK,0,
+call_057_t20645.png,20645,14,work_shift+night_loss,FALLBACK,0,
+call_058_t20650.png,20650,14,work_shift+night_loss,FALLBACK,0,
+call_059_t20683.png,20683,14,work_shift+night_loss,FALLBACK,0,
+call_060_t21840.png,21840,15,arrival,FEASIBLE,0,109 61 0 185 11628
+call_061_t21939.png,21939,15,work_shift+night_loss,FEASIBLE,0,122 71
+call_062_t21957.png,21957,15,work_shift+night_loss,FEASIBLE,0,125 73
+call_063_t22165.png,22165,15,work_shift+night_loss,FEASIBLE,0,127 76
+call_064_t22174.png,22174,15,work_shift+night_loss,FEASIBLE,28,127 76
+call_065_t22318.png,22318,15,early_finish,FEASIBLE,28,127 76
+call_066_t24852.png,24852,17,work_shift+night_loss,FEASIBLE,25,133 81
+call_067_t24927.png,24927,17,work_shift+night_loss,FALLBACK,0,
+call_068_t26101.png,26101,18,work_shift+night_loss,FEASIBLE,102,127 71
+call_069_t26102.png,26102,18,work_shift+night_loss,FALLBACK,0,
+call_070_t26146.png,26146,18,work_shift+night_loss,FEASIBLE,86,134 76
+call_071_t26155.png,26155,18,work_shift+night_loss,FEASIBLE,50,145 82
+call_072_t30453.png,30453,21,work_shift,FEASIBLE,84,141 80
+call_073_t30459.png,30459,21,work_shift+night_loss,FEASIBLE,91,144 81
+call_074_t30476.png,30476,21,work_shift+night_loss,FEASIBLE,86,149 85
+call_075_t30607.png,30607,21,work_shift+night_loss,FEASIBLE,63,158 81
+call_076_t30608.png,30608,21,work_shift+night_loss,FEASIBLE,81,154 83
+call_077_t30612.png,30612,21,work_shift+night_loss,FEASIBLE,81,154 85
+call_078_t30805.png,30805,21,work_shift+night_loss,FEASIBLE,64,144 77
+call_079_t30863.png,30863,21,work_shift,FEASIBLE,84,137 77
+call_080_t31681.png,31681,22,work_shift+night_loss,FEASIBLE,104,149 76
+call_081_t31682.png,31682,22,work_shift+night_loss,FEASIBLE,133,152 83
+call_082_t31833.png,31833,22,early_finish,FEASIBLE,109,142 76
+call_083_t32046.png,32046,22,work_shift+night_loss,FEASIBLE,107,140 80
+call_084_t32047.png,32047,22,work_shift+night_loss,FEASIBLE,100,141 81
+call_085_t32048.png,32048,22,work_shift+night_loss,FEASIBLE,107,145 81
+call_086_t32052.png,32052,22,work_shift+night_loss,FEASIBLE,99,146 86
+call_087_t32078.png,32078,22,night_loss,FEASIBLE,102,143 81
+call_088_t33283.png,33283,23,work_shift+night_loss,FEASIBLE,142,146 84
+call_089_t33303.png,33303,23,work_shift+night_loss,FEASIBLE,119,144 84
+call_090_t33330.png,33330,23,work_shift+night_loss,OPTIMAL,119,145 85
+call_091_t35035.png,35035,24,work_shift,OPTIMAL,112,148 88
+call_092_t35092.png,35092,24,work_shift+night_loss,OPTIMAL,112,153 93
+call_093_t36042.png,36042,25,work_shift,OPTIMAL,154,153 93
+call_094_t36310.png,36310,25,work_shift,OPTIMAL,110,153 93

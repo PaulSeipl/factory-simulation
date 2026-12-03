@@ -325,6 +325,7 @@
   "time_limit": 30.0,
   "deterministic_time": 300.0,
   "workers": 8,
+  "trigger_time_limit": 30.0,
   "policies": {
     "rule": {
       "planner": "rule",
@@ -336,6 +337,7 @@
     },
     "cpsat": {
       "planner": "cpsat",
+      "triggered": "cpsat",
       "max_work_shift": 120,
       "max_night_loss": 60,
       "early_finish": 30,
@@ -345,6 +347,7 @@
     "cpsat-phantoms": {
       "planner": "cpsat",
       "phantoms": "loaded",
+      "triggered": "cpsat",
       "max_work_shift": 120,
       "max_night_loss": 60,
       "early_finish": 30,
@@ -353,7 +356,7 @@
     },
     "ga": {
       "planner": "ga",
-      "generations": 15,
+      "patience": 20,
       "max_work_shift": 120,
       "max_night_loss": 60,
       "early_finish": 30,
@@ -362,8 +365,29 @@
     },
     "ga-phantoms": {
       "planner": "ga",
-      "generations": 15,
+      "patience": 20,
       "phantoms": "loaded",
+      "max_work_shift": 120,
+      "max_night_loss": 60,
+      "early_finish": 30,
+      "max_buffer_loss": 60,
+      "stable": true
+    },
+    "cpsat-ga": {
+      "planner": "cpsat",
+      "triggered": "ga",
+      "patience": 20,
+      "max_work_shift": 120,
+      "max_night_loss": 60,
+      "early_finish": 30,
+      "max_buffer_loss": 60,
+      "stable": true
+    },
+    "cpsat-phantoms-ga": {
+      "planner": "cpsat",
+      "phantoms": "loaded",
+      "triggered": "ga",
+      "patience": 20,
       "max_work_shift": 120,
       "max_night_loss": 60,
       "early_finish": 30,

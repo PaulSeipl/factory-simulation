@@ -137,6 +137,7 @@ class Bar(NamedTuple):
     op: str  # operation id: the key of the step colors
     inner: bool = False  # worker time drawn inside the bar of its operation (half height)
     machine: str = ""  # machine of the operation ("" for none): the key of the machine colors
+    owner: str = ""  # order, carrier or run the operation belongs to (a batch: its first member's)
 
 
 def shift_bars(ci: CompiledInstance, schedule: Iterable[Assignment], breaks: Iterable[Break] = (),
@@ -159,9 +160,9 @@ def shift_bars(ci: CompiledInstance, schedule: Iterable[Assignment], breaks: Ite
     lead = {o: ops[0] for ops in members.values() for o in ops}
     orders_of = {ops[0]: "+".join(dict.fromkeys(by_op[q].order_id for q in ops)) for ops in members.values()}
 
-    def attended(row, s, e, label, op, inner=False, machine=""):  # split at the shift end of the share's day
+    def attended(row, s, e, label, op, inner=False, machine="", owner=""):  # split at the shift end of the day
         cut = e if cal is None else max(s, min(e, day_start(cal, day_index(cal, s)) + cal.shift_end))
-        bars.extend(Bar(row, a, b, k, label if k == "attended" else "", op, inner, machine)
+        bars.extend(Bar(row, a, b, k, label if k == "attended" else "", op, inner, machine, owner)
                     for a, b, k in ((s, cut, "attended"), (cut, e, "overtime")) if a < b)
 
     for o, a in by_op.items():
@@ -173,15 +174,18 @@ def shift_bars(ci: CompiledInstance, schedule: Iterable[Assignment], breaks: Ite
         row = a.order_id if rows == "orders" else a.machine or "rest"
         label = f"{a.op_id} {'+'.join(dict.fromkeys(a.workers))}" if rows == "orders" else f"{a.order_id} {a.op_id}"
         if unattended:
-            bars.append(Bar(row, a.start, a.end, "unattended", label, a.op_id, machine=a.machine or ""))
+            bars.append(Bar(row, a.start, a.end, "unattended", label, a.op_id, machine=a.machine or "",
+                            owner=a.order_id))
         for s, e, _ in (iv for w in shares.values() for iv in w if iv[2] == lead.get(o, o)):
-            attended(row, s, e, "" if unattended else label, a.op_id, inner=unattended, machine=a.machine or "")
+            attended(row, s, e, "" if unattended else label, a.op_id, inner=unattended, machine=a.machine or "",
+                     owner=a.order_id)
     if rows in ("resources", "workers"):
         for w, intervals in shares.items():
             for s, e, o in intervals:
                 a = by_op[o]
                 at = f"@{a.machine}" if rows == "workers" and a.machine else ""
-                attended(w, s, e, f"{orders_of.get(o, a.order_id)} {a.op_id}{at}", a.op_id, machine=a.machine or "")
+                attended(w, s, e, f"{orders_of.get(o, a.order_id)} {a.op_id}{at}", a.op_id, machine=a.machine or "",
+                         owner=a.order_id)
         bars += [Bar(b.worker, b.start, b.start + cal.break_length, "break", "", "") for b in breaks]
     present = {b.row for b in bars}
     if rows == "orders":
