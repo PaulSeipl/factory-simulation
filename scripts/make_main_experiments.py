@@ -10,7 +10,7 @@ calls (7 policies; 5 undisturbed, where nothing triggers). New names, so the row
 
 PLACEHOLDERS: `OBJECTIVE` and `NORM` are decided by rules fixed before the results (protocol (153), (151)); until
 then they hold the current defaults (lexicographic objective, bind all). Do not submit before they are filled and the
-user agreed (protocol (156)). Rerun this script after changing it; it overwrites the files."""
+user agreed (protocol (160)). Rerun this script after changing it; it overwrites the files."""
 
 import json
 from pathlib import Path
@@ -35,7 +35,7 @@ OBJECTIVE: dict = {}
 # PLACEHOLDER (2), criterion of protocol (151) on job 239007: the norm "3 days + reserve" (an arrivals `norm`) or
 # None, bind all. A norm first needs `experiment.measured` to select by acceptance, not release (protocol (153))
 NORM: dict | None = None
-OVERTIME_TOLERANCE = 15  # minutes, every policy: the repair keeps planned overtime (user 2026-12-02, protocol (155))
+OVERTIME_TOLERANCE = 15  # minutes, every policy: the repair keeps planned overtime (user 2026-12-02, protocol (159))
 
 
 def main_config(scenario: str, disturbance: str) -> dict:

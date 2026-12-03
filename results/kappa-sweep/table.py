@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else "results-abaki/experiments/results")
 OUT = Path(__file__).parent / "table.md"
 LOADS = {"85": "sw-kappa-daily-load85", "95": "sw-kappa-daily-load95"}
-# normal load (protocol (159)): local runs, not part of the decision rule of (153)
+# normal load (protocol (163)): local runs, not part of the decision rule of (153)
 NORMAL = ("normal", Path("experiments/results"), "sw-kappa-constant-undisturbed")
 SEEDS = (1, 2, 3)
 MILLS = {"mill1", "mill2"}
@@ -72,7 +72,7 @@ def main() -> None:
         if not section:
             continue
         lines += [f"\n## load {load} %\n" if load in LOADS else
-                  "\n## normal load (sw-kappa-constant-undisturbed, local runs, protocol (159))\n\n"
+                  "\n## normal load (sw-kappa-constant-undisturbed, local runs, protocol (163))\n\n"
                   "Every day the default 4 orders of 5 telescopes, no disturbances, 3 measured + 1 runout day. Run on "
                   "the laptop one at a time: not comparable in wall-clock terms with the Slurm runs above, and not "
                   "part of the decision.\n", "| policy | n | " + " | ".join(h for _, h in COLS) + " | tardy days per seed |",
@@ -101,7 +101,7 @@ def main() -> None:
     for _, mean, p, k in sorted(ranking):
         lines.append(f"| {p + ' (reference)' if p == 'rule' else p} | {k} | {fmt(mean)} | {'yes' if k == 2 * len(SEEDS) else 'no'} |")
     lines += ["\n## decision\n", "Criterion of protocol (153), refined after 58 of 66 rows had been seen; see protocol "
-              "(158).\n", decide(data)]
+              "(162).\n", decide(data)]
     OUT.write_text("\n".join(lines) + "\n")
     print(OUT.read_text())
 

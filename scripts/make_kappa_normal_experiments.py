@@ -1,11 +1,11 @@
 """Writes experiments/sw-kappa-constant-undisturbed.json: the best weightings of the kappa sweep at normal load
-(user 2026-12-02: "sw mit default orders jeden Tag und undisturbed. Nicht über das ganze Szenario"; protocol (157)).
+(user 2026-12-02: "sw mit default orders jeden Tag und undisturbed. Nicht über das ganze Szenario"; protocol (163)).
 
     uv run python scripts/make_kappa_normal_experiments.py
 
 Base: sw-constant-undisturbed (every day the default 4 orders of 5 telescopes, no disturbances), shortened like the
 sweep to 3 measured days and 1 runout day, seeds 1 to 3, 10 s per CP-SAT level. Policies: the three best weightings
-of (157) (kappa_O, kappa_S, kappa_C) = (1, 0, 1), (5, 0, 1), (5, 2, 1), and as references the rule, the
+of (162) (kappa_O, kappa_S, kappa_C) = (1, 0, 1), (5, 0, 1), (5, 2, 1), and as references the rule, the
 lexicographic CP-SAT objective and the flow objective of math/06 (O10) (user: all three). Every full call gets the same
 wall clock as in the sweep (40 s): lexicographic 4 levels at 10 s, weighted 3 at 40/3 s, flow 2 at 20 s. Undisturbed:
 no triggers. Rerun this script after changing it; it overwrites the file."""

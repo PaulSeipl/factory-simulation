@@ -140,6 +140,29 @@ def test_zero_disturbance_with_the_stability_rule_and_phantoms():
     assert set(promises) <= set(ci.order_ids) and promises
 
 
+def test_what_no_longer_fits_the_snapshot_stays_free():
+    # at an arrival the plan is not repaired: under disturbances an operation may be planned before t. With t = 1 and
+    # nothing started, every operation planned at 0 no longer fits and stays free (math/05 C7^h)
+    ci, plan = setup()
+    early = {(a.order_id, a.op_id) for a in plan if a.start < 1}
+    snap = Snapshot(instance=ci.name, t=1, frozen=())
+    keep = frozen_keys(ci, snap, plan, same_time_working_days_later(CAL, 1, 1))
+    assert early and keep and not early & keep
+
+
+def test_after_a_free_operation_its_machine_stays_free():
+    # per machine only a prefix of its sequence is fixed (a run blocks its machine up to its removal, C9). toy-carriers'
+    # hand plan: print runs R1 [4,10) and R2 [10,16) on P, R2 independent of R1. All of it fits a horizon to 100; with
+    # R1's setup free, R1 stays free by precedence and R2 by the prefix rule (without it R2 would be fixed after a free
+    # run on its printer)
+    from test_carriers import CI, PLAN
+
+    snap = Snapshot(instance=CI.name, t=0, frozen=())
+    runs = {(r, op) for r in ("R1", "R2") for op in ("setup", "print", "removal")}
+    assert runs <= frozen_keys(CI, snap, PLAN, 100)
+    assert not runs & frozen_keys(CI, snap, PLAN, 100, frozenset({("R1", "setup")}))
+
+
 def test_an_s_batch_is_fixed_only_with_all_its_members():
     ci, plan = setup()
     snap = Snapshot(instance=ci.name, t=0, frozen=())

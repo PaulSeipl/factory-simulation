@@ -120,7 +120,10 @@ def test_execute_with_cpsat_rescheduling(name):
     policy = ReschedulingPolicy(planner=cpsat_planner(time_limit=10), max_shift=30)
     sc = sample_scenario(model, sigma=0.6, seed=0, q=0.4 if name in INSTANCES else 1.0, max_late=30)
     result = execute(ci, start.assignments, sc, policy, start.breaks)
-    assert {v.constraint for v in check_schedule(ci, result.schedule, breaks=result.breaks)} <= {"C2", "C14"}
+    violations = check_schedule(ci, result.schedule, breaks=result.breaks)
+    assert {v.constraint for v in violations} <= {"C2", "C14"}
+    late = [v.message for v in violations if v.constraint == "C14"]  # without a snapshot a forced break is reported
+    assert all("outside the break window" in m and m.split(" at ")[1][:5] > "13:00" for m in late), late
 
 
 def test_forced_postponement_from_snapshots_around_noon():

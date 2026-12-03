@@ -349,7 +349,7 @@ State of the code against the rest of this note (before (N5)–(N7); kept for th
   680, 365 at $\gamma = 4560$), the mechanism in the truncation is not checked. So `rule` binds about 3 of
   4 orders a day and the pool grows, `rule-phantoms` binds all. Open (user): whether and how to align them; raising
   $n^{\mathrm{ph}}$ alone does not close (b) and (c).
-- **(N5), decision runs (2026-12-03, protocol (151), (161)): not in the main experiments, release "bind all"
+- **(N5), decision runs (2026-12-03, protocol (151), (165)): not in the main experiments, release "bind all"
   (user: the norm is a rule outside the planner that holds orders back).** At load 95 % with daily varying arrivals
   (`sw-daily-load95`, seeds 1-5) the norm 3 d + reserve lowered the tardy days by 27 % (cpsat-phantoms) and 18 %
   (rule), at the price of up to 3 working days in the pool for 11-20 of 104 orders; it failed the pool guard fixed

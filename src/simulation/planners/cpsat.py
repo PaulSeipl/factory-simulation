@@ -26,7 +26,8 @@ import threading
 import time
 from collections import defaultdict
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from functools import partial
 from typing import TYPE_CHECKING
 
 from ortools.sat.python import cp_model
@@ -39,7 +40,7 @@ from simulation.planners.dispatching import dispatch_plan, ect, spt
 from simulation.planners.repair import forced_removals
 
 if TYPE_CHECKING:
-    from simulation.sim.snapshot import Snapshot
+    from simulation.sim.snapshot import FrozenOperation, Snapshot
 
 
 STOP_REPEATS = 100  # 10 s of stop_search after a stop: covers building the next level's objective
@@ -82,157 +83,267 @@ def solve(
         if capped.status in ("OPTIMAL", "FEASIBLE", "STOPPED"):
             return capped
         return solve(ci, **args, horizon_cap=0)
+    fz = _frozen_part(ci, snapshot)
     cal = ci.calendar if ci.worker_ids else None  # shifts and breaks bind workers only (machines run at any time)
+    horizon = _horizon(ci, fz, cal, horizon_cap)
+    b = _Build(cp_model.CpModel(), ci, horizon, [[] for _ in range(ci.n_machines)], [[] for _ in ci.worker_ids])
+    # s-batch operations (math/08): their length and machine interval come from their slot (C15)
+    s_ops = {o for o in range(ci.n_ops) if ci.s_setup[o] is not None and o not in fz.ops}
+    # occupy their machine through the run's span (C9), their p-batch slot (C10) or their s-batch slot (C15)
+    in_run = ({o for g in ci.machine_groups for o in g} | {o for o in range(ci.n_ops) if ci.batch_capacity[o] > 1}
+              | s_ops)
+    # the order of the calls below is the order of the variables and constraints in the model, which steers the search
+    _add_operations(b, fz, in_run, s_ops)  # C1, C2, C4, C6, C7
+    _add_precedences(b, fz)  # C3
+    _add_runs(b)  # C8, C9
+    _add_operation_shares(b, fz, s_ops)  # C11 for the operations outside a batch
+    _add_p_batch_slots(b, _p_batch_families(ci, fz))  # C10
+    _s_batch_slots(b, s_ops)  # C15
+    for intervals in b.per_machine:
+        b.model.add_no_overlap(intervals)  # C5
+    frozen_time = _add_frozen_worker_time(b, fz, cal)  # C7^o
+    _add_symmetry(b, fz, symmetry, hint)
+    calendar_vars, break_vars = (_calendar(b.model, ci, snapshot, horizon, b.per_worker, frozen_time,
+                                           _hinted_worker_time(ci, hint))
+                                 if cal is not None else (None, []))
+    for intervals in b.per_worker:
+        b.model.add_no_overlap(intervals)  # C12 (with the calendar also C13 and the breaks, C14)
+    _add_hints(b, fz, hint)
+    _hint_s_batch_slots(b, hint)
+
+    if horizon - fz.t > horizon_bound(ci):  # the spreads of the lexicographic weights rely on it (math/06 section 4)
+        raise AssertionError(f"horizon {horizon} - t {fz.t} exceeds the bound {horizon_bound(ci)}")
+    levels = objective.levels or (objective,)
+    if not objective.levels and objective.spread(ci) >= 2**53:  # solver values are doubles: exact only below 2^53
+        raise ValueError(f"objective {objective.name}: spread {objective.spread(ci)} too large for exact values")
+    new_solver = partial(_new_solver, time_limit, workers, seed, deterministic_time)  # the time limit is per level
+    solver = new_solver()
+    if stop is not None:
+        _start_stop_watcher(solver, stop, 2 * time_limit * len(levels) + 1)
+    run = _solve_levels(b.model, solver, new_solver, levels,
+                        lambda level: level.cpsat(b.model, ci, b.starts, b.ends, horizon, calendar_vars),
+                        complete_hint=bool(hint), deterministic_time=deterministic_time, stop=stop)
+    if run.stopped:
+        return CpSatResult("STOPPED", [], None, None, run.wall, wall_limited=True)
+    if run.failed is not None:
+        return CpSatResult(run.failed, [], None, None, run.wall, wall_limited=run.wall_limited,
+                           hint_completion=run.completed)
+    name = "OPTIMAL" if all(s == cp_model.OPTIMAL for s in run.statuses) else "FEASIBLE"
+    # `solver` holds the last solution: of the model, or of its fixed clone (same variable indices) if a level failed
+    schedule = _extract_schedule(ci, solver, b, fz.ops, fz.removal)
+    breaks = _extract_breaks(ci, solver, break_vars)
+    value, bound = _value_and_bound(ci, objective, solver, schedule, breaks, run.statuses, run.values, run.bounds)
+    return CpSatResult(name, schedule, value, bound, run.wall, breaks, tuple(run.values), run.wall_limited,
+                       run.completed)
+
+
+# --- building the model (math/12 sections 1-6), in the order `solve` calls it --------------------------------------
+
+@dataclass(frozen=True, slots=True)
+class _Frozen:
+    """The snapshot's fixed part in operation indices (empty without a snapshot)."""
+    ops: dict[int, FrozenOperation]  # frozen operation -> its entry in the snapshot (C7)
+    removal: dict[int, tuple]  # op -> (share, forced start, free workers, booked worker), C7^o
+    end_of: dict[int, int]  # frozen op -> its end: realized, expected, or the forced end of its pending removal
+    t: int  # the snapshot's time (0 without one)
+
+
+def _frozen_part(ci: CompiledInstance, snapshot: Snapshot | None) -> _Frozen:
     frozen = {ci.op_index[f.order_id, f.op_id]: f for f in snapshot.frozen} if snapshot else {}
-    # op -> (share, forced start, free workers, booked worker), C7^o
     removal = forced_removals(ci, snapshot) if snapshot else {}
     end_of = {o: f.end for o, f in frozen.items()} | {o: s + ci.shares[o][i].length
                                                      for o, (i, s, *_) in removal.items()}
-    t = snapshot.t if snapshot else 0
+    return _Frozen(frozen, removal, end_of, snapshot.t if snapshot else 0)
 
-    def durations(o: int) -> list[int]:
-        return [p for _, p in ci.options[o]] or [ci.fixed_duration[o]]
 
-    # trivial horizon: after the last fixed time point, every free operation in sequence on its slowest machine (with
-    # a calendar: from the next working morning on, each one's shares inside the shift and outside 12:00-13:00)
-    base = max([*ci.release, t, *end_of.values()])
-    free_ops = [o for o in ci.topo_order if o not in frozen]
+def _horizon(ci: CompiledInstance, fz: _Frozen, cal, horizon_cap: int | None) -> int:
+    """Trivial horizon: after the last fixed time point, every free operation in sequence on its slowest machine (with
+    a calendar: from the next working morning on, each one's shares inside the shift and outside 12:00-13:00); at most
+    `horizon_cap` (0 or None: no cap), at least the last fixed time point."""
+    base = max([*ci.release, fz.t, *fz.end_of.values()])
+    free_ops = [o for o in ci.topo_order if o not in fz.ops]
     horizon = (serial_end(ci, base, free_ops) if cal is not None
-               else base + sum(max(durations(o)) for o in free_ops))
-    if horizon_cap:  # 0: the full horizon
+               else base + sum(max([p for _, p in ci.options[o]] or [ci.fixed_duration[o]]) for o in free_ops))
+    if horizon_cap:
         horizon = max(min(horizon, horizon_cap), base)
-    model = cp_model.CpModel()
-    starts: list[cp_model.IntVar] = []
-    ends: list[cp_model.IntVar] = []
-    choice: list[list[tuple[int, cp_model.IntVar]]] = []  # per op: (machine, x_{o,m}); empty without machine
-    per_machine: list[list[cp_model.IntervalVar]] = [[] for _ in range(ci.n_machines)]
-    per_worker: list[list[cp_model.IntervalVar]] = [[] for _ in ci.worker_ids]
-    # occupy their machine through the run's span (C9) or through their batch slot (C10)
-    in_run = {o for g in ci.machine_groups for o in g} | {o for o in range(ci.n_ops) if ci.batch_capacity[o] > 1}
-    # s-batch operations (math/08): their length and machine interval come from their slot (C15)
-    s_ops = {o for o in range(ci.n_ops) if ci.s_setup[o] is not None and o not in frozen}
-    in_run |= s_ops
+    return horizon
+
+
+@dataclass(slots=True)
+class _Build:
+    """The model under construction: what the builders add to, and the variables the output reads."""
+    model: cp_model.CpModel
+    ci: CompiledInstance
+    horizon: int
+    per_machine: list[list[cp_model.IntervalVar]]  # the intervals per machine, for C5
+    per_worker: list[list[cp_model.IntervalVar]]  # the intervals per worker, for C12
+    starts: list[cp_model.IntVar] = field(default_factory=list)
+    ends: list[cp_model.IntVar] = field(default_factory=list)
+    choice: list[list[tuple[int, cp_model.IntVar]]] = field(default_factory=list)  # per op: (machine, x_{o,m})
+    share_lits: dict[int, list[list[tuple[int, cp_model.IntVar]]]] = field(default_factory=dict)  # op -> per share
+    slot_of: dict[int, list[tuple[cp_model.IntVar, list]]] = field(default_factory=dict)  # batch op -> [(y_oj, shares)]
+    s_slots: dict[int, list[tuple]] = field(default_factory=dict)  # s-batch op -> [(y_oj, shares, slot id)]
+    frozen_workers: dict[int, list[tuple[int, cp_model.IntVar]]] = field(default_factory=dict)  # pending removals
+
+
+def _add_operations(b: _Build, fz: _Frozen, in_run: set[int], s_ops: set[int]) -> None:
+    """Start, end and machine choice per operation in index order: frozen ones fixed (C7), free ones C1, C2, C4, C6."""
     frozen_batches: set[tuple] = set()
+    for o in range(b.ci.n_ops):
+        if (f := fz.ops.get(o)) is not None:
+            _add_frozen_operation(b, fz, o, f, in_run, frozen_batches)
+        else:
+            _add_free_operation(b, fz, o, in_run, s_ops)
 
-    for o in range(ci.n_ops):
-        if (f := frozen.get(o)) is not None:  # C7: fixed machine and times (realized, expected or forced end)
-            starts.append(model.new_constant(f.start))
-            ends.append(model.new_constant(end_of[o]))
-            if f.machine is None:
-                choice.append([])
-                continue
-            m = ci.machine_index[f.machine]
-            key = batch_key(ci, o, f)
-            if (o not in in_run and key is None) or (key is not None and key not in frozen_batches):
-                frozen_batches.add(key)  # a started batch (p- or s-batch) blocks its machine once
-                per_machine[m].append(model.new_fixed_size_interval_var(f.start, end_of[o] - f.start, f"frozen_{o}"))
-            choice.append([(m, model.new_constant(1))])
-            continue
-        starts.append(model.new_int_var(max(ci.release[o], t), horizon, f"S_{o}"))  # C4 and C6 as lower bound
-        ends.append(model.new_int_var(0, horizon, f"C_{o}"))
-        if (fixed := ci.fixed_duration[o]) is not None:  # C1': no machine, fixed duration
-            if o not in s_ops:
-                model.add(ends[o] == starts[o] + fixed)
-            choice.append([])
-            continue
-        lits = []
-        for m, p in ci.options[o]:
-            x = model.new_bool_var(f"x_{o}_{m}")
-            if o not in in_run:
-                per_machine[m].append(model.new_optional_fixed_size_interval_var(starts[o], p, x, f"a_{o}_{m}"))
-            lits.append((m, p, x))
-        model.add_exactly_one(x for _, _, x in lits)  # C1
+
+def _add_frozen_operation(b: _Build, fz: _Frozen, o: int, f: FrozenOperation, in_run: set[int],
+                          frozen_batches: set[tuple]) -> None:
+    """C7: fixed machine and times (realized, expected or forced end); a started batch blocks its machine once."""
+    model, ci = b.model, b.ci
+    b.starts.append(model.new_constant(f.start))
+    b.ends.append(model.new_constant(fz.end_of[o]))
+    if f.machine is None:
+        b.choice.append([])
+        return
+    m = ci.machine_index[f.machine]
+    key = batch_key(ci, o, f)
+    if (o not in in_run and key is None) or (key is not None and key not in frozen_batches):
+        frozen_batches.add(key)  # a started batch (p- or s-batch) blocks its machine once
+        b.per_machine[m].append(model.new_fixed_size_interval_var(f.start, fz.end_of[o] - f.start, f"frozen_{o}"))
+    b.choice.append([(m, model.new_constant(1))])
+
+
+def _add_free_operation(b: _Build, fz: _Frozen, o: int, in_run: set[int], s_ops: set[int]) -> None:
+    """S_o, C_o and x_{o,m}: one machine (C1), C = S + p (C2, or C1' without machine); release and t as lower bound
+    of S (C4, C6). An operation in a run or a slot gets its machine interval there; an s-batch member its end."""
+    model, ci = b.model, b.ci
+    b.starts.append(model.new_int_var(max(ci.release[o], fz.t), b.horizon, f"S_{o}"))
+    b.ends.append(model.new_int_var(0, b.horizon, f"C_{o}"))
+    if (fixed := ci.fixed_duration[o]) is not None:  # C1': no machine, fixed duration
         if o not in s_ops:
-            model.add(ends[o] == starts[o] + sum(p * x for _, p, x in lits))  # C2
-        choice.append([(m, x) for m, _, x in lits])
-    for o in range(ci.n_ops):
-        if o not in frozen:
-            for q in ci.predecessors[o]:
-                model.add(starts[o] >= ends[q])  # C3
-    for g in ci.machine_groups:
-        x_first = dict(choice[g[0]])
-        for q in g[1:]:  # C8: one machine for the whole run
-            for m, x in choice[q]:
-                model.add(x == x_first.get(m, 0))
-        span = model.new_int_var(0, horizon, f"span_{g[0]}")
-        for m, x in x_first.items():  # C9: the machine is blocked from the first start to the last end
-            blocked = model.new_optional_interval_var(starts[g[0]], span, ends[g[-1]], x, f"run_{g[0]}_{m}")
-            per_machine[m].append(blocked)
+            model.add(b.ends[o] == b.starts[o] + fixed)
+        b.choice.append([])
+        return
+    lits = []
+    for m, p in ci.options[o]:
+        x = model.new_bool_var(f"x_{o}_{m}")
+        if o not in in_run:
+            b.per_machine[m].append(model.new_optional_fixed_size_interval_var(b.starts[o], p, x, f"a_{o}_{m}"))
+        lits.append((m, p, x))
+    model.add_exactly_one(x for _, _, x in lits)  # C1
+    if o not in s_ops:
+        model.add(b.ends[o] == b.starts[o] + sum(p * x for _, p, x in lits))  # C2
+    b.choice.append([(m, x) for m, _, x in lits])
 
-    def shares_of(name: str, shares: Sequence[Share], start, end, present) -> list[list[tuple[int, cp_model.IntVar]]]:
-        """Worker choice per share of an operation (or a batch slot) in [start, end); `present`: 1 or the slot's
-        used literal. Returns per share [(worker, v)]."""
-        out = []
-        for i, sh in enumerate(shares):
-            lits = []
-            if sh.kind == "whole":  # interval terms must be affine: the duration as a variable
-                size = model.new_int_var(0, horizon, f"len_{name}_{i}")
-                model.add(size == end - start)
-            for z in sh.workers:
-                v = model.new_bool_var(f"v_{name}_{i}_{z}")
-                if sh.kind == "prefix":
-                    iv = model.new_optional_fixed_size_interval_var(start, sh.length, v, f"w_{name}_{i}_{z}")
-                elif sh.kind == "suffix":
-                    iv = model.new_optional_fixed_size_interval_var(end - sh.length, sh.length, v, f"w_{name}_{i}_{z}")
-                else:
-                    iv = model.new_optional_interval_var(start, size, end, v, f"w_{name}_{i}_{z}")
-                per_worker[z].append(iv)
-                lits.append((z, v))
-            model.add(sum(v for _, v in lits) == present)  # C11: one qualified worker per share
-            out.append(lits)
-        return out
 
-    share_lits: dict[int, list[list[tuple[int, cp_model.IntVar]]]] = {}  # op -> per share [(worker, v)]
-    families: dict[tuple, list[int]] = {}  # operations that may share a batch: same step, options, capacity, shares
+def _add_precedences(b: _Build, fz: _Frozen) -> None:
+    """C3: an operation starts at the earliest when its predecessors have ended."""
+    for o in range(b.ci.n_ops):
+        if o not in fz.ops:
+            for q in b.ci.predecessors[o]:
+                b.model.add(b.starts[o] >= b.ends[q])
+
+
+def _add_runs(b: _Build) -> None:
+    """C8: one machine for a whole run; C9: the machine is blocked from the run's first start to its last end."""
+    for g in b.ci.machine_groups:
+        x_first = dict(b.choice[g[0]])
+        for q in g[1:]:
+            for m, x in b.choice[q]:
+                b.model.add(x == x_first.get(m, 0))
+        span = b.model.new_int_var(0, b.horizon, f"span_{g[0]}")
+        for m, x in x_first.items():
+            blocked = b.model.new_optional_interval_var(b.starts[g[0]], span, b.ends[g[-1]], x, f"run_{g[0]}_{m}")
+            b.per_machine[m].append(blocked)
+
+
+def _add_shares(b: _Build, name: str, shares: Sequence[Share], start, end,
+                present) -> list[list[tuple[int, cp_model.IntVar]]]:
+    """C11: worker choice per share of an operation (or a batch slot) in [start, end), one qualified worker per share;
+    `present`: 1 or the slot's used literal. Returns per share [(worker, v)]."""
+    model = b.model
+    out = []
+    for i, sh in enumerate(shares):
+        lits = []
+        if sh.kind == "whole":  # interval terms must be affine: the duration as a variable
+            size = model.new_int_var(0, b.horizon, f"len_{name}_{i}")
+            model.add(size == end - start)
+        for z in sh.workers:
+            v = model.new_bool_var(f"v_{name}_{i}_{z}")
+            if sh.kind == "prefix":
+                iv = model.new_optional_fixed_size_interval_var(start, sh.length, v, f"w_{name}_{i}_{z}")
+            elif sh.kind == "suffix":
+                iv = model.new_optional_fixed_size_interval_var(end - sh.length, sh.length, v, f"w_{name}_{i}_{z}")
+            else:
+                iv = model.new_optional_interval_var(start, size, end, v, f"w_{name}_{i}_{z}")
+            b.per_worker[z].append(iv)
+            lits.append((z, v))
+        model.add(sum(v for _, v in lits) == present)
+        out.append(lits)
+    return out
+
+
+def _add_operation_shares(b: _Build, fz: _Frozen, s_ops: set[int]) -> None:
+    """The shares of every free operation outside a batch (a batch's shares belong to its slot)."""
+    ci = b.ci
     for o in range(ci.n_ops):
-        if o in frozen:
-            continue
-        if ci.batch_capacity[o] > 1:
+        if o not in fz.ops and ci.batch_capacity[o] <= 1 and ci.shares[o] and o not in s_ops:
+            b.share_lits[o] = _add_shares(b, str(o), ci.shares[o], b.starts[o], b.ends[o], 1)
+
+
+def _p_batch_families(ci: CompiledInstance, fz: _Frozen) -> dict[tuple, list[int]]:
+    """The free operations that may share a p-batch: same step, options, capacity and shares."""
+    families: dict[tuple, list[int]] = {}
+    for o in range(ci.n_ops):
+        if o not in fz.ops and ci.batch_capacity[o] > 1:
             families.setdefault((ci.step[o], ci.options[o], ci.batch_capacity[o], ci.shares[o]), []).append(o)
-        elif ci.shares[o] and o not in s_ops:
-            share_lits[o] = shares_of(str(o), ci.shares[o], starts[o], ends[o], 1)
-    slot_of: dict[int, list[tuple[cp_model.IntVar, list]]] = {}  # batch op -> [(y_oj, slot's share choice)]
+    return families
+
+
+def _add_p_batch_slots(b: _Build, families: dict[tuple, list[int]]) -> None:
+    """C10: per family one slot per operation; a used slot has a machine and a start, occupies the machine once and
+    holds at most the capacity; an operation in a slot takes its machine and start. One share set per slot."""
+    model = b.model
     for (_, options, capacity, shares), ops in families.items():
         used, slot_start, slot_machine, members = [], [], [], []
         for j in range(len(ops)):  # at most one slot per operation
             used.append(model.new_bool_var(f"batch_{ops[0]}_{j}"))
-            slot_start.append(model.new_int_var(0, horizon, f"T_{ops[0]}_{j}"))
+            slot_start.append(model.new_int_var(0, b.horizon, f"T_{ops[0]}_{j}"))
             slot_machine.append({m: model.new_bool_var(f"z_{ops[0]}_{j}_{m}") for m, _ in options})
             model.add(sum(slot_machine[j].values()) == used[j])
             for m, p in options:
-                per_machine[m].append(model.new_optional_fixed_size_interval_var(
+                b.per_machine[m].append(model.new_optional_fixed_size_interval_var(
                     slot_start[j], p, slot_machine[j][m], f"slot_{ops[0]}_{j}_{m}"))
             members.append([])
             if j:
                 model.add(used[j] <= used[j - 1])  # symmetry: slots are used from the front
         slot_shares = [[] for _ in ops]
         for j in range(len(ops) if shares else 0):
-            slot_end = model.new_int_var(0, horizon, f"E_{ops[0]}_{j}")  # affine end for the suffix interval
+            slot_end = model.new_int_var(0, b.horizon, f"E_{ops[0]}_{j}")  # affine end for the suffix interval
             model.add(slot_end == slot_start[j] + sum(p * slot_machine[j][m] for m, p in options))
-            slot_shares[j] = shares_of(f"{ops[0]}_{j}", shares, slot_start[j], slot_end, used[j])
+            slot_shares[j] = _add_shares(b, f"{ops[0]}_{j}", shares, slot_start[j], slot_end, used[j])
         for i, o in enumerate(ops):
             y = [model.new_bool_var(f"y_{o}_{j}") for j in range(i + 1)]  # symmetry: operation i uses a slot <= i
             model.add_exactly_one(y)
-            x_of = dict(choice[o])
+            x_of = dict(b.choice[o])
             for j, y_oj in enumerate(y):
-                model.add(starts[o] == slot_start[j]).only_enforce_if(y_oj)
+                model.add(b.starts[o] == slot_start[j]).only_enforce_if(y_oj)
                 for m, z in slot_machine[j].items():
                     model.add(z == x_of.get(m, 0)).only_enforce_if(y_oj)
                 members[j].append(y_oj)
-            slot_of[o] = [(y_oj, slot_shares[j]) for j, y_oj in enumerate(y)]
+            b.slot_of[o] = [(y_oj, slot_shares[j]) for j, y_oj in enumerate(y)]
         for j in range(len(ops)):
             model.add(sum(members[j]) <= capacity * used[j])
-    s_slots = _s_batch_slots(model, ci, s_ops, starts, ends, choice, per_machine, shares_of, horizon)
-    for o, entries in s_slots.items():
-        slot_of[o] = [(y, shares) for y, shares, _ in entries]
-    for intervals in per_machine:
-        model.add_no_overlap(intervals)  # C5
 
-    # frozen worker time: started shares as in the snapshot (a batch once), pending removals at the forced time
-    frozen_workers: dict[int, list] = {}
-    frozen_time: list[list[tuple[int, int]]] = [[] for _ in ci.worker_ids]  # what is fixed per worker (calendar)
+
+def _add_frozen_worker_time(b: _Build, fz: _Frozen, cal) -> list[list[tuple[int, int]]]:
+    """C7^o: started shares as fixed intervals of their worker as in the snapshot (a batch once); a pending removal at
+    its forced time, with a choice among the workers free then. Returns per worker the fixed time [from, to) (for
+    the calendar)."""
+    model, ci = b.model, b.ci
+    frozen_time: list[list[tuple[int, int]]] = [[] for _ in ci.worker_ids]
     seen: set[tuple] = set()
-    for o, f in frozen.items():
+    for o, f in fz.ops.items():
         if (key := batch_key(ci, o, f)) is not None and key in seen:
             continue
         seen.add(key)
@@ -245,12 +356,12 @@ def solve(
                     a = f.end - n
                 else:
                     a, n = f.start, f.end - f.start
-                per_worker[z := ci.worker_ids.index(w)].append(model.new_fixed_size_interval_var(a, n, f"fw_{o}"))
+                b.per_worker[z := ci.worker_ids.index(w)].append(model.new_fixed_size_interval_var(a, n, f"fw_{o}"))
                 frozen_time[z].append((a, a + n))
-        if o in removal:
-            i, s, free, booked = removal[o]
+        if o in fz.removal:
+            i, s, free, booked = fz.removal[o]
             n = ci.shares[o][i].length
-            if len(set(map(id, removal.values()))) > 1:  # several runs: each forced time assumes the others' workers
+            if len(set(map(id, fz.removal.values()))) > 1:  # several runs: each forced time assumes the others' workers
                 free = [booked]
             if cal is not None and len(free) > 1 and any(
                     s < day_start(cal, d) + cal.break_latest + cal.break_length
@@ -258,175 +369,227 @@ def solve(
                 free = free[:1]  # near a break: one worker, so that its forced postponement (C14^f) is known
             if len(free) == 1:
                 frozen_time[free[0]].append((s, s + n))
-            frozen_workers[o] = []
+            b.frozen_workers[o] = []
             for z in free:
                 v = model.new_bool_var(f"v_removal_{o}_{z}")
-                per_worker[z].append(model.new_optional_fixed_size_interval_var(s, ci.shares[o][i].length, v,
-                                                                                f"w_removal_{o}_{z}"))
-                frozen_workers[o].append((z, v))
-            model.add_exactly_one(v for _, v in frozen_workers[o])
-    # a pair the hint breaks is left out: with it the hint completion is INFEASIBLE (2026-11-27, phantoms whose
-    # signatures became equal since the last call); a subset of the pairs keeps the optimum (math/12 §6)
+                b.per_worker[z].append(model.new_optional_fixed_size_interval_var(s, ci.shares[o][i].length, v,
+                                                                                  f"w_removal_{o}_{z}"))
+                b.frozen_workers[o].append((z, v))
+            model.add_exactly_one(v for _, v in b.frozen_workers[o])
+    return frozen_time
+
+
+def _add_symmetry(b: _Build, fz: _Frozen, symmetry: Sequence[tuple[int, int]],
+                  hint: Sequence[Assignment] | None) -> None:
+    """S_a <= S_b per pair of free operations (phantoms, math/33). A pair the hint breaks is left out: with it the hint
+    completion is INFEASIBLE (2026-11-27, phantoms whose signatures became equal since the last call); a subset of
+    the pairs keeps the optimum (math/12 §6)."""
+    ci = b.ci
     hinted_start = {ci.op_index[a.order_id, a.op_id]: a.start for a in hint or ()}
-    for a, b in symmetry:
-        if a not in frozen and b not in frozen and not hinted_start.get(a, -1) > hinted_start.get(b, horizon):
-            model.add(starts[a] <= starts[b])
-    hinted = defaultdict(list)  # worker -> [from, to) of the hint's shares, to hint breaks and overtime too
+    for a, c in symmetry:
+        if a not in fz.ops and c not in fz.ops and not hinted_start.get(a, -1) > hinted_start.get(c, b.horizon):
+            b.model.add(b.starts[a] <= b.starts[c])
+
+
+def _hinted_worker_time(ci: CompiledInstance, hint: Sequence[Assignment] | None) -> dict[int, list[tuple[int, int]]]:
+    """Worker -> [from, to) of the hint's shares, to hint breaks and overtime too."""
+    hinted = defaultdict(list)
     for a in hint or ():
         o = ci.op_index[a.order_id, a.op_id]
         for sh, w in zip(ci.shares[o], a.workers, strict=False):
             hinted[ci.worker_ids.index(w)].append(share_interval(sh, a.start, a.end))
-    calendar_vars, break_vars = (_calendar(model, ci, snapshot, horizon, per_worker, frozen_time, hinted)
-                                 if cal is not None else (None, []))
-    for intervals in per_worker:
-        model.add_no_overlap(intervals)  # C12 (with the calendar also C13 and the breaks, C14)
+    return hinted
 
+
+def _add_hints(b: _Build, fz: _Frozen, hint: Sequence[Assignment] | None) -> None:
+    """The hint's start, end, machine and workers per free operation (a warm start, not a constraint)."""
+    model, ci = b.model, b.ci
     for a in hint or ():
         o = ci.op_index[a.order_id, a.op_id]
-        if o in frozen:
+        if o in fz.ops:
             continue
-        model.add_hint(starts[o], a.start)
-        model.add_hint(ends[o], a.end)
-        for m, x in choice[o]:
+        model.add_hint(b.starts[o], a.start)
+        model.add_hint(b.ends[o], a.end)
+        for m, x in b.choice[o]:
             model.add_hint(x, ci.machine_ids[m] == a.machine)
-        for lits, w in zip(share_lits.get(o, ()), a.workers, strict=False):
+        for lits, w in zip(b.share_lits.get(o, ()), a.workers, strict=False):
             for z, v in lits:
                 model.add_hint(v, ci.worker_ids[z] == w)
-    # the hint's s-batches: per family the batches (an operation without batch id is one of its own) ranked by their
-    # member with the smallest index, batch r in slot r: slots are used from the front (used_j <= used_{j-1}) and
-    # every member i uses a slot <= i. (Until 2026-11-26 the slot of that member's position: a gap in the used slots,
-    # so the hint was infeasible and CP-SAT found no plan from about three days of orders on.)
+
+
+def _hint_s_batch_slots(b: _Build, hint: Sequence[Assignment] | None) -> None:
+    """The hint's s-batches: per family the batches (an operation without batch id is one of its own) ranked by their
+    member with the smallest index, batch r in slot r: slots are used from the front (used_j <= used_{j-1}) and
+    every member i uses a slot <= i. (Until 2026-11-26 the slot of that member's position: a gap in the used slots,
+    so the hint was infeasible and CP-SAT found no plan from about three days of orders on.)"""
+    ci = b.ci
+
     def batch_of(a: Assignment, o: int) -> tuple:
         return (ci.step[o], ci.shares[o], bool(ci.options[o])), (a.batch if a.batch is not None else ("own", o))
     lead: dict[tuple, int] = {}
     for a in hint or ():
-        if (o := ci.op_index[a.order_id, a.op_id]) in s_slots:
+        if (o := ci.op_index[a.order_id, a.op_id]) in b.s_slots:
             key = batch_of(a, o)
             lead[key] = min(lead.get(key, o), o)
     rank = {key: r for fam in {f for f, _ in lead}
             for r, key in enumerate(sorted((k for k in lead if k[0] == fam), key=lead.get))}
     for a in hint or ():
-        if (o := ci.op_index[a.order_id, a.op_id]) in s_slots:
+        if (o := ci.op_index[a.order_id, a.op_id]) in b.s_slots:
             j = rank[batch_of(a, o)]
-            for i, (y, _, _) in enumerate(s_slots[o]):
-                model.add_hint(y, i == j)
+            for i, (y, _, _) in enumerate(b.s_slots[o]):
+                b.model.add_hint(y, i == j)
 
-    if horizon - t > horizon_bound(ci):  # the spreads of the lexicographic weights rely on it (math/06 section 4)
-        raise AssertionError(f"horizon {horizon} - t {t} exceeds the bound {horizon_bound(ci)}")
-    solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = time_limit  # per level of a lexicographic objective
-    if deterministic_time is not None:
-        solver.parameters.max_deterministic_time = deterministic_time
-    solver.parameters.num_workers = workers
-    solver.parameters.random_seed = seed
-    # a lexicographic objective level by level (math/06 (O3)): minimize level i, keep it at most at its value, hint
-    # the solution to the next level; no weights, so no large coefficients. Exact if every level is solved to optimum
-    levels = objective.levels or (objective,)
-    if not objective.levels and objective.spread(ci) >= 2**53:  # solver values are doubles: exact only below 2^53
-        raise ValueError(f"objective {objective.name}: spread {objective.spread(ci)} too large for exact values")
-    values, bounds, statuses, wall, wall_limited, completed = [], [], [], 0.0, False, ""
-    if stop is not None:  # an engineering hook, not part of the model: the caller no longer wants the plan
-        def watch():  # bounded by the longest solve (each level and its presolve-off retry)
-            if stop.wait(2 * time_limit * len(levels) + 1):
-                # stop_search is lost while no level is solving (between two levels): repeat it until the next
-                # level's solve has seen it; the loop checks `stop` before each level, so one more level at most
-                for _ in range(STOP_REPEATS):
-                    solver.stop_search()
-                    time.sleep(0.1)
-        threading.Thread(target=watch, daemon=True).start()
-    for i, level in enumerate(levels):
-        if stop is not None and stop.is_set():
-            return CpSatResult("STOPPED", [], None, None, wall, wall_limited=True)
-        expr = level.cpsat(model, ci, starts, ends, horizon, calendar_vars)
-        model.minimize(expr)
-        if i == 0 and hint and len(model.proto.solution_hint.vars):
-            # complete the hint: from about five days of orders CP-SAT does not complete a partial hint within the limit
-            # although it is feasible (2026-11-26); with the hinted variables fixed the rest is found at once, and a
-            # complete hint gives the first solution directly. An infeasible hint is left as it is. The completion
-            # minimizes the first level over the free variables (2026-11-26: without an objective it placed the new
-            # orders anywhere, late, and with phantoms the search did not repair that within the limit)
-            fixed = model.clone()
-            fixed.clear_hints()
-            for j, value in zip(model.proto.solution_hint.vars, model.proto.solution_hint.values, strict=True):
-                fixed.add(fixed.get_int_var_from_proto_index(j) == value)
-            completion = cp_model.CpSolver()
-            completion.parameters.max_time_in_seconds = time_limit
-            completion.parameters.num_workers = workers
-            completion.parameters.random_seed = seed
-            if deterministic_time is not None:
-                completion.parameters.max_deterministic_time = deterministic_time
-            completed = completion.status_name(completion.solve(fixed))
-            if completed in ("OPTIMAL", "FEASIBLE"):
-                model.clear_hints()
-                for j in range(len(model.proto.variables)):
-                    model.add_hint(model.get_int_var_from_proto_index(j),
-                                   completion.value(fixed.get_int_var_from_proto_index(j)))
-            wall += completion.wall_time
+
+# --- solving -----------------------------------------------------------------------------------------------------
+
+
+@dataclass(slots=True)
+class _Levels:
+    """The outcome of solving the levels of an objective."""
+    statuses: list[int] = field(default_factory=list)  # per level solved (the last FEASIBLE if it kept the previous)
+    values: list[int] = field(default_factory=list)  # the solver's value per level with a solution of its own
+    bounds: list[int] = field(default_factory=list)
+    wall: float = 0.0
+    wall_limited: bool = False  # see CpSatResult
+    completed: str = ""  # status of the hint completion; "" without one
+    failed: str | None = None  # the status name if the first level found no solution
+    stopped: bool = False  # `stop` was set
+
+
+def _start_stop_watcher(solver: cp_model.CpSolver, stop: threading.Event, timeout: float) -> None:
+    """An engineering hook, not part of the model: the caller no longer wants the plan. `timeout` bounds the
+    thread by the longest solve (each level and its presolve-off retry)."""
+    def watch():
+        if stop.wait(timeout):
+            # stop_search is lost while no level is solving (between two levels): repeat it until the next
+            # level's solve has seen it; the loop checks `stop` before each level, so one more level at most
+            for _ in range(STOP_REPEATS):
+                solver.stop_search()
+                time.sleep(0.1)
+    threading.Thread(target=watch, daemon=True).start()
+
+
+def _complete_hint(model: cp_model.CpModel, completion: cp_model.CpSolver) -> str:
+    """Complete a partial hint: from about five days of orders CP-SAT does not complete a partial hint within the
+    limit although it is feasible (2026-11-26); with the hinted variables fixed the rest is found at once, and a
+    complete hint gives the first solution directly. An infeasible hint is left as it is. The completion minimizes
+    the first level (already the model's objective) over the free variables (2026-11-26: without an objective it
+    placed the new orders anywhere, late, and with phantoms the search did not repair that within the limit).
+    Returns the completion's status name."""
+    fixed = _fixed_to_hint(model)
+    completed = completion.status_name(completion.solve(fixed))
+    if completed in ("OPTIMAL", "FEASIBLE"):
+        _hint_solution(model, len(model.proto.variables), completion, fixed)
+    return completed
+
+
+def _solve_level(model: cp_model.CpModel, solver: cp_model.CpSolver, retry_infeasible: bool) -> tuple[int, float]:
+    """Solve; with `retry_infeasible` an INFEASIBLE is solved again without presolve: the previous level's solution
+    satisfies this model, so INFEASIBLE is wrong, but OR-Tools 9.15 presolve can reject a bound at exactly the
+    optimum (protocol 2026-11-11 (40)). Returns the status and the wall time."""
+    status = solver.solve(model)
+    wall = solver.wall_time
+    if status == cp_model.INFEASIBLE and retry_infeasible:
+        solver.parameters.cp_model_presolve = False
         status = solver.solve(model)
         wall += solver.wall_time
+        solver.parameters.cp_model_presolve = True
+    return status, wall
+
+
+def _keep_previous_level(model: cp_model.CpModel, solver: cp_model.CpSolver, level: Objective) -> float:
+    """No solution of this level within the limit although the previous level's solution is hinted (seen on the
+    schöne Welt, 2026-11-26): keep that solution, by solving the model with every variable fixed to it, so the
+    solver holds it for the output; the lower levels stay unoptimized. Returns the wall time."""
+    fixed = _fixed_to_hint(model)
+    fixed.clear_objective()
+    if solver.solve(fixed) not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+        raise RuntimeError(f"level {level.name}: the previous level's solution is lost")
+    return solver.wall_time
+
+
+def _solve_levels(model: cp_model.CpModel, solver: cp_model.CpSolver, new_solver: Callable[[], cp_model.CpSolver],
+                  levels: Sequence[Objective], expression: Callable[[Objective], cp_model.LinearExprT], *,
+                  complete_hint: bool, deterministic_time: float | None, stop: threading.Event | None) -> _Levels:
+    """A lexicographic objective level by level (math/06 (O3)): minimize level i, keep it at most at its value, hint
+    the solution to the next level; no weights, so no large coefficients. Exact if every level is solved to optimum.
+    `expression(level)` builds a level's term in the model; before the first level a partial hint is completed."""
+    run = _Levels()
+    for i, level in enumerate(levels):
         if stop is not None and stop.is_set():
-            return CpSatResult("STOPPED", [], None, None, wall, wall_limited=True)
-        if status == cp_model.INFEASIBLE and i > 0:
-            # the previous level's solution satisfies this model, so INFEASIBLE is wrong: OR-Tools 9.15 presolve
-            # can reject a bound at exactly the optimum (protocol 2026-11-11 (40)); retry this level without presolve
-            solver.parameters.cp_model_presolve = False
-            status = solver.solve(model)
-            wall += solver.wall_time
-            solver.parameters.cp_model_presolve = True
+            run.stopped = True
+            return run
+        expr = expression(level)
+        model.minimize(expr)
+        if i == 0 and complete_hint and len(model.proto.solution_hint.vars):
+            completion = new_solver()
+            run.completed = _complete_hint(model, completion)
+            run.wall += completion.wall_time
+        status, wall = _solve_level(model, solver, retry_infeasible=i > 0)
+        run.wall += wall
+        if stop is not None and stop.is_set():
+            run.stopped = True
+            return run
         if status in (cp_model.FEASIBLE, cp_model.UNKNOWN):  # stopped by a limit, not by a proof
-            wall_limited |= deterministic_time is None or solver.response_proto.deterministic_time < deterministic_time
+            run.wall_limited |= (deterministic_time is None
+                                 or solver.response_proto.deterministic_time < deterministic_time)
         if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
             if i == 0:
-                return CpSatResult(solver.status_name(status), [], None, None, wall, wall_limited=wall_limited,
-                                   hint_completion=completed)
-            # no solution of this level within the limit although the previous level's solution is hinted (seen on
-            # the schöne Welt, 2026-11-26): keep that solution, by solving the model with every variable fixed to
-            # it, so the solver holds it for the output; the lower levels stay unoptimized
-            fixed = model.clone()
-            fixed.clear_hints()
-            for j, value in zip(model.proto.solution_hint.vars, model.proto.solution_hint.values, strict=True):
-                fixed.add(fixed.get_int_var_from_proto_index(j) == value)
-            fixed.clear_objective()
-            if solver.solve(fixed) not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
-                raise RuntimeError(f"level {level.name}: the previous level's solution is lost")
-            wall += solver.wall_time
-            statuses.append(cp_model.FEASIBLE)
+                run.failed = solver.status_name(status)
+                return run
+            run.wall += _keep_previous_level(model, solver, level)
+            run.statuses.append(cp_model.FEASIBLE)
             break
-        statuses.append(status)
-        values.append(round(solver.value(expr)))
-        bounds.append(round(solver.best_objective_bound))
+        run.statuses.append(status)
+        run.values.append(round(solver.value(expr)))
+        run.bounds.append(round(solver.best_objective_bound))
         if i + 1 < len(levels):
-            model.add(expr <= values[-1])
-            model.clear_hints()
-            for j in range(len(model.proto.variables)):
-                v = model.get_int_var_from_proto_index(j)
-                model.add_hint(v, solver.value(v))
-    name = "OPTIMAL" if all(s == cp_model.OPTIMAL for s in statuses) else "FEASIBLE"
+            # only the variables the solution covers: a level without variables is a plain int, `expr <= value` then
+            # the Python bool True, and `model.add(True)` adds a constant variable; solver.value of it reads past the
+            # end of the response and gave a random hint value (2026-12-01, two runs with one seed differed)
+            solved = len(model.proto.variables)
+            model.add(expr <= run.values[-1])
+            _hint_solution(model, solved, solver, model)
+    return run
 
-    def chosen(lits) -> str:
-        return next(ci.worker_ids[z] for z, v in lits if solver.boolean_value(v))
 
-    # an s-batch of two or more members: the key of its member with the smallest index (no started batch has it)
+def _chosen_worker(ci: CompiledInstance, solver: cp_model.CpSolver, lits) -> str:
+    return next(ci.worker_ids[z] for z, v in lits if solver.boolean_value(v))
+
+
+def _s_batch_ids(ci: CompiledInstance, solver: cp_model.CpSolver, s_slots) -> dict[int, str]:
+    """Per member of an s-batch of two or more: the key of its member with the smallest index (no started batch has
+    it)."""
     by_slot: dict[int, list[int]] = defaultdict(list)
     for o, entries in s_slots.items():
         by_slot[next(slot for y, _, slot in entries if solver.boolean_value(y))].append(o)
-    s_batch_id = {o: "/".join(ci.op_keys[min(ops)]) for ops in by_slot.values() if len(ops) > 1 for o in ops}
+    return {o: "/".join(ci.op_keys[min(ops)]) for ops in by_slot.values() if len(ops) > 1 for o in ops}
+
+
+def _workers_of(ci: CompiledInstance, solver: cp_model.CpSolver, b: _Build, frozen, removal, o: int) -> list[str]:
+    """The worker per share of operation o: frozen as in the snapshot (a pending removal as chosen), a batch member
+    from its slot, otherwise its own choice."""
+    if o in frozen:
+        ws = list(frozen[o].workers)
+        if o in b.frozen_workers:
+            ws[removal[o][0]] = _chosen_worker(ci, solver, b.frozen_workers[o])
+        elif o in removal:  # a later member of a frozen batch: the removal of its first member
+            first = next(q for q in b.frozen_workers if (frozen[q].machine, frozen[q].start, frozen[q].end)
+                         == (frozen[o].machine, frozen[o].start, frozen[o].end))
+            ws[removal[o][0]] = _chosen_worker(ci, solver, b.frozen_workers[first])
+        return ws
+    if o in b.slot_of:
+        lits = next(sl for y, sl in b.slot_of[o] if solver.boolean_value(y))
+        return [_chosen_worker(ci, solver, share) for share in lits]
+    return [_chosen_worker(ci, solver, share) for share in b.share_lits.get(o, ())]
+
+
+def _extract_schedule(ci: CompiledInstance, solver: cp_model.CpSolver, b: _Build, frozen, removal) -> list[Assignment]:
+    s_batch_id = _s_batch_ids(ci, solver, b.s_slots)
     schedule = []
     for o in range(ci.n_ops):
-        if o in frozen:
-            ws = list(frozen[o].workers)
-            if o in frozen_workers:
-                ws[removal[o][0]] = chosen(frozen_workers[o])
-            elif o in removal:  # a later member of a frozen batch: the removal of its first member
-                lead = next(q for q in frozen_workers if (frozen[q].machine, frozen[q].start, frozen[q].end)
-                            == (frozen[o].machine, frozen[o].start, frozen[o].end))
-                ws[removal[o][0]] = chosen(frozen_workers[lead])
-        elif o in slot_of:
-            lits = next(sl for y, sl in slot_of[o] if solver.boolean_value(y))
-            ws = [chosen(share) for share in lits]
-        else:
-            ws = [chosen(share) for share in share_lits.get(o, ())]
-        m = next((m for m, x in choice[o] if solver.boolean_value(x)), None)
+        ws = _workers_of(ci, solver, b, frozen, removal, o)
+        m = next((m for m, x in b.choice[o] if solver.boolean_value(x)), None)
         order_id, op_id = ci.op_keys[o]
         # a started share with the snapshot's length where it differs from the planned one (the checker reads it)
         lengths = frozen[o].share_lengths if o in frozen else ()
@@ -434,22 +597,60 @@ def solve(
             lengths = ()
         schedule.append(Assignment(
             order_id=order_id, op_id=op_id, machine=None if m is None else ci.machine_ids[m],
-            start=solver.value(starts[o]), end=solver.value(ends[o]), workers=tuple(ws), share_lengths=lengths,
+            start=solver.value(b.starts[o]), end=solver.value(b.ends[o]), workers=tuple(ws), share_lengths=lengths,
             batch=frozen[o].batch if o in frozen else s_batch_id.get(o),
         ))
-    breaks = tuple(sorted((Break(worker=ci.worker_ids[z], start=b if isinstance(b, int) else solver.value(b))
-                           for z, b in break_vars),
-                          key=lambda b: (b.start, b.worker)))
-    if objective.levels:  # the combined value from the plan (exact Python integers, weights of (O3))
-        value = objective.evaluate(ci, schedule, breaks)
-        # lower bound: the optimal levels before the first one not proven, that one's bound, 0 below (levels >= 0)
-        k = next((i for i, st in enumerate(statuses) if st != cp_model.OPTIMAL), len(levels) - 1)
-        weights = level_weights(ci, levels)
-        bound = sum(w * v for w, v in zip(weights[:k], values[:k], strict=True)) + (
-            weights[k] * bounds[k] if k < len(bounds) else 0)  # a level without solution: no bound from it
-    else:
-        value, bound = round(solver.objective_value), round(solver.best_objective_bound)
-    return CpSatResult(name, schedule, value, bound, wall, breaks, tuple(values), wall_limited, completed)
+    return schedule
+
+
+def _extract_breaks(ci: CompiledInstance, solver: cp_model.CpSolver, break_vars) -> tuple[Break, ...]:
+    """One break per (worker, start); a start is a constant (taken, forced) or a variable."""
+    return tuple(sorted((Break(worker=ci.worker_ids[z], start=b if isinstance(b, int) else solver.value(b))
+                         for z, b in break_vars),
+                        key=lambda b: (b.start, b.worker)))
+
+
+def _value_and_bound(ci: CompiledInstance, objective: Objective, solver: cp_model.CpSolver, schedule, breaks,
+                     statuses, values, bounds) -> tuple[int, int]:
+    """The objective value of the plan and a lower bound on the optimum."""
+    if not objective.levels:
+        return round(solver.objective_value), round(solver.best_objective_bound)
+    # lexicographic: the combined value from the plan (exact Python integers, weights of (O3)); lower bound: the
+    # optimal levels before the first one not proven, that one's bound, 0 below (levels >= 0)
+    value = objective.evaluate(ci, schedule, breaks)
+    levels = objective.levels
+    k = next((i for i, st in enumerate(statuses) if st != cp_model.OPTIMAL), len(levels) - 1)
+    weights = level_weights(ci, levels)
+    bound = sum(w * v for w, v in zip(weights[:k], values[:k], strict=True)) + (
+        weights[k] * bounds[k] if k < len(bounds) else 0)  # a level without solution: no bound from it
+    return value, bound
+
+
+def _new_solver(time_limit: float, workers: int, seed: int, deterministic_time: float | None) -> cp_model.CpSolver:
+    solver = cp_model.CpSolver()
+    solver.parameters.max_time_in_seconds = time_limit
+    if deterministic_time is not None:
+        solver.parameters.max_deterministic_time = deterministic_time
+    solver.parameters.num_workers = workers
+    solver.parameters.random_seed = seed
+    return solver
+
+
+def _fixed_to_hint(model: cp_model.CpModel) -> cp_model.CpModel:
+    """A copy of `model` without hints, with every hinted variable fixed to its hint value."""
+    fixed = model.clone()
+    fixed.clear_hints()
+    for j, value in zip(model.proto.solution_hint.vars, model.proto.solution_hint.values, strict=True):
+        fixed.add(fixed.get_int_var_from_proto_index(j) == value)
+    return fixed
+
+
+def _hint_solution(model: cp_model.CpModel, n: int, solver: cp_model.CpSolver, solved: cp_model.CpModel) -> None:
+    """Replace the hints of `model` by the solution `solver` found for `solved` (`model` or a clone of it), for the
+    first n variables: only those the solution covers (a variable added after the solve has no value)."""
+    model.clear_hints()
+    for j in range(n):
+        model.add_hint(model.get_int_var_from_proto_index(j), solver.value(solved.get_int_var_from_proto_index(j)))
 
 
 def _calendar(model, ci: CompiledInstance, snapshot: Snapshot | None, horizon: int, per_worker, frozen_time,
@@ -529,13 +730,14 @@ def _clear_start(intervals: Sequence[tuple[int, int]], s: int, n: int) -> int:
     return s
 
 
-def _s_batch_slots(model, ci: CompiledInstance, s_ops: set[int], starts, ends, choice, per_machine, shares_of,
-                   horizon: int) -> dict[int, list[tuple]]:
+def _s_batch_slots(b: _Build, s_ops: set[int]) -> None:
     """s-batch slots per step (math/08 C15, spec section 4 (b)): slot j has used u_j, start T_j, end E_j, a machine
     choice g_{j,m} if its step has machines, and one share set over [T_j, E_j) present with u_j. Operation i of a
     family takes exactly one slot j <= i (symmetry), y_{o,j} => S_o = T_j, C_o = E_j and the slot's machine;
     E_j = T_j + p^su u_j + sum_o c_{o,j} with c_{o,j} = (p_{o,m} - p^su) of o if y_{o,j}, else 0; units <= c_s.
-    Returns per operation [(y_{o,j}, slot shares, slot id)]."""
+    Sets per operation `b.s_slots` [(y_{o,j}, slot shares, slot id)] and `b.slot_of` [(y_{o,j}, slot shares)]."""
+    model, ci, horizon = b.model, b.ci, b.horizon
+    starts, ends, choice, per_machine = b.starts, b.ends, b.choice, b.per_machine
     families: dict[tuple, list[int]] = defaultdict(list)  # one step, the same shares, with or without machine
     for o in sorted(s_ops):
         families[ci.step[o], ci.shares[o], bool(ci.options[o])].append(o)
@@ -560,7 +762,7 @@ def _s_batch_slots(model, ci: CompiledInstance, s_ops: set[int], starts, ends, c
                 for m, gm in g[j].items():  # the batch occupies its machine once (C5)
                     per_machine[m].append(model.new_optional_interval_var(t_slot[j], size, e_slot[j], gm,
                                                                          f"slot_{name}_{m}"))
-            slot_shares.append(shares_of(name, shares, t_slot[j], e_slot[j], used[j]) if shares else [])
+            slot_shares.append(_add_shares(b, name, shares, t_slot[j], e_slot[j], used[j]) if shares else [])
             contrib.append([])
             member.append([])
             if j:
@@ -586,7 +788,9 @@ def _s_batch_slots(model, ci: CompiledInstance, s_ops: set[int], starts, ends, c
             limit = cap if cap is not None else sum(ci.units[o] for o in ops)
             model.add(sum(ci.units[o] * y for o, y in member[j]) <= limit * used[j])  # units <= c_s
         slot_id += len(ops)
-    return out
+    b.s_slots = out
+    for o, entries in out.items():
+        b.slot_of[o] = [(y, shares) for y, shares, _ in entries]
 
 
 class Stopped(RuntimeError):

@@ -39,7 +39,7 @@
 | cpsat-k5-2-0 | 3 | 30.0 | 11.7 | 334 | 1667 | 11.7 | 128 | 36.1 | 8.0 | 1: 27, 2: 27, 3: 36 |
 | cpsat-k5-2-1 | 3 | 24.3 | 11.7 | 310 | 1722 | 12.0 | 175 | 38.1 | 7.5 | 1: 22, 2: 30, 3: 21 |
 
-## normal load (sw-kappa-constant-undisturbed, local runs, protocol (159))
+## normal load (sw-kappa-constant-undisturbed, local runs, protocol (163))
 
 Every day the default 4 orders of 5 telescopes, no disturbances, 3 measured + 1 runout day. Run on the laptop one at a time: not comparable in wall-clock terms with the Slurm runs above, and not part of the decision.
 
@@ -72,6 +72,6 @@ Candidates are the CP-SAT objectives; `rule` (dispatching) is the reference, not
 
 ## decision
 
-Criterion of protocol (153), refined after 58 of 66 rows had been seen; see protocol (158).
+Criterion of protocol (153), refined after 58 of 66 rows had been seen; see protocol (162).
 
 Leader `cpsat-k5-0-1`: mean tardy days 17.67 against rule 17.00, lower in 3 of 6 (load, seed) pairs. Clearly ahead: no. CP-SAT objective of the main experiments: lex(sum C_k, overtime) of (149).

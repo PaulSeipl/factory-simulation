@@ -349,4 +349,4 @@ With the OVERDUE event the means are unchanged on mk01 (overruns are seen throug
 | 2026-11-28 | 5298a3a | $O^{\mathrm{fr}}_t$ only what still fits the snapshot, per machine a prefix, breaks only if they fit (else the window stays free); found in the experiment smoke runs under disturbances. |
 | 2026-11-29 | 5298a3a | Triggers in working time: $\Delta S^{\mathrm{wk}}$ (start shift in shift minutes) and $\Delta S^{\mathrm{off}}$ (lost unattended off-shift time of a run); buffer trigger $\Delta B$, one-sided per on-time order (user). |
 | 2026-12-01 | uncommitted | Tolerance $\mathrm{tol}^{\mathrm{ot}}$ on planned overtime in the repair's shift window (user); against replan cascades, protocol (152). |
-| 2026-12-02 | uncommitted | $\mathrm{tol}^{\mathrm{ot}} = 15$ for the main experiments (user), protocol (155). |
+| 2026-12-02 | uncommitted | $\mathrm{tol}^{\mathrm{ot}} = 15$ for the main experiments (user), protocol (159). |

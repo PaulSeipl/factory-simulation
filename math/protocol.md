@@ -8,7 +8,38 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
-## 2026-12-03 (161) — Decision runs of the release norm (N5): the criterion of (151) fails; bind all — uncommitted
+## 2026-12-03 (166) — Merge of the CP-SAT refactor (PR #3) into the open work; protocol renumbered — uncommitted
+
+- **Decided (user, 2026-12-03):**
+  - Commit the open work, then merge `origin/main`, which holds the CP-SAT refactor.
+  - From `results/`, commit only scripts, tables, rows and logs, not the large per-run files.
+- **Done:**
+  - Commit `d4018be` holds the open work of (158)–(165).
+  - `.gitignore` now ignores in `results/`: `**/plans/`, `*-decisions.jsonl`, `*-instance.json` and
+    `*-schedule.json`. Files tracked before stay tracked. Commit `d4018be` is 2.2 MB in 171 files; without these
+    patterns `results/norm-crit/` alone was about 336 MB.
+  - Merged `origin/main` (`e3de6cb`). The only conflict was in this protocol: both branches had numbered their
+    entries (154)–(157).
+  - The entries of this branch were renumbered: (154)–(161) became (158)–(165), together with every reference to
+    them:
+    - inside these entries;
+    - math/05 (change log), math/12 §7c, math/14 and math/33;
+    - `scripts/make_main_experiments.py` and `scripts/make_kappa_normal_experiments.py`;
+    - `results/kappa-sweep/table.py`, and `table.md` regenerated.
+  - The entries (154)–(157) of `origin/main` keep their numbers.
+  - The edit to `cpsat.py` for passing on unused level time was undone before the merge (user). It is to be written
+    against the refactored level loop.
+- **Found:**
+  - The refactor contains one change of behaviour, `af74219` (154): the random hint between lexicographic levels.
+  - The κ-sweep (job 238047, `62abc4d`) and the normal-load runs of (163) (`6f3609c+dirty`) predate that fix.
+  - (155) found no effect on any reproducible configuration. In the `sw-*` configurations the bug fires, but those
+    runs are wall-limited with 8 threads and not reproducible per seed anyway; the size of its effect there was not
+    measured.
+  - The main experiments run on the fixed code.
+  - The full test suite on the merged tree passes: 2139 tests, 18 min.
+- **Open:** none from the merge.
+
+## 2026-12-03 (165) — Decision runs of the release norm (N5): the criterion of (151) fails; bind all — uncommitted
 
 - **Decided (user, 2026-12-03):** copy the results of job 239007 back, evaluate the criterion of (151) as it was fixed
   before the runs, compare the solo run with its paired twin.
@@ -42,12 +73,12 @@ the commits and the change logs of the component files and are therefore shorter
   spread of CP-SAT for the main experiments (more seeds or repeated runs). `results/norm-crit/` holds 336 MB (plan
   files); not committed.
 
-## 2026-12-02 (160) — Main experiments: 60 s per full call for CP-SAT and the GA, two more undisturbed configs — uncommitted
+## 2026-12-02 (164) — Main experiments: 60 s per full call for CP-SAT and the GA, two more undisturbed configs — uncommitted
 
 - **Decided (user 2026-12-02, relayed by the session "Timo Vision Experimente"):**
   - every full call (start plan, nesting/arrival) gets 60 s, the same for CP-SAT and the GA; triggered calls stay
     30 s for both. This carries out "both get the same wall clock" of [14](14_genetic-algorithm.md) (2026-11-30),
-    which the GA's 30 s per full call against CP-SAT's 120 s of (157) did not; it answers the open point of (157);
+    which the GA's 30 s per full call against CP-SAT's 120 s of (161) did not; it answers the open point of (161);
   - two more configurations: `main-peak-undisturbed` and `main-constant-undisturbed` (the plain schöne Welt), seeds
     1-5, same settings, 5 policies; constant/load95 not decided;
   - no portfolio (CP-SAT and GA in parallel) and no GA warm start for CP-SAT in the rolling plan.
@@ -55,7 +86,7 @@ the commits and the change logs of the component files and are therefore shorter
   levels: lexicographic 15 s, with phantoms 12 s, weighted 20 s, flow 30 s per level) and as `time_limit` (the GA per
   full call); 5 configurations, 2 x 5 x 7 + 3 x 5 x 5 = 145 runs. DRY listing (fake `lscpu`, 16 cores): every run
   once, lanes 37/36/36/36, load95 runs 14-16 and undisturbed runs 15 per lane. No code change in `src/`.
-- **Found (runtime estimate, own, from the rows of job 238047 as in (156)):** load95 runs: about 20 full calls x 60 s
+- **Found (runtime estimate, own, from the rows of job 238047 as in (160)):** load95 runs: about 20 full calls x 60 s
   (20 min) plus about 200-230 triggered calls of 30 s or less (the sweep's calls scaled by 20/9 and lowered by
   about a third through the tolerance), about 1.5-2 h per run, up to about 3.5 h; 60 runs about 100-120 run-hours.
   Undisturbed: no triggered calls, at most about 20 min per run (less where CP-SAT proves a level optimal early);
@@ -64,14 +95,14 @@ the commits and the change logs of the component files and are therefore shorter
 - **Open:** OBJECTIVE (flow not accepted by the user yet) and NORM (job 239007) stay placeholders; constant/load95;
   second-model review and user OK before `sbatch`.
 
-## 2026-12-02 (159) — Best κ weightings at normal load (constant, undisturbed) — uncommitted
+## 2026-12-02 (163) — Best κ weightings at normal load (constant, undisturbed) — uncommitted
 
 - **Decided (user, 2026-12-02):**
-  - Check how the three best weightings of (158) do at normal load: "sw mit default orders jeden Tag und
+  - Check how the three best weightings of (162) do at normal load: "sw mit default orders jeden Tag und
     undisturbed. Nicht über das ganze Szenario".
   - References: the rule, the lexicographic CP-SAT objective and the flow objective (O10).
   - Run locally, not on Slurm. The cluster checkout is at `62abc4d` and lacks the uncommitted `objective` option
-    of (156).
+    of (160).
   - `results-abaki/` added to `.gitignore`.
 - **Done:**
   - `scripts/make_kappa_normal_experiments.py` writes `experiments/sw-kappa-constant-undisturbed.json`. Base is
@@ -80,11 +111,11 @@ the commits and the change logs of the component files and are therefore shorter
   - Policies: `rule`, `cpsat` (lexicographic), `cpsat-flow` (O10), `cpsat-k1-0-1`, `cpsat-k5-0-1`,
     `cpsat-k5-2-1`.
   - Every full call gets 40 s, as in the sweep: lexicographic 4 levels x 10 s, weighted 3 x 40/3 s, flow 2 x 20 s.
-    This uses the policy `time_limit` of (147), not the newer `call_time_limit` of (157).
+    This uses the policy `time_limit` of (147), not the newer `call_time_limit` of (161).
   - The 18 runs ran on the laptop one after the other with 8 threads (`6f3609c+dirty`). The log is in
     `results/kappa-sweep/log-constant-undisturbed.txt`; the rows are in
     `experiments/results/sw-kappa-constant-undisturbed/rows/`.
-  - `results/kappa-sweep/table.py` got a section for normal load, outside the decision of (158), and a column for
+  - `results/kappa-sweep/table.py` got a section for normal load, outside the decision of (162), and a column for
     lead time from acceptance (calendar days).
 - **Found** (means over 3 seeds; 12 orders accepted on the measured days per run):
 
@@ -103,7 +134,7 @@ the commits and the change logs of the component files and are therefore shorter
   - Every objective with $\sum C_k$ buys overtime to finish earlier, although no order is at risk. Flow (overtime
     only as the second level) buys the most: 1244 min for the shortest lead time of 2.1 days. $\kappa_O$ prices it
     as intended: overtime 1161, 749, 553 min against lead time 2.4, 2.7, 3.4 days for k1-0-1, k5-0-1, k5-2-1.
-  - Own reading: for the main experiments with flow (158), overtime at normal load is the price of short lead
+  - Own reading: for the main experiments with flow (162), overtime at normal load is the price of short lead
     times, not a sign of overload. `main-daily-undisturbed` will show the same.
   - Effective solver time differs despite the equal 40 s per call. The lexicographic and weighted objectives solve
     their tardiness and promise levels quickly (zero tardiness), so a run took about 2 min. Flow spends its 2 x 20 s
@@ -117,7 +148,7 @@ the commits and the change logs of the component files and are therefore shorter
   - Flow (O10) violates this decision: $\sum C_k$ stands above overtime, so it buys overtime for lead time (1244
     min at normal load).
   - Every weighted variant (O9) with $\kappa_C > 0$ violates it as well; $\kappa_O$ only sets the price.
-  - So the objective chosen by the rule of (153) in (158) is reopened by the user, not by the rule.
+  - So the objective chosen by the rule of (153) in (162) is reopened by the user, not by the rule.
 - **Proposal (own, not yet decided):** lex($\sum T_k$, $T^{\mathrm{pr}}$, $\sum \mathrm{sh}_k$, $\sum \mathrm{ot}$,
   $\sum C_k$).
   - The levels are tardiness, promises, cutoff-buffer shortfall, overtime and total completion, in that order.
@@ -126,7 +157,7 @@ the commits and the change logs of the component files and are therefore shorter
   - It differs from the standard lexicographic objective only in two places: the buffer and overtime levels swap,
     and $\sum C_k$ is added at the end.
   - Untested: neither in the sweep nor at normal load. More levels mean less wall time per level: at the 60 s per
-    full call of (160), 12 s per level with 5 levels.
+    full call of (164), 12 s per level with 5 levels.
   - Variant (user: "Oder die beiden als Gewichtung. Schwer zu sagen"): buffer and overtime as one weighted level,
     lex($\sum T_k$, $T^{\mathrm{pr}}$, $\kappa_S \sum \mathrm{sh}_k + \kappa_O \sum \mathrm{ot}$, $\sum C_k$). Own
     comparison: in the lexicographic version overtime may buy any buffer at any price, so at load 95 it may use up to
@@ -134,7 +165,7 @@ the commits and the change logs of the component files and are therefore shorter
     version sets a price, but the ratio $\kappa_S / \kappa_O$ must be chosen. $\sum C_k$ stays a level of its own
     below, so overtime never buys lead time in either version.
 - **Decided (user, 2026-12-02):** "Jegliche Ergebnisse die wir bisher haben (außer vielleicht bezüglich norm und
-  phantome) sind nicht feste Ergebnisse." The objective choice of (158) is a provisional result, not a fixed one.
+  phantome) sind nicht feste Ergebnisse." The objective choice of (162) is a provisional result, not a fixed one.
 - **Open:**
   - The user's OK on the proposal, and a short test (normal load and load 95, 3 seeds) before the main
     experiments.
@@ -142,7 +173,7 @@ the commits and the change logs of the component files and are therefore shorter
     new (O11).
   - Local laptop runs on a dirty commit: comparable only with each other.
 
-## 2026-12-02 (158) — Evaluation of the κ-sweep (147): CP-SAT objective of the main experiments — uncommitted
+## 2026-12-02 (162) — Evaluation of the κ-sweep (147): CP-SAT objective of the main experiments — uncommitted
 
 - **Decided:**
   - Rule of (153), unchanged: the CP-SAT policy with the fewest tardy days, averaged over both loads and 3 seeds,
@@ -197,7 +228,7 @@ the commits and the change logs of the component files and are therefore shorter
     - It has fewer tardy days than the rule in only 3 of the 6 (load, seed) pairs (load 85: 12/12, 11/14, 18/10;
       load 95: 30/23, 19/21, 16/22). So it is not clearly ahead.
     - **CP-SAT objective of the main experiments: lex($\sum C_k$, overtime) of (149), i.e. `{"objective": "flow"}`
-      (156).**
+      (160).**
     - The outcome does not depend on the details of the refinement: the rule's 17.0 is below the mean of every one
       of the 10 candidates, so the condition "beats the rule on the mean" fails for all of them, whatever the
       tie-break or the pair threshold.
@@ -210,7 +241,7 @@ the commits and the change logs of the component files and are therefore shorter
       $\kappa_C = 1$.
   - The CP-SAT policies replan about 2.0 to 4.7 times as often as the rule (k25-2-0 at load 85: 85.7 against 43.3;
     k1-2-1 at load 95: 233 against 49.7). These are the cascades of (152); the sweep ran
-    without the tolerance of (155).
+    without the tolerance of (159).
 - **Open:**
   - Fill the placeholder `OBJECTIVE` in `scripts/make_main_experiments.py` with `{"objective": "flow"}`. That script
     belongs to the session "Experimente Slurm", so this session did not edit it.
@@ -221,7 +252,7 @@ the commits and the change logs of the component files and are therefore shorter
     the ranking is unaffected.
   - Thesis: (O9) and the κ-sweep as an explored variant, with this table.
 
-## 2026-12-02 (157) — Main experiments: peak from measured day 3, equal CP-SAT wall clock per call — uncommitted
+## 2026-12-02 (161) — Main experiments: peak from measured day 3, equal CP-SAT wall clock per call — uncommitted
 
 - **Decided (user 2026-12-02, "Peak ab Tag 3 und rechenzeit pro aufruf ausgegleichen"):** the peak of
   `main-peak-load95` covers measured days 3-7 (0-based), so two measured days follow it; every CP-SAT objective gets
@@ -230,19 +261,19 @@ the commits and the change logs of the component files and are therefore shorter
   nesting/arrival calls), split evenly over the levels of the policy's objective; excludes a policy `time_limit`;
   left out of the digest when None (the 22 existing configurations keep their digests, checked). The main configs
   set 120 s (the 4 levels x 30 s of the lexicographic objective): plain lexicographic 30 s per level, with phantoms
-  24 s (5 levels; before (156) 150 s per call), weighted (O9) 40 s, flow (O10) 60 s. `PEAK_START = 3` in
+  24 s (5 levels; before (160) 150 s per call), weighted (O9) 40 s, flow (O10) 60 s. `PEAK_START = 3` in
   `scripts/make_main_experiments.py`. Tests `test_call_time_limit_is_split_over_the_levels` (4 objectives, start
   plan and planner), `test_call_time_limit_excludes_a_policy_time_limit`. DRY listing unchanged (24/24/24/23).
 - **Open:** the GA keeps `time_limit` 30 s per full call against 120 s for CP-SAT (the
   comment of `make_schoene_welt_experiments.py` meant the same wall clock); user decision whether to give the GA
-  120 s too. Runtime estimate of (156): phantom calls slightly shorter, otherwise unchanged.
+  120 s too. Runtime estimate of (160): phantom calls slightly shorter, otherwise unchanged.
 
-## 2026-12-02 (156) — Main experiments prepared: three configurations, two placeholders, flow objective as an option — uncommitted
+## 2026-12-02 (160) — Main experiments prepared: three configurations, two placeholders, flow objective as an option — uncommitted
 
 - **Decided (user 2026-12-02, relayed by the session "Timo Vision Experimente", in the user's words "GA mit Phantome,
   3 Configs mit 5 Seeds, 10 Tage"):** main experiments on daily/load95, peak/load95 and daily/undisturbed, seeds 1-5,
   10 measured days. Every policy of the schöne-Welt configurations stays, the GA with phantoms included; this revises
-  (153) "the GA runs without phantoms". `overtime_tolerance` 15 in every policy (155).
+  (153) "the GA runs without phantoms". `overtime_tolerance` 15 in every policy (159).
 - **Done:**
   - `scripts/make_main_experiments.py` writes `experiments/main-daily-load95.json`, `main-peak-load95.json`,
     `main-daily-undisturbed.json`. It takes `config()` of `make_schoene_welt_experiments.py` unchanged and sets seeds,
@@ -282,7 +313,7 @@ the commits and the change logs of the component files and are therefore shorter
     `time_limit` should equalize them is a user decision; the GA has no per-policy limit.
   - Second-model review and user OK before `sbatch`.
 
-## 2026-12-02 (155) — Overtime tolerance 15 min for the main experiments — uncommitted
+## 2026-12-02 (159) — Overtime tolerance 15 min for the main experiments — uncommitted
 
 - **Decided (user, 2026-12-02, "Ja, 15 setzen"):** every policy of the main experiments (CP-SAT and GA alike, the
   tolerance acts in the repair, not in the planner) sets `"overtime_tolerance": 15`. Basis: (152), seeds 1-3.
@@ -295,7 +326,7 @@ the commits and the change logs of the component files and are therefore shorter
   the rule of (153) that picks the objective from the sweep compares the policies under the same condition and
   stays valid, but the absolute numbers are not those of the main experiments.
 
-## 2026-12-02 (154) — Slurm array script: two pinned lanes per whole node — uncommitted
+## 2026-12-02 (158) — Slurm array script: two pinned lanes per whole node — uncommitted
 
 - **Decided (user, 2026-12-02):** rebuild `scripts/slurm-array.sh` and `scripts/slurm.md` like the norm runs of the
   session "Kapazitätssignal (N1) aus dem Plan" (commit `967dcf8`), so every allocated node is fully used.
@@ -310,6 +341,133 @@ the commits and the change logs of the component files and are therefore shorter
   `sw-kappa-daily-load85` once each, lanes on CPUs 0-7,16-23 and 8-15,24-31.
 - **Open:** not yet run on the cluster; the next submission gets the second-model review (CLAUDE.md). What the
   neighbour lane costs CP-SAT: the solo run of the norm runs (protocol (151)).
+## 2026-12-03 (157) — Review of the CP-SAT refactor branch; merge of main
+
+- **Decided (user):** the frozen horizon stays one working day (open point of (156) closed); fix the test lost in
+  (156); prepare the pull request.
+- **Done:** `test_stability::test_an_s_batch_is_fixed_only_with_all_its_members` restored: in `c43b283` its `def`
+  line was overwritten, so its body ran at the end of `test_after_a_free_operation_its_machine_stays_free` (both
+  checks still ran; the rows H-sbatch and H-until of `results/mutation-cpsat/mutants.csv` name this test). Merged
+  `origin/main` into the branch: its entries (146)–(153) of 2026-11-30/12-01 took the numbers of this branch, so the
+  branch's entries are renumbered (146)→(154), (147)→(155), (148)→(156), (149)→(157), with their references in
+  [12](12_cp-sat.md) and `results/hint-bug/measure.py`; the change-log rows of [12](12_cp-sat.md) are ordered by date.
+- **Found (review):** the stop watcher's timeout ($2 T L + 1$) leaves out the hint completion's own time limit, so a
+  stop in the last $T$ of such a solve is not seen (already in `main`; no wrong result, only no early end). The
+  calendar `execute` test compares the break time with the default `break_latest` (13:00) as a string.
+- **Open:** none.
+
+## 2026-12-02 (156) — math/12 in line with the code; tests for the C10 capacity and the frozen horizon — `c43b283`
+
+- **Decided (user):** fix the seven passages of [12](12_cp-sat.md) listed in (155); small hand tests for C8 and the
+  C10 capacity; tighten the weak asserts; check the frozen horizon (C7$^h$) too.
+- **Done:** [12](12_cp-sat.md): §2 the horizon of the static model, with pointers to §3 (cap), §7 (snapshot), §7b
+  (calendar); §3 p-batch families need equal shares, the s-batch hint by rank (§6); §4 levels solved one after
+  another, weights only for the reported value and bound; §6 the makespan cap guarantees "not worse than the hint";
+  §7, §7b FALLBACK to the rule plan; §7a the obsolete `NotImplementedError` removed; change-log row. Tests:
+  `test_batches::test_cpsat_batching_by_hand` with capacity 2 (three carriers, by hand: two in [5, 15), one in
+  [15, 25), makespan 26; 27 the other way round) and the oven starts asserted in every case;
+  `test_stability::test_what_no_longer_fits_the_snapshot_stays_free` (t = 1, nothing started: nothing planned at 0
+  is fixed) and `test_after_a_free_operation_its_machine_stays_free` (toy-carriers, R1's setup free: R2 on the same
+  printer stays free although independent); negative tests `test_an_objective_too_large_for_exact_values_is_refused`
+  and `test_a_horizon_above_its_bound_is_refused`. Tightened: the calendar `execute` test allows only C14 reports of
+  breaks after 13:00; the curing test asserts SPT's 35 (the comment claimed the rules agree; SPT packs first and
+  misses 25); the presolve test asserts that a level was retried without presolve; the s-batch hint test asserts
+  `hint_completion`; the level-without-solution test says why it may fail on another OR-Tools version; the mk10
+  warm-start comment says the cap makes it hold by construction. Mutation script extended by seven mutants of the
+  frozen horizon (`control/stability.py`, `sim/snapshot.py`).
+- **Found:** C8 had a hand test already (`test_carriers::test_cpsat_optimum_by_hand` kills the mutant): the finding
+  of (155) came from running the mutants on eight test files only; no new C8 test. The C10 capacity had none that
+  binds (capacity 3 for three carriers, or none): now killed by the capacity-2 case. Frozen horizon: the code
+  (`frozen_keys`, `with_frozen_horizon`) matches C7$^h$ of [05](05_rescheduling-frozen-part.md) §3; of seven mutants
+  two survived all CP-SAT tests (only a prefix per machine; only what fits the started part): the `nesting` fixture
+  has no machine with two independent fixed operations and no plan before $t$; both are killed by the new tests.
+  The horizon is the same minute of the next working day ($t^{\mathrm{fr}}$, `same_time_working_days_later`), not
+  the current shift.
+- **Open:** none from (155). Whether the horizon should be the current shift instead of one working day (user).
+
+## 2026-12-01 (155) — Effect of the hint bug; CP-SAT model against the math; mutation test of the tests — `dc8499a`
+
+- **Decided (user):** measure the effect of the bug of (154) on a small configuration; check the CP-SAT model
+  against `math/`; check whether each test tests the right thing.
+- **Done:** `results/hint-bug/` (`measure.py`, `compare.py`, `probe.py`; CSV per configuration): the code before
+  the fix (`git archive 5298a3a src` in front of PYTHONPATH) twice against the fixed code, one thread,
+  deterministic limit. `results/mutation-cpsat/mutate.py`: 25 mutants of `cpsat.py`, each removing or weakening
+  one constraint, run against the CP-SAT tests (`mutants.csv`). Read the CP-SAT tests against their claims and
+  [12](12_cp-sat.md) against the code.
+- **Found (bug effect):** the bug fires only when a lexicographic level has no variables (`probe.py` counts them).
+  `tiny` (configuration of `tests/test_experiment.py`, no due dates): once per run, in the start plan; 30 seeds,
+  all rows equal in all three variants. `arrivals-rate4` (one thread): never fires (0 of 71 solves), 10 seeds equal.
+  schöne Welt (`sw-daily-undisturbed`, first 40 solves): 2 constant levels (`cpsat`), 3 (`cpsat-phantoms`), so it
+  fires there; but the `sw-*` configurations use 8 threads and a wall-clock limit of 30 s per call (with
+  `deterministic_time` 300 the wall clock decides; one run with work limit 5: 27 of 29 reschedulings stopped by
+  the wall clock, 51 min), so their results are not reproducible per seed anyway and the random hint only adds
+  to that noise; not measured further. No measured effect on any reproducible configuration.
+- **Found (model against the math):** the model implements C1–C15, C6$^b$, C7, C7$^b$, C7$^o$, C14$^f$ as
+  [12](12_cp-sat.md) §3, §7, §7a, §7b state. Text of [12](12_cp-sat.md) that contradicts the code or a later section
+  (reported, not changed): §2 horizon without $t$, the frozen part and the calendar (§7, §7b have them); §3 hint of
+  s-batches "slot of its member with the smallest index" (2026-11-19), replaced by the rank rule of §6 (2026-11-26);
+  §3 p-batch families also need equal shares in the code (`_p_batch_families` key), not stated; §4 "combined as one
+  weighted sum", but the levels are solved one after another ([06](06_due-dates.md) §4 states that); §6 "never worse
+  than the rule ... not guaranteed, neither implemented", but for the makespan with a hint the horizon cap of §3 is
+  that upper bound; §7 "the planner returns the current plan" and §7b "raises `RuntimeError`" without a solution,
+  but with workers and a calendar it returns the rule plan (FALLBACK, §6); §7a "raise `NotImplementedError` until
+  Task 4", obsolete. Code notes: a used p-batch slot may stay empty (C15 requires a member, C10 does not; harmless,
+  it only blocks); `_add_frozen_worker_time` counts runs by object identity of the `forced_removals` entries
+  (correct, since members of a run share one tuple, but fragile).
+- **Found (tests):** every mutant is killed (25 of 25), so no constraint can be removed unnoticed. C8 and the C10
+  capacity are killed only by large integration tests (schöne Welt s-batch hint; phantoms), not by a hand-computed
+  case. Claims stronger than the asserts: `test_cpsat_calendar::test_execute_with_cpsat_rescheduling` allows every
+  C14 violation (the comment: only breaks realized after 13:00); `test_worker_takes_other_work_during_the_rest` ("the
+  rules agree") checks only feasibility of the rule plan; `test_later_level_survives_a_wrong_presolve_infeasible`
+  does not assert that the retry ran (passes also when OR-Tools fixes presolve, then the branch is untested);
+  `test_hint_with_several_s_batches_per_family_gives_a_solution_at_once` does not assert `hint_completion`;
+  `test_warm_start_on_mk10_not_worse_than_the_best_rule` holds by construction (horizon cap). Fragile:
+  `test_a_lexicographic_level_without_solution_keeps_the_previous_one` needs level 3 to fail at work limit 0.05
+  (an OR-Tools version may solve it). Not tested: the spread `ValueError` and the horizon assert of `solve`.
+- **Open:** fix the [12](12_cp-sat.md) text (user to decide); hand tests for C8 and the C10 capacity; the weak asserts
+  above.
+
+## 2026-12-01 (154) — CP-SAT: random hint between lexicographic levels; refactor of `solve` — `af74219`, `8499870`, `5d9c908`, `ae56ab4`, `a936811`
+
+Worktree branch `worktree-cpsat-refactor` (from `5298a3a`; numbered after (145) of the main checkout).
+
+- **Decided (user):** refactor `planners/cpsat.py` `solve` (390 lines) into named functions, behavior-preserving,
+  one step at a time; first a safety net; fix the bug the safety net found before the refactor.
+- **Done:** safety net (not committed, it depends on the OR-Tools version): a pytest plugin records per test every
+  `CpSolver.solve` (hash of `str(model.proto)`, parameters, status, objective, hash of the solution) with 1 thread
+  and a deterministic limit of 2.0, over the 29 test files that use CP-SAT (204 tests, 3039 solves); two runs are
+  compared, and every refactor step must leave them unchanged. Coverage of `cpsat.py` on the CP-SAT tests 99% (not
+  reached: 315 horizon assert, 326 spread error, 391 "previous level's solution is lost", 499 frozen overrun past the
+  maximum overtime). Fix: the hint for the next level covers only the variables of the solved model
+  ([12](12_cp-sat.md) §6). Test `test_a_level_without_variables_hints_only_solved_variables` (fails without the fix).
+  Commit `af74219`. Refactor step 1: the duplicated code as `_new_solver`, `_fixed_to_hint`, `_hint_solution`; the
+  golden runs before and after are equal (0 of 205 tests differ). Commit `8499870`. Step 2: the output as
+  `_extract_schedule`, `_workers_of`, `_s_batch_ids`, `_extract_breaks`, `_value_and_bound`, the variables it reads in
+  `_Vars`; the golden check now also compares every `CpSatResult` of `solve` (without `wall_time`): equal. Commit
+  `5d9c908`. Step 3: the level loop as `_solve_levels` (outcome `_Levels`) with `_complete_hint`, `_solve_level`
+  (the presolve-off retry), `_keep_previous_level` and `_start_stop_watcher`; golden check equal. The recursion for
+  the capped horizon stays in `solve` (a wrapper would change which calls the check records; 10 lines). Commit
+  `ae56ab4`. Step 4: the model building as builders named after their constraints, called in the former order
+  (`_add_operations` C1, C2, C4, C6, C7; `_add_precedences` C3; `_add_runs` C8, C9; `_add_shares` C11;
+  `_add_p_batch_slots` C10; `_s_batch_slots` C15; `_add_frozen_worker_time` C7^o; `_add_symmetry`; `_add_hints`,
+  `_hint_s_batch_slots`), the snapshot's fixed part in `_Frozen`, the model and its variables in `_Build` (replaces
+  `_Vars`); `_s_batch_slots` takes `_Build` instead of nine arguments and a callback. `solve` has 77 lines (was 390).
+  Golden check equal. Commit `a936811`. Step 5: [12](12_cp-sat.md) §5 "Code structure" (constraint to function),
+  change-log rows in [12](12_cp-sat.md) and [08](08_serial-batches.md). No new symbols ([notation](notation.md)
+  unchanged).
+- **Found:** two runs of the unchanged code differed in 7 `test_experiment*` tests from the second solve on. Cause:
+  a lexicographic level without variables (a plain int, e.g. no tardiness terms) makes `expr <= value` the Python
+  bool True, and `model.add(True)` adds a constant variable; the loop that hints the next level read `solver.value`
+  of it, past the end of the response (OR-Tools does not check the index): a random hint value, so results with
+  one seed could differ between runs. Affects every run with a lexicographic objective, e.g. the start plan of
+  `experiment.run_one`; the size of the effect on earlier results is not measured (`test_same_seed_same_row` passed).
+- **Open:** whether results in `results/` changed by the bug (rerun of a small configuration with and without the
+  fix). Four lines of `cpsat.py` are still reached by no test (see Done), so the golden check does not cover them.
+  Merge into `main`: the main checkout has uncommitted entries (143)–(145) above (142), so the top of this file
+  conflicts. Thesis: §5 is implementation (no model change); the chapters in `../seipl27/Text` report no CP-SAT
+  numbers yet (grep 2026-12-01), so the bug moved no written number, but results computed before `af74219` with a
+  lexicographic objective must not go into it unchecked. Error path only: `_hinted_worker_time` now runs only with
+  a calendar (before, a hint with an unknown worker raised also without one).
 
 ## 2026-12-01 (153) — Exploration of norm, phantoms and objective closed; main experiments next — uncommitted
 

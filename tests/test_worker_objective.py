@@ -217,14 +217,25 @@ def test_levels_one_after_another():
     assert result.objective == sum(w * v for w, v in zip(level_weights(ci, objective.levels), values, strict=True))
 
 
-def test_later_level_survives_a_wrong_presolve_infeasible():
+def test_later_level_survives_a_wrong_presolve_infeasible(monkeypatch):
     # toy-workshop, snapshot at 589 from a disturbed run (protocol 2026-11-11 (40)): with OR-Tools 9.15 the bound
     # "level 1 <= 87" at exactly the level-1 optimum is INFEASIBLE with presolve and feasible without; solve retries
-    # that level without presolve
+    # that level without presolve. If an OR-Tools version fixes presolve, the retry no longer runs here and the last
+    # assert fails: then this fixture no longer covers the retry
     import json
+
+    from ortools.sat.python import cp_model
 
     from simulation.io.json_loader import read_model
     from simulation.sim.snapshot import Snapshot
+
+    presolve, solve_once = [], cp_model.CpSolver.solve
+
+    def recording(self, model, *args, **kwargs):
+        presolve.append(self.parameters.cp_model_presolve)
+        return solve_once(self, model, *args, **kwargs)
+
+    monkeypatch.setattr(cp_model.CpSolver, "solve", recording)
 
     root = Path(__file__).parent
     ci = compile_instance(read_model(root.parent / "data" / "instances" / "toy-workshop.json", Instance))
@@ -233,6 +244,7 @@ def test_later_level_survives_a_wrong_presolve_infeasible():
     result = solve(ci, worker_objective(Fraction(1, 60)), time_limit=5, workers=1, snapshot=snap, hint=plan)
     assert result.levels[0] == 87
     assert check_schedule(ci, result.schedule, snap, result.breaks) == []
+    assert False in presolve, "no level was retried without presolve"
 
 
 # --- cutoff slack (math/04_workers.md (O7), user 2026-11-11) ------------------------------------------------------
