@@ -8,6 +8,18 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-12-03 (170) — Test suite runs in parallel (pytest-xdist) — uncommitted
+
+- **Decided (user, 2026-12-03):** run the test suite on several workers by default.
+- **Done:** `pytest-xdist` 3.8.0 added to the dev group (`pyproject.toml`, `uv.lock`); `addopts = "-n auto"` in
+  `[tool.pytest.ini_options]`. One test serially for debugging: `pytest -n 0 <test>`.
+- **Found:** trial run with `-n auto` (12 workers): 2122 passed in 7:02 min; serial baseline from (166): 2139 tests
+  in 18 min. Tests write only to `tmp_path` and use no shared session fixtures; CP-SAT calls in tests use
+  `workers=1`. The wall time is now bounded by single long tests: `test_experiment_schoene_welt.py::test_a_short_run_per_policy_kind` (180 s),
+  `test_repair_skip.py` (113 s), `test_phantoms.py` (108 s).
+- **Open:** CP-SAT tests with a time limit (2–10 s) could miss the optimum under full CPU load and turn flaky; not seen
+  in one run.
+
 ## 2026-12-03 (169) — Call budget wired into the experiments; set in the main configurations — uncommitted
 
 - **Decided (user 2026-12-03, relayed by the session "κ-Sweep 238047 auswerten"):** time a lexicographic CP-SAT

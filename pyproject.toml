@@ -36,10 +36,13 @@ dev = [
     "ipykernel>=7.4.0",
     "matplotlib>=3.11.2",
     "pytest>=9.1.1",
+    "pytest-xdist>=3.8.0",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# parallel by default (pytest-xdist); debug one test serially with -n 0
+addopts = "-n auto"
 
 [tool.ruff]
 target-version = "py314"
