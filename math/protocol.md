@@ -8,6 +8,293 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-12-03 (161) — Decision runs of the release norm (N5): the criterion of (151) fails; bind all — uncommitted
+
+- **Decided (user, 2026-12-03):** copy the results of job 239007 back, evaluate the criterion of (151) as it was fixed
+  before the runs, compare the solo run with its paired twin.
+- **Done:** job 239007 (commit `967dcf8`, abakus21/22, two pinned lanes per node; tasks 6:22, 4:20 and 2:36 h, all
+  exit 0) wrote all 21 rows. Copied to `results/norm-crit/` with the Slurm logs (`239007_*.out`, each lane saw
+  `Cpus_allowed_list: 0-31`). `results/norm-crit/table.py` evaluates the criterion and writes `table.md`; the pool time
+  is counted in working days from the acceptance day to the nesting day, over the orders accepted on the 5 measured
+  days (warm-up 5 days).
+- **Found** (`acc_tardy_days`, mean over seeds 1-5, bind all -> norm 3 d + reserve):
+  - `cpsat-phantoms` 98.2 -> 71.8 (-27 %), lower in 5 of 5 seeds; `rule` 71.6 -> 58.8 (-18 %), lower in 4 of 5
+    (seed 5 +6 %). Broken promises unchanged (20.6 -> 20.4, 20.4 -> 20.2). Lead time from acceptance shorter
+    (11.24 -> 9.91 and 9.91 -> 8.76 days).
+  - Criteria (1)-(3) hold for both policies; the guard (4) fails for both: orders wait up to 3 working days in the pool
+    (cpsat-phantoms: 20 of 104 accepted orders, rule: 11 of 104; the rest 0-2).
+  - **Verdict by the criterion fixed beforehand: the norm does not enter the main experiments; release "bind all".**
+    The norm goes into the thesis as an explored variant, with this result: it lowers tardiness and lead time
+    clearly, at the price of up to 3 working days in the pool for about a tenth to a fifth of the orders.
+  - Solo against paired (norm3, cpsat-phantoms, seed 1): the same run alone on a node gave 96 tardy days, 316 replans,
+    156 min; next to a second lane 67, 265, 116 min. The solo run is not better, so the neighbour lane shows no cost.
+    The gap of 29 tardy days between two runs of one configuration and seed is CP-SAT's run-to-run spread (wall-clock
+    limits, 8 threads), far above the 7 % assumed in (151): single CP-SAT runs per seed are noisy, so the per-seed
+    counts of (2) for `cpsat-phantoms` carry little weight; the mean over 5 seeds is the firmer number.
+- **Decided (user, 2026-12-03, after the result):** release "bind all" in the main experiments. Reason (user): the
+  norm is a rule outside the planner that holds orders back, not part of the scheduling the thesis is about. The
+  results are kept as a possible outlook (future work); most likely not used in the thesis.
+- **Scenario, corrected:** `sw-daily-load95` has kind `daily`: every measured day is its own variant of order count
+  and sizes (e.g. seed 4: 7, 4, 7, 0 and 2 orders; exact mean only over the 5 measured days), warm-up and run-out
+  days are the mean 4 x 5. The forecast of the reserve and of the phantoms stays the mean, so it is not exact on
+  the measured days. Untested: normal load (85 %).
+- **Open:** the run-to-run
+  spread of CP-SAT for the main experiments (more seeds or repeated runs). `results/norm-crit/` holds 336 MB (plan
+  files); not committed.
+
+## 2026-12-02 (160) — Main experiments: 60 s per full call for CP-SAT and the GA, two more undisturbed configs — uncommitted
+
+- **Decided (user 2026-12-02, relayed by the session "Timo Vision Experimente"):**
+  - every full call (start plan, nesting/arrival) gets 60 s, the same for CP-SAT and the GA; triggered calls stay
+    30 s for both. This carries out "both get the same wall clock" of [14](14_genetic-algorithm.md) (2026-11-30),
+    which the GA's 30 s per full call against CP-SAT's 120 s of (157) did not; it answers the open point of (157);
+  - two more configurations: `main-peak-undisturbed` and `main-constant-undisturbed` (the plain schöne Welt), seeds
+    1-5, same settings, 5 policies; constant/load95 not decided;
+  - no portfolio (CP-SAT and GA in parallel) and no GA warm start for CP-SAT in the rolling plan.
+- **Done:** `scripts/make_main_experiments.py`: `CALL_TIME_LIMIT = 60` as `call_time_limit` (CP-SAT, split over the
+  levels: lexicographic 15 s, with phantoms 12 s, weighted 20 s, flow 30 s per level) and as `time_limit` (the GA per
+  full call); 5 configurations, 2 x 5 x 7 + 3 x 5 x 5 = 145 runs. DRY listing (fake `lscpu`, 16 cores): every run
+  once, lanes 37/36/36/36, load95 runs 14-16 and undisturbed runs 15 per lane. No code change in `src/`.
+- **Found (runtime estimate, own, from the rows of job 238047 as in (156)):** load95 runs: about 20 full calls x 60 s
+  (20 min) plus about 200-230 triggered calls of 30 s or less (the sweep's calls scaled by 20/9 and lowered by
+  about a third through the tolerance), about 1.5-2 h per run, up to about 3.5 h; 60 runs about 100-120 run-hours.
+  Undisturbed: no triggered calls, at most about 20 min per run (less where CP-SAT proves a level optimal early);
+  60 runs at most about 20 run-hours. Rule runs minutes. Sum about 120-140 run-hours, with 4 lanes about 1.3-1.5
+  days, more if a lane draws the long runs.
+- **Open:** OBJECTIVE (flow not accepted by the user yet) and NORM (job 239007) stay placeholders; constant/load95;
+  second-model review and user OK before `sbatch`.
+
+## 2026-12-02 (159) — Best κ weightings at normal load (constant, undisturbed) — uncommitted
+
+- **Decided (user, 2026-12-02):**
+  - Check how the three best weightings of (158) do at normal load: "sw mit default orders jeden Tag und
+    undisturbed. Nicht über das ganze Szenario".
+  - References: the rule, the lexicographic CP-SAT objective and the flow objective (O10).
+  - Run locally, not on Slurm. The cluster checkout is at `62abc4d` and lacks the uncommitted `objective` option
+    of (156).
+  - `results-abaki/` added to `.gitignore`.
+- **Done:**
+  - `scripts/make_kappa_normal_experiments.py` writes `experiments/sw-kappa-constant-undisturbed.json`. Base is
+    `sw-constant-undisturbed`, shortened like the sweep to 3 measured days and 1 runout day, seeds 1-3, no
+    triggers.
+  - Policies: `rule`, `cpsat` (lexicographic), `cpsat-flow` (O10), `cpsat-k1-0-1`, `cpsat-k5-0-1`,
+    `cpsat-k5-2-1`.
+  - Every full call gets 40 s, as in the sweep: lexicographic 4 levels x 10 s, weighted 3 x 40/3 s, flow 2 x 20 s.
+    This uses the policy `time_limit` of (147), not the newer `call_time_limit` of (157).
+  - The 18 runs ran on the laptop one after the other with 8 threads (`6f3609c+dirty`). The log is in
+    `results/kappa-sweep/log-constant-undisturbed.txt`; the rows are in
+    `experiments/results/sw-kappa-constant-undisturbed/rows/`.
+  - `results/kappa-sweep/table.py` got a section for normal load, outside the decision of (158), and a column for
+    lead time from acceptance (calendar days).
+- **Found** (means over 3 seeds; 12 orders accepted on the measured days per run):
+
+  | policy | tardy days | overtime [min] | buffer shortfall [min] | broken promises | mill h days 1–3 | lead time [d] |
+  |---|---|---|---|---|---|---|
+  | rule | 0 | 0 | 0 | 2.7 | 31.9 | 3.5 |
+  | cpsat (lexicographic) | 0 | 0 | 2698 | 0 | 28.1 | 5.1 |
+  | cpsat-flow | 0 | 1244 | 0 | 0 | 42.7 | 2.1 |
+  | cpsat-k1-0-1 | 0 | 1161 | 0 | 0 | 42.7 | 2.4 |
+  | cpsat-k5-0-1 | 0 | 749 | 0 | 0 | 42.7 | 2.7 |
+  | cpsat-k5-2-1 | 0 | 553 | 0 | 0 | 42.7 | 3.4 |
+
+  - No policy has a tardy order, so at normal load overtime and lead time tell the policies apart.
+  - The lexicographic objective has no reason to finish early. It finishes as late as the due date allows: lead
+    time 5.1 days, no overtime, 2698 min of cutoff-buffer shortfall, the fewest mill hours.
+  - Every objective with $\sum C_k$ buys overtime to finish earlier, although no order is at risk. Flow (overtime
+    only as the second level) buys the most: 1244 min for the shortest lead time of 2.1 days. $\kappa_O$ prices it
+    as intended: overtime 1161, 749, 553 min against lead time 2.4, 2.7, 3.4 days for k1-0-1, k5-0-1, k5-2-1.
+  - Own reading: for the main experiments with flow (158), overtime at normal load is the price of short lead
+    times, not a sign of overload. `main-daily-undisturbed` will show the same.
+  - Effective solver time differs despite the equal 40 s per call. The lexicographic and weighted objectives solve
+    their tardiness and promise levels quickly (zero tardiness), so a run took about 2 min. Flow spends its 2 x 20 s
+    on two real levels and took about 8 min. Every flow call and every weighted call stopped at the wall limit
+    (FEASIBLE). The lexicographic calls hit the wall limit in 4-7 of 8 reschedulings, but their start plans were
+    OPTIMAL.
+- **Decided (user, 2026-12-02, after these results):** "Überstunden die nur Durchlaufzeiten kaufen sollten nicht
+  drinnen sein. Einen Puffer mit Überstunden aufzubauen ist okay." Overtime may buy tardiness, promises and the
+  cutoff buffer, but not earlier completion alone.
+- **Found (consequence, own):**
+  - Flow (O10) violates this decision: $\sum C_k$ stands above overtime, so it buys overtime for lead time (1244
+    min at normal load).
+  - Every weighted variant (O9) with $\kappa_C > 0$ violates it as well; $\kappa_O$ only sets the price.
+  - So the objective chosen by the rule of (153) in (158) is reopened by the user, not by the rule.
+- **Proposal (own, not yet decided):** lex($\sum T_k$, $T^{\mathrm{pr}}$, $\sum \mathrm{sh}_k$, $\sum \mathrm{ot}$,
+  $\sum C_k$).
+  - The levels are tardiness, promises, cutoff-buffer shortfall, overtime and total completion, in that order.
+  - Overtime may buy the buffer, which is above it, but not $\sum C_k$, which is below it. $\sum C_k$ then only
+    pulls work into regular time (the idle capacity of (146)).
+  - It differs from the standard lexicographic objective only in two places: the buffer and overtime levels swap,
+    and $\sum C_k$ is added at the end.
+  - Untested: neither in the sweep nor at normal load. More levels mean less wall time per level: at the 60 s per
+    full call of (160), 12 s per level with 5 levels.
+  - Variant (user: "Oder die beiden als Gewichtung. Schwer zu sagen"): buffer and overtime as one weighted level,
+    lex($\sum T_k$, $T^{\mathrm{pr}}$, $\kappa_S \sum \mathrm{sh}_k + \kappa_O \sum \mathrm{ot}$, $\sum C_k$). Own
+    comparison: in the lexicographic version overtime may buy any buffer at any price, so at load 95 it may use up to
+    $\overline{\mathrm{ot}}$ every day (compare the 20-fold overtime of `repair_overtime`, (152)). The weighted
+    version sets a price, but the ratio $\kappa_S / \kappa_O$ must be chosen. $\sum C_k$ stays a level of its own
+    below, so overtime never buys lead time in either version.
+- **Decided (user, 2026-12-02):** "Jegliche Ergebnisse die wir bisher haben (außer vielleicht bezüglich norm und
+  phantome) sind nicht feste Ergebnisse." The objective choice of (158) is a provisional result, not a fixed one.
+- **Open:**
+  - The user's OK on the proposal, and a short test (normal load and load 95, 3 seeds) before the main
+    experiments.
+  - The implementation is in `experiment.py` and `objectives.py` (session "Experimente Slurm"); math/06 would get a
+    new (O11).
+  - Local laptop runs on a dirty commit: comparable only with each other.
+
+## 2026-12-02 (158) — Evaluation of the κ-sweep (147): CP-SAT objective of the main experiments — uncommitted
+
+- **Decided:**
+  - Rule of (153), unchanged: the CP-SAT policy with the fewest tardy days, averaged over both loads and 3 seeds,
+    sets the CP-SAT objective of the main experiments. If it is not clearly ahead of lex($\sum C_k$, overtime) of
+    (149), lex($\sum C_k$, overtime) is used.
+  - Refinement of "clearly ahead": this session proposed it, the parent session ("Timo Vision Experimente",
+    2026-12-02) approved it, and the user was informed. **It was fixed after 58 of 66 rows had been seen** (interim
+    leaders k1-0-1 = k5-0-1 = 17.7, rule 17.0). It was not changed after the last 8 rows came in.
+    - The 57 tardy days of (149) are not comparable with the sweep. (149) had 20 orders, 5 measured days, load 95
+      and phantoms, ran locally with one seed. The sweep has 12 orders, 3 measured days and no phantoms. In (149),
+      lex($\sum C_k$, overtime) tied the rule (57 = 57), so the rule serves as the bridge.
+    - The leader is clearly ahead only if it beats `rule` on the mean tardy days AND is lower in at least 5 of the
+      6 (load, seed) pairs.
+    - Ties between leaders: lower mean realized overtime, then fewer mean reschedulings, then smaller $\kappa_O$.
+  - Own reading of (153), not a new decision: the dispatching rule is the reference, not a candidate, because it is
+    not a CP-SAT objective.
+- **Done:**
+  - Rows and realized plans of Slurm job 238047 copied read-only to
+    `results-abaki/experiments/results/sw-kappa-daily-load{85,95}/` (`tar` over ssh, `scripts/slurm.md`
+    "Collecting"). Merged locally with `uv run experiment merge --out results-abaki/experiments/results`: no kappa run
+    missing. Nothing was submitted or changed on the cluster. `results-abaki/` (434 MB) is not git-ignored and is
+    not to be committed.
+  - `results/kappa-sweep/table.py` writes `results/kappa-sweep/table.md`. It contains:
+    - per policy and load, the mean over the seeds of tardy days, tardy orders, overtime,
+      `measured_buffer_shortfall`, broken promises and reschedulings;
+    - mill busy hours (mill1 + mill2, with setup and removal) in run days 1–3, from
+      `plans/<policy>-<seed>-realized.jsonl`. These are warm-up days, Monday 08:00 to Thursday 08:00, as in (146);
+    - the ranking over both loads, and the decision rule above as code (`decide`).
+  - Tardy days are `measured_tardy_days`; the rows carry no `acc_tardy_days`. Without a release norm both metrics
+    select the same orders: every row has a max pool time of 240 min, so every order is nested at 12:00 on its
+    acceptance day. The script asserts this.
+- **Found** (66 of 66 runs, commit `62abc4d`, mean tardy days):
+
+  | policy | load 85 | load 95 | both | overtime 85 / 95 [min] | replans 85 / 95 | mill h days 1–3, 85 / 95 |
+  |---|---|---|---|---|---|---|
+  | rule (reference) | 12.0 | 22.0 | 17.0 | 92 / 299 | 43 / 50 | 35.8 / 36.9 |
+  | cpsat-k1-0-1 | 15.7 | 19.7 | 17.7 | 234 / 396 | 117 / 164 | 36.9 / 39.2 |
+  | cpsat-k5-0-1 | 13.7 | 21.7 | 17.7 | 253 / 304 | 143 / 187 | 38.1 / 42.4 |
+  | cpsat-k5-2-1 | 13.3 | 24.3 | 18.8 | 199 / 310 | 126 / 175 | 36.9 / 38.1 |
+  | cpsat-k1-2-1 | 13.7 | 24.3 | 19.0 | 398 / 177 | 128 / 233 | 35.9 / 38.0 |
+  | cpsat-k25-2-1 | 17.7 | 23.0 | 20.3 | 88 / 216 | 112 / 156 | 35.9 / 40.4 |
+  | cpsat-k5-2-0 | 18.0 | 30.0 | 24.0 | 110 / 334 | 108 / 128 | 30.7 / 36.1 |
+  | cpsat-k25-0-1 | 25.0 | 23.3 | 24.2 | 227 / 142 | 127 / 149 | 36.9 / 36.3 |
+  | cpsat-k1-2-0 | 19.7 | 30.0 | 24.8 | 266 / 282 | 109 / 172 | 30.8 / 33.9 |
+  | cpsat-k25-2-0 | 21.7 | 32.7 | 27.2 | 88 / 428 | 86 / 162 | 30.8 / 31.9 |
+  | cpsat (lexicographic) | 28.0 | 35.7 | 31.8 | 183 / 321 | 121 / 147 | 29.7 / 29.0 |
+
+  - **Decision by the rule:**
+    - k1-0-1 and k5-0-1 tie for the lead at 17.67 tardy days. k5-0-1 leads by lower mean overtime (278.5 against
+      314.7 min).
+    - k5-0-1 has more mean tardy days than the rule (17.67 against 17.00).
+    - It has fewer tardy days than the rule in only 3 of the 6 (load, seed) pairs (load 85: 12/12, 11/14, 18/10;
+      load 95: 30/23, 19/21, 16/22). So it is not clearly ahead.
+    - **CP-SAT objective of the main experiments: lex($\sum C_k$, overtime) of (149), i.e. `{"objective": "flow"}`
+      (156).**
+    - The outcome does not depend on the details of the refinement: the rule's 17.0 is below the mean of every one
+      of the 10 candidates, so the condition "beats the rule on the mean" fails for all of them, whatever the
+      tie-break or the pair threshold.
+  - The role of $\kappa_C$ (3 seeds, no statistical test):
+    - Every weighted variant with $\kappa_C = 1$ beats the lexicographic objective (17.7–24.2 against 31.8 tardy
+      days), and the four best variants all have $\kappa_C = 1$. The ranges overlap: k25-0-1 ($\kappa_C = 1$)
+      24.2, k5-2-0 ($\kappa_C = 0$) 24.0.
+    - Own reading: this fits (146) and (149), a level that rewards early completion helps CP-SAT.
+    - The lexicographic objective also runs the fewest mill hours in days 1–3: 29–30 h, against 36–42 h with
+      $\kappa_C = 1$.
+  - The CP-SAT policies replan about 2.0 to 4.7 times as often as the rule (k25-2-0 at load 85: 85.7 against 43.3;
+    k1-2-1 at load 95: 233 against 49.7). These are the cascades of (152); the sweep ran
+    without the tolerance of (155).
+- **Open:**
+  - Fill the placeholder `OBJECTIVE` in `scripts/make_main_experiments.py` with `{"objective": "flow"}`. That script
+    belongs to the session "Experimente Slurm", so this session did not edit it.
+  - lex($\sum C_k$, overtime) itself was not in the sweep; the rule only bridges to it through the one (149) run.
+    The main experiments measure it directly.
+  - Residual risk of the metric: `measured` indexes days by nesting times, `by_acceptance` by sorted accept times.
+    Backlog orders with an earlier accept time could shift that index. The window is the same for every policy, so
+    the ranking is unaffected.
+  - Thesis: (O9) and the κ-sweep as an explored variant, with this table.
+
+## 2026-12-02 (157) — Main experiments: peak from measured day 3, equal CP-SAT wall clock per call — uncommitted
+
+- **Decided (user 2026-12-02, "Peak ab Tag 3 und rechenzeit pro aufruf ausgegleichen"):** the peak of
+  `main-peak-load95` covers measured days 3-7 (0-based), so two measured days follow it; every CP-SAT objective gets
+  the same wall clock per full call.
+- **Done:** `ExperimentConfig.call_time_limit` ([12](12_cp-sat.md) §7c): seconds per full CP-SAT call (start plan,
+  nesting/arrival calls), split evenly over the levels of the policy's objective; excludes a policy `time_limit`;
+  left out of the digest when None (the 22 existing configurations keep their digests, checked). The main configs
+  set 120 s (the 4 levels x 30 s of the lexicographic objective): plain lexicographic 30 s per level, with phantoms
+  24 s (5 levels; before (156) 150 s per call), weighted (O9) 40 s, flow (O10) 60 s. `PEAK_START = 3` in
+  `scripts/make_main_experiments.py`. Tests `test_call_time_limit_is_split_over_the_levels` (4 objectives, start
+  plan and planner), `test_call_time_limit_excludes_a_policy_time_limit`. DRY listing unchanged (24/24/24/23).
+- **Open:** the GA keeps `time_limit` 30 s per full call against 120 s for CP-SAT (the
+  comment of `make_schoene_welt_experiments.py` meant the same wall clock); user decision whether to give the GA
+  120 s too. Runtime estimate of (156): phantom calls slightly shorter, otherwise unchanged.
+
+## 2026-12-02 (156) — Main experiments prepared: three configurations, two placeholders, flow objective as an option — uncommitted
+
+- **Decided (user 2026-12-02, relayed by the session "Timo Vision Experimente", in the user's words "GA mit Phantome,
+  3 Configs mit 5 Seeds, 10 Tage"):** main experiments on daily/load95, peak/load95 and daily/undisturbed, seeds 1-5,
+  10 measured days. Every policy of the schöne-Welt configurations stays, the GA with phantoms included; this revises
+  (153) "the GA runs without phantoms". `overtime_tolerance` 15 in every policy (155).
+- **Done:**
+  - `scripts/make_main_experiments.py` writes `experiments/main-daily-load95.json`, `main-peak-load95.json`,
+    `main-daily-undisturbed.json`. It takes `config()` of `make_schoene_welt_experiments.py` unchanged and sets seeds,
+    `measure` 10 (warm-up and run-out 5 days as before), the tolerance and the placeholders. New names, so the
+    `sw-*` rows stay. Load95: 7 policies; undisturbed: 5, since `config()` adds the two triggered-GA variants only
+    under disturbance (without triggers they equal `cpsat`, `cpsat-phantoms`). 2 x 5 x 7 + 5 x 5 = 95 runs.
+  - **Placeholders** (constants at the top of the script, now holding the current defaults so the files validate):
+    (1) `OBJECTIVE`, by the rule of (153): the κ-sweep winner as `{"kappa": [...]}`, or `{"objective": "flow"}`;
+    now `{}`, the lexicographic objective. (2) `NORM`, by the criterion of (151) on job 239007; now None, bind all.
+    The digest changes when either is filled, so no row of a placeholder version is ever counted as final.
+  - **Flow objective as an option** ([06](06_due-dates.md) (O10)): `PolicyConfig.objective = "flow"` gives
+    lex($\sum_k C_k$, overtime) in every call (start plan, full and triggered, CP-SAT and the GA), phantoms inside
+    $\sum_k C_k$, no tardiness or promise level, exactly the patch of the arm `flow` of `results/norm-sw/run.py`
+    (149). Rejected with `kappa` and without scripted `days`. Left out of the digest when None: the digests of all
+    24 existing configurations are unchanged (dumped before and after). Tests in
+    `tests/test_experiment_schoene_welt.py`: two negative tests, the days check, and per policy kind (CP-SAT with
+    phantoms and triggered CP-SAT, CP-SAT with triggered GA, the GA with phantoms) that the start plan, the full and
+    the triggered planner all get it.
+  - DRY listing (fake `lscpu` of 16 cores): 95 runs, each once; lanes 24/24/24/23 runs, rule 3-5 and undisturbed 5
+    per lane, so the cheap runs do not gather on one lane.
+- **Found (runtime estimate, own, from the κ-sweep rows of job 238047):** a CP-SAT run of the sweep (9 days, 10 s
+  per level, triggered 30 s) took 33-116 min at load95 (mean about 57), almost all of it in about 90-280 triggered
+  calls; the 8 full calls take about 5 min. Main experiments, 20 days: about 19 full calls at 4-5 levels x 30 s
+  (40-50 min) plus the triggered calls scaled by 20/9 and lowered by about a third through the tolerance (152): about
+  2-3 h per CP-SAT run, up to about 4.5 h. GA full calls have 30 s per call, not per level, so they are cheaper
+  [no cluster data]. Undisturbed: no triggered calls, at most about 45 min per run; rule minutes. Sum about 150-170
+  run-hours, with 4 lanes about 1.5-2 days, more if one lane draws the long runs (static split). The peer's 1.5-2
+  days fits. Each task fits the 5-day limit; the weekly reservation can cut a task (`--time-min` 1 day), then
+  submit again and it continues.
+- **Open:**
+  - Fill the placeholders by their rules; if the norm wins, `experiment.measured` must first select by acceptance
+    (153) before any run.
+  - Peak: the defaults put the peak on measured days 5-9, so it ends on the last measured day and the recovery after
+    it falls into the unmeasured run-out. User decision whether to move it (e.g. `peak_start` 3).
+  - Equal wall clock per call: the κ sweep gave every full call the same time (user 2026-12-01). With 30 s per level
+    the lexicographic objective has 4 levels (5 with phantoms), the weighted 3, flow 2. Whether the policy
+    `time_limit` should equalize them is a user decision; the GA has no per-policy limit.
+  - Second-model review and user OK before `sbatch`.
+
+## 2026-12-02 (155) — Overtime tolerance 15 min for the main experiments — uncommitted
+
+- **Decided (user, 2026-12-02, "Ja, 15 setzen"):** every policy of the main experiments (CP-SAT and GA alike, the
+  tolerance acts in the repair, not in the planner) sets `"overtime_tolerance": 15`. Basis: (152), seeds 1-3.
+- **Done:** recorded in [05](05_rescheduling-frozen-part.md) (Shares, tolerance paragraph; change log). The code
+  default stays 0: a changed default would change the meaning of every existing row under its old hash. The
+  exploration configurations in `experiments/` stay unchanged (their rows and the running jobs 238047, 238413 keep
+  their hashes).
+- **Open:** the main-experiment configurations do not exist yet; they carry the field when written. The kappa
+  sweep (147) and the norm runs (151) ran without the tolerance, so their replan counts include the cascades;
+  the rule of (153) that picks the objective from the sweep compares the policies under the same condition and
+  stays valid, but the absolute numbers are not those of the main experiments.
+
 ## 2026-12-02 (154) — Slurm array script: two pinned lanes per whole node — uncommitted
 
 - **Decided (user, 2026-12-02):** rebuild `scripts/slurm-array.sh` and `scripts/slurm.md` like the norm runs of the
@@ -113,7 +400,40 @@ the commits and the change logs of the component files and are therefore shorter
   triples; tardiness mixed (cpsat worse, k5-0-1 better); buffer shortfall down. One seed per arm, and the noise is
   large: the same k5-0-1 seed 2 without tolerance had 207 reschedulings on the cluster (8 workers, alone per node)
   and 74 here. Supports the cascade mechanism; the effect on tardiness and overtime is not settled.
-- **Open:** more seeds before the tolerance enters the main experiments; whether `repair_overtime` belongs into the
+  Correction (2026-12-02): in this table "tardy" counts the 12 measured orders (`measured_tardy`), "tardy days" all
+  36 orders (`tardy_days`); the table below keeps the two apart.
+- **Found (tolerance 15, seeds 1-3, user 2026-12-02 "Ja, nachrechen und Toleranz auf 15 min stellen"):** same setup
+  (`full_test.py <policy> <tol> <seed>`, the tol-0 and tol-15 arms of a seed side by side), folders `full-tol0`,
+  `full-tol15`. Tardy and tardy days: measured orders (12) / all orders (36); overtime and the cascade count
+  (`cascade_diag.py`: next replan within 5 min) over the whole run:
+  | policy | seed | tol | reschedulings | within 5 min | tardy | tardy days | total tardiness | overtime | buffer shortfall | broken promises |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | cpsat | 1 | 0 | 118 | 55 | 11 / 26 | 33 / 59 | 64492 | 320 | 2120 | 11 |
+  | cpsat | 1 | 15 | 56 | 6 | 11 / 28 | 21 / 39 | 40680 | 1069 | 1307 | 11 |
+  | cpsat | 2 | 0 | 67 | 16 | 11 / 27 | 21 / 43 | 50821 | 470 | 2166 | 5 |
+  | cpsat | 2 | 15 | 43 | 5 | 8 / 22 | 12 / 26 | 30661 | 1176 | 2045 | 7 |
+  | cpsat | 2 | 30 | 47 | 3 | 12 / 28 | 29 / 53 | 71522 | 930 | 864 | 12 |
+  | cpsat | 3 | 0 | 62 | 14 | 12 / 35 | 37 / 84 | 99288 | 468 | 774 | 10 |
+  | cpsat | 3 | 15 | 38 | 4 | 10 / 24 | 14 / 32 | 38358 | 1197 | 2499 | 2 |
+  | k5-0-1 | 1 | 0 | 69 | 10 | 11 / 19 | 17 / 31 | 28835 | 102 | 2642 | 6 |
+  | k5-0-1 | 1 | 15 | 57 | 7 | 10 / 16 | 14 / 20 | 22512 | 1457 | 1571 | 11 |
+  | k5-0-1 | 2 | 0 | 74 | 16 | 10 / 24 | 17 / 35 | 30491 | 296 | 1824 | 10 |
+  | k5-0-1 | 2 | 15 | 46 | 3 | 3 / 3 | 3 / 3 | 899 | 1546 | 438 | 4 |
+  | k5-0-1 | 2 | 30 | 43 | 2 | 8 / 16 | 11 / 19 | 7421 | 941 | 0 | 4 |
+  | k5-0-1 | 3 | 0 | 91 | 22 | 9 / 15 | 19 / 25 | 22183 | 120 | 1047 | 10 |
+  | k5-0-1 | 3 | 15 | 49 | 7 | 1 / 3 | 1 / 3 | 403 | 1161 | 4260 | 5 |
+  In all six seed pairs tolerance 15 lowers the reschedulings (by 17-53 %), the cascades (by 30-89 %), the tardy days
+  and the total tardiness (by 22-98 %), and raises the realized overtime (2.3-14 times, to 1069-1546 min over the
+  run). Buffer shortfall and broken promises are mixed. Tolerance 15 beats 30 on seed 2 for both policies, but one
+  seed per arm cannot rank 15 against 30. The same direction in 6 of 6 pairs is the strongest finding; the size of
+  the effect is not reliable (laptop runs two at a time, wall-limited CP-SAT calls, identical runs differ widely, see
+  above). Reading, not yet checked on the plans: the cascades cost tardiness, and ending them is bought with overtime.
+  The repair adds at most 15 min per worker and day, so most of the extra overtime is overtime CP-SAT planned that
+  is now worked; without the tolerance the slipped evening share moves to the morning and the planned overtime is
+  dropped by the next replan instead of worked.
+- **Open:** whether tolerance 15 becomes the setting of the main experiments (user; the code default stays 0, a
+  policy sets it with `overtime_tolerance`); whether the higher overtime is acceptable against the lower tardiness;
+  more seeds before the tolerance enters the main experiments; whether `repair_overtime` belongs into the
   experiments stays no (user). The kappa sweep numbers (147) compare the replan counts under this effect.
 
 ## 2026-12-01 (151) — Decision criterion for the release norm (N5) and its Slurm runs — uncommitted

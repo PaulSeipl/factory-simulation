@@ -1,0 +1,19 @@
+{"t": 240, "pool": 0, "bound": 0, "held": 0, "budget": null, "bound_telescopes": 0}
+{"t": 1680, "pool": 4, "bound": 4, "held": 0, "budget": [40.3968253968254, 51.42857142857143], "bound_telescopes": 20}
+{"t": 3120, "pool": 4, "bound": 4, "held": 0, "budget": [33.84126984126984, 51.42857142857143], "bound_telescopes": 20}
+{"t": 4560, "pool": 4, "bound": 4, "held": 0, "budget": [25.77777777777778, 51.42857142857143], "bound_telescopes": 20}
+{"t": 6000, "pool": 4, "bound": 4, "held": 0, "budget": [22.80952380952381, 51.42857142857143], "bound_telescopes": 20}
+{"t": 10320, "pool": 2, "bound": 2, "held": 0, "budget": [16.952380952380953, 51.42857142857143], "bound_telescopes": 14}
+{"t": 11760, "pool": 4, "bound": 3, "held": 1, "budget": [15.873015873015873, 51.42857142857143], "bound_telescopes": 13}
+{"t": 13200, "pool": 6, "bound": 5, "held": 1, "budget": [18.253968253968253, 51.42857142857143], "bound_telescopes": 18}
+{"t": 14640, "pool": 6, "bound": 3, "held": 3, "budget": [16.365079365079364, 51.42857142857143], "bound_telescopes": 15}
+{"t": 16080, "pool": 7, "bound": 1, "held": 6, "budget": [11.571428571428571, 51.42857142857143], "bound_telescopes": 8}
+{"t": 20400, "pool": 10, "bound": 2, "held": 8, "budget": [15.444444444444445, 51.42857142857143], "bound_telescopes": 13}
+{"t": 21840, "pool": 12, "bound": 3, "held": 9, "budget": [17.746031746031747, 51.42857142857143], "bound_telescopes": 15}
+{"t": 23280, "pool": 9, "bound": 3, "held": 6, "budget": [15.904761904761905, 51.42857142857143], "bound_telescopes": 14}
+{"t": 24720, "pool": 6, "bound": 3, "held": 3, "budget": [16.841269841269842, 51.42857142857143], "bound_telescopes": 15}
+{"t": 26160, "pool": 3, "bound": 3, "held": 0, "budget": [16.285714285714285, 51.42857142857143], "bound_telescopes": 15}
+{"t": 30480, "pool": 0, "bound": 0, "held": 0, "budget": null, "bound_telescopes": 0}
+{"t": 31920, "pool": 0, "bound": 0, "held": 0, "budget": null, "bound_telescopes": 0}
+{"t": 33360, "pool": 0, "bound": 0, "held": 0, "budget": null, "bound_telescopes": 0}
+{"t": 34800, "pool": 0, "bound": 0, "held": 0, "budget": null, "bound_telescopes": 0}

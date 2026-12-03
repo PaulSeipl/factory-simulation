@@ -48,6 +48,7 @@ from simulation.metrics import run_metrics
 from simulation.model.compiled import CompiledInstance, compile_instance, compile_visible
 from simulation.objectives import (
     OVERTIME,
+    TOTAL_COMPLETION,
     TOTAL_TARDINESS,
     cutoff_slack,
     expected,
@@ -117,6 +118,10 @@ class PolicyConfig(BaseModel):
     # CP-SAT seconds per level for this policy (start plan and full reschedulings), instead of the configuration's
     # time_limit: equal wall clock per call for objectives with fewer levels (user 2026-12-01). None: time_limit
     time_limit: PositiveFloat | None = None
+    # "flow": lex(sum_k C_k, overtime) in every call (start plan, full and triggered, CP-SAT and GA), with no tardiness
+    # or promise level and the phantoms inside sum_k C_k: the arm `flow` of results/norm-sw/run.py, protocol (149),
+    # as an option (2026-12-02). Needs scripted `days`. None: the objectives above
+    objective: Literal["flow"] | None = None
 
     @model_validator(mode="after")
     def check_search_limits(self):
@@ -135,6 +140,8 @@ class PolicyConfig(BaseModel):
             raise ValueError("a policy's time_limit is for planner 'cpsat' only")
         if self.kappa is not None and not any(self.kappa):
             raise ValueError(f"kappa {self.kappa}: at least one weight positive")
+        if self.objective is not None and self.kappa is not None:
+            raise ValueError(f"objective '{self.objective}' replaces every level: no kappa")
         if self.robust is not None and not ga:
             raise ValueError(f"robust '{self.robust}' needs the GA (planner or start 'ga')")
         if self.robust == "buffer" and self.start != "ga":
@@ -216,6 +223,10 @@ class ExperimentConfig(BaseModel):
     # per rescheduling after a disturbance (PolicyConfig.triggered), wall clock for the whole call, CP-SAT and GA alike
     # (user 2026-11-30); CP-SAT splits it evenly over its levels
     trigger_time_limit: PositiveFloat | None = None
+    # CP-SAT seconds per full call (start plan and full reschedulings), split evenly over the levels of the policy's
+    # objective, so that objectives with fewer levels get the same wall clock per call (user 2026-12-02); the
+    # triggered calls split trigger_time_limit the same way. None: time_limit per level
+    call_time_limit: PositiveFloat | None = None
     # scripted arrivals (schöne Welt); then nesting binds every order and the objective is that of the rolling plan
     # (real tardiness, [promises], [phantoms], overtime, cutoff buffer; math/33 §4). None: `arrivals` as given
     days: Days | None = None
@@ -233,6 +244,8 @@ class ExperimentConfig(BaseModel):
             raise ValueError(f"policies {bad}: phantoms need scripted `days` (their forecast)")
         if bad := sorted(k for k, p in self.policies.items() if p.kappa is not None and self.days is None):
             raise ValueError(f"policies {bad}: kappa needs scripted `days` (the objective of math/06 (O9))")
+        if bad := sorted(k for k, p in self.policies.items() if p.objective is not None and self.days is None):
+            raise ValueError(f"policies {bad}: objective needs scripted `days`")
         if bad := sorted(k for k, p in self.policies.items() if (p.stable or p.phantoms) and p.hindsight):
             raise ValueError(f"policies {bad}: phantoms and the stability rule are for the rolling plan, not hindsight")
         return self
@@ -241,6 +254,8 @@ class ExperimentConfig(BaseModel):
     def check_triggered(self):
         if (self.trigger_time_limit is None) != all(p.triggered is None for p in self.policies.values()):
             raise ValueError("trigger_time_limit is required for policies with `triggered` and only allowed there")
+        if self.call_time_limit is not None and (bad := sorted(k for k, p in self.policies.items() if p.time_limit)):
+            raise ValueError(f"policies {bad}: a policy's time_limit or the configuration's call_time_limit, not both")
         return self
 
     @property
@@ -268,10 +283,12 @@ class ExperimentConfig(BaseModel):
                                      if getattr(p, f) is None}  # added 2026-11-29
         unset |= {f: True for f in ("days", "load_target") if getattr(self, f) is None}  # added 2026-11-28
         unset |= {"trigger_time_limit": True} if self.trigger_time_limit is None else {}  # added 2026-11-30
+        unset |= {"call_time_limit": True} if self.call_time_limit is None else {}  # added 2026-12-02
         for k, p in self.policies.items():
             unset["policies"][k] |= {"triggered"} if p.triggered is None else set()
             unset["policies"][k] |= {f for f in ("kappa", "time_limit", "overtime_tolerance")
                                      if getattr(p, f) is None}  # added 2026-12-01
+            unset["policies"][k] |= {"objective"} if p.objective is None else set()  # added 2026-12-02
         if self.load_target is None:
             unset["base_load"] = True
         return hashlib.sha256(self.model_dump_json(exclude=unset).encode()).hexdigest()[:12]
@@ -313,6 +330,8 @@ def run_one(config: ExperimentConfig, policy_name: str, seed: int, out: Path) ->
     tail = [weighted_tail(config.buffer, real, pc.kappa)] if pc.kappa is not None else []  # math/06 (O9)
     if days is None:
         objective = worker_objective_with_slack(config.buffer)
+    elif pc.objective == "flow":  # math/06 (O10)
+        objective = lexicographic(TOTAL_COMPLETION, OVERTIME)
     elif tail:  # the weighted last level instead of overtime, then cutoff buffer
         phantom = [on_orders(TOTAL_TARDINESS, is_phantom, "phantom")] if pc.phantoms is not None else []
         objective = lexicographic(on_orders(TOTAL_TARDINESS, real, "real"), *promise, *phantom, *tail)
@@ -325,6 +344,9 @@ def run_one(config: ExperimentConfig, policy_name: str, seed: int, out: Path) ->
     planner_objective = objective if pc.robust != "expected" else expected(objective, planner_scenarios(
         config.sigma, range(PLANNER_SEEDS * (seed + 1), PLANNER_SEEDS * (seed + 1) + pc.n_scenarios), config.q,
         config.max_early, config.max_late))
+    # CP-SAT seconds per level of a full call
+    level_time = pc.time_limit or (config.call_time_limit / len(objective.levels or (objective,))
+                                   if config.call_time_limit is not None else config.time_limit)
     if not at(0).n_ops:  # nothing known at 0 (no backlog): the first plan comes with the first arrival
         start = CpSatResult(status="EMPTY", schedule=[], objective=None, bound=None, wall_time=0.0)
     elif pc.hindsight:
@@ -333,12 +355,12 @@ def run_one(config: ExperimentConfig, policy_name: str, seed: int, out: Path) ->
     elif pc.start == "ga":
         start = _ga_start(ci if pc.hindsight else at(0), pc, planner_objective, config, seed)
     else:
-        start = solve(at(0), objective, pc.time_limit or config.time_limit, config.workers, seed,
+        start = solve(at(0), objective, level_time, config.workers, seed,
                       deterministic_time=config.deterministic_time)
     if not start.schedule and start.status != "EMPTY":
         raise RuntimeError(f"{config.name}/{policy_name}/{seed}: no start plan ({start.status})")
     planner = {
-        "cpsat": lambda: cpsat_planner(pc.time_limit or config.time_limit, config.workers, seed, objective=objective,
+        "cpsat": lambda: cpsat_planner(level_time, config.workers, seed, objective=objective,
                                        deterministic_time=config.deterministic_time,
                                        symmetry=phantom_symmetry if pc.phantoms else None),
         "rule": lambda: dispatch_planner(spt, ect),
@@ -348,6 +370,7 @@ def run_one(config: ExperimentConfig, policy_name: str, seed: int, out: Path) ->
     }[pc.planner]()
     if pc.triggered is not None:  # after a disturbance: the tardiness levels only, one budget per call
         short = lexicographic(on_orders(TOTAL_TARDINESS, real, "real"), *promise, *tail)  # with kappa: (O9)'s tail
+        short = objective if pc.objective == "flow" else short
         limit = config.trigger_time_limit
         if pc.triggered == "cpsat":  # the budget split evenly over the levels (CP-SAT's limit is per level)
             triggered = cpsat_planner(limit / len(short.levels or (short,)), config.workers, seed, objective=short,

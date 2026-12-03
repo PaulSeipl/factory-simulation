@@ -138,3 +138,90 @@ def test_weighted_tail_with_triggered_cpsat_runs(tmp_path):
     assert row["measured_orders"] == 4 and row["reschedulings"] >= 1
     lex, w = (c.model_copy(update={"policies": {"p": c.policies[k]}}).digest() for k in ("lex", "w"))
     assert lex != w
+
+
+@pytest.mark.parametrize(("policy", "message"), [({"planner": "cpsat", "objective": "flow", "kappa": (5, 2, 1)},
+                                                  "no kappa"),
+                                                 ({"planner": "cpsat", "objective": "lex"}, "Input should be 'flow'")])
+def test_bad_flow_objective_rejected(policy, message):
+    with pytest.raises(ValidationError, match=message):
+        config({"p": policy})
+
+
+def test_flow_objective_needs_scripted_days():
+    fields = config({"p": {"planner": "rule"}}).model_dump(mode="json")
+    with pytest.raises(ValidationError, match="objective needs scripted"):
+        ExperimentConfig.model_validate(fields | {"days": None, "policies": {"p": {"planner": "cpsat",
+                                                                                  "objective": "flow"}}})
+
+
+@pytest.mark.parametrize("policy", [{"planner": "cpsat", "triggered": "cpsat", "phantoms": "loaded"},
+                                    {"planner": "cpsat", "triggered": "ga", "patience": 2},
+                                    {"planner": "ga", "patience": 2, "phantoms": "loaded", "triggered": "ga"}])
+def test_flow_objective_in_every_call(policy, monkeypatch, tmp_path):
+    """(O10), the arm `flow` of protocol (149): lex(sum C_k, overtime) in the start plan, the full and the triggered
+    calls, CP-SAT and the GA alike, phantoms inside; the digest tells it from the lexicographic objective."""
+    import simulation.experiment as ex
+
+    seen = []
+    real_solve = ex.solve
+
+    def solve(ci, objective, *a, **k):
+        seen.append(objective)
+        return real_solve(ci, objective, *a, **k)
+
+    monkeypatch.setattr(ex, "solve", solve)
+    monkeypatch.setattr(ex, "cpsat_planner", lambda *a, objective, **k: seen.append(objective))
+    monkeypatch.setattr(ex, "ga_planner", lambda objective, *a, **k: seen.append(objective))
+
+    class Stop(Exception):
+        pass
+
+    def stop(*a, **k):
+        raise Stop
+
+    monkeypatch.setattr(ex, "execute", stop)
+    c = config({"p": policy | {"objective": "flow", "stable": True, "max_night_loss": 60}},
+               days={"kind": "constant", "warmup": 1, "measure": 1, "runout": 0}, trigger_time_limit=1.0)
+    with pytest.raises(Stop):
+        run_one(c, "p", 1, tmp_path)
+    assert len(seen) == 3  # start plan, full planner, triggered planner
+    assert all([f.name for f in o.levels] == ["total_completion", "overtime"] for o in seen)
+    plain = config({"p": policy | {"stable": True, "max_night_loss": 60}}, trigger_time_limit=1.0)
+    assert c.model_copy(update={"days": plain.days}).digest() != plain.digest()
+
+
+@pytest.mark.parametrize(("policy", "levels"), [({"planner": "cpsat"}, 4),
+                                                ({"planner": "cpsat", "phantoms": "loaded"}, 5),
+                                                ({"planner": "cpsat", "kappa": (5, 0, 1)}, 3),
+                                                ({"planner": "cpsat", "objective": "flow"}, 2)])
+def test_call_time_limit_is_split_over_the_levels(policy, levels, monkeypatch, tmp_path):
+    """user 2026-12-02: the same CP-SAT wall clock per full call for every objective, start plan and planner alike."""
+    import simulation.experiment as ex
+
+    limits = []
+
+    def solve(ci, objective, limit, *a, **k):  # no real solve: only the limit matters here
+        limits.append(limit)
+        return ex.CpSatResult(status="FEASIBLE", schedule=["plan"], objective=None, bound=None, wall_time=0.0)
+
+    class Stop(Exception):
+        pass
+
+    def stop(*a, **k):
+        raise Stop
+
+    monkeypatch.setattr(ex, "solve", solve)
+    monkeypatch.setattr(ex, "cpsat_planner", lambda limit, *a, **k: limits.append(limit))
+    monkeypatch.setattr(ex, "execute", stop)
+    c = config({"p": policy | {"stable": True}}, days={"kind": "constant", "warmup": 1, "measure": 1, "runout": 0},
+               time_limit=1.0, call_time_limit=2.0)
+    with pytest.raises(Stop):
+        run_one(c, "p", 1, tmp_path)
+    assert limits == [pytest.approx(2.0 / levels)] * 2
+
+
+def test_call_time_limit_excludes_a_policy_time_limit():
+    with pytest.raises(ValidationError, match="not both"):
+        config({"p": {"planner": "cpsat", "time_limit": 5.0}}, call_time_limit=120.0)
+    assert config({"p": {"planner": "rule"}}, call_time_limit=120.0).digest() != config({"p": {"planner": "rule"}}).digest()

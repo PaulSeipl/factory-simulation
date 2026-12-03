@@ -214,6 +214,8 @@ only).
   GA stops at its time limit or after $N^{\mathrm{pat}} = 20$ generations without a better incumbent (own first
   guess); `PolicyConfig.generations` is optional when `patience` is set. With the generation limit of 15 the GA
   ended long before the wall clock CP-SAT gets, so the two did not compete on the same time.
+  Main experiments (user 2026-12-02, protocol (160)): 60 s per full call for the GA (`time_limit`) and for CP-SAT
+  (`call_time_limit`, split over its levels, [12](12_cp-sat.md) §7c); the triggered calls 30 s for both.
   `planner.last["wall_limited"]` is now true only if the time limit ended the search (`GaResult.timed_out`), not
   when the patience did.
 - **Triggered reschedulings** (2026-11-30, user): with `PolicyConfig.triggered = "ga"` a CP-SAT policy hands each

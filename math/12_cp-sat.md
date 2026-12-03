@@ -193,6 +193,15 @@ per call. With `PolicyConfig.kappa` (2026-12-01) the weighted last level $f^{\ma
 [06](06_due-dates.md) (O9) follows: $\operatorname{lex}(T,\ T^{\mathrm{pr}},\ f^{\mathrm{w}})$, and the budget is
 split over these 2 or 3 levels. Assumption: the plan of a short call stays in force until the next trigger or arrival; the levels left
 out are optimized again at the next nesting or arrival call.
+With (O10) `objective = "flow"` the short call uses the full objective $\operatorname{lex}(\sum_k C_k,\ \sum \mathrm{ot})$ instead.
+
+**Equal wall clock per full call** (user 2026-12-02): with `ExperimentConfig.call_time_limit` the start plan and the
+full (nesting, arrival) calls of CP-SAT get that many seconds in total, split evenly over the levels of the policy's
+objective (`call_time_limit / levels` per level), as the short calls split `trigger_time_limit`. So objectives with
+fewer levels (weighted (O9): 3, flow (O10): 2) get the same wall clock as the lexicographic one (4, with phantoms 5)
+instead of fewer seconds. The main experiments use 60 s, and the GA gets the same 60 s per full call through
+`time_limit` (user 2026-12-02, protocol (160)). It excludes a policy's `time_limit` (the per-policy equalization of
+the κ sweep).
 
 ## 8. Assumptions and open points
 
@@ -238,4 +247,5 @@ out are optimized again at the next nesting or arrival call.
 | 2026-11-27 | uncommitted | Symmetry pairs that the hint breaks are left out, so the hint completion is no longer INFEASIBLE with phantoms (§6). |
 | 2026-11-28 | 5298a3a | Change budget removed from `solve` and `cpsat_planner` (user); the planner without a solution also reports `solver_status`. |
 | 2026-11-30 | uncommitted | §7c: short calls after a disturbance (`trigger_time_limit`, tardiness levels only, `PolicyConfig.triggered`, `planners/by_trigger.py`). |
+| 2026-12-02 | uncommitted | §7c: `ExperimentConfig.call_time_limit`, equal CP-SAT wall clock per full call over objectives with different level counts (user). |
 | 2026-12-01 | uncommitted | §7c: with `PolicyConfig.kappa` the short calls end with the weighted level (O9) of math/06; budget split by the number of levels. |

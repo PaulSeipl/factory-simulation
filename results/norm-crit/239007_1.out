@@ -1,0 +1,13 @@
+slurmstepd-abakus21: error: Unable to create TMPDIR [/tmp/user/31492]: Permission denied
+slurmstepd-abakus21: error: Setting TMPDIR to /tmp
+abakus21.cip.ifi.lmu.de: Cpus_allowed_list:	0-31
+run 3: norm3-cpsat-phantoms-4 on CPUs 8,9,10,11,12,13,14,15,24,25,26,27,28,29,30,31
+run 2: norm3-cpsat-phantoms-3 on CPUs 0,1,2,3,4,5,6,7,16,17,18,19,20,21,22,23
+run 6: none-cpsat-phantoms-2 on CPUs 0,1,2,3,4,5,6,7,16,17,18,19,20,21,22,23
+run 7: none-cpsat-phantoms-3 on CPUs 8,9,10,11,12,13,14,15,24,25,26,27,28,29,30,31
+run 10: norm3-rule-1 on CPUs 0,1,2,3,4,5,6,7,16,17,18,19,20,21,22,23
+run 14: norm3-rule-5 on CPUs 0,1,2,3,4,5,6,7,16,17,18,19,20,21,22,23
+run 18: none-rule-4 on CPUs 0,1,2,3,4,5,6,7,16,17,18,19,20,21,22,23
+run 11: norm3-rule-2 on CPUs 8,9,10,11,12,13,14,15,24,25,26,27,28,29,30,31
+run 15: none-rule-1 on CPUs 8,9,10,11,12,13,14,15,24,25,26,27,28,29,30,31
+run 19: none-rule-5 on CPUs 8,9,10,11,12,13,14,15,24,25,26,27,28,29,30,31
