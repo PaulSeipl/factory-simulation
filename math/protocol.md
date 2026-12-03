@@ -8,6 +8,31 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-12-03 (167) — CP-SAT: unused level time passes on to the levels below — uncommitted
+
+- **Decided (user, 2026-12-03):** the time a lexicographic level does not use goes to the levels after it ("Restzeit
+  einer Stufe an die nächste Stufe weitergeben"). This came from (163): at normal load the tardiness and promise
+  levels are proven at once, and their time is lost.
+- **Done:**
+  - `planners/cpsat.py`: `solve(call_budget=False)`. With `True`, `time_limit` is the budget of the whole call, and
+    `_solve_levels(budget=)` sets level $i$ of $n$ to `max(0, budget - spent) / (n - i)`.
+  - The hint completion keeps the even share `time_limit / n`, outside the budget (user 2026-12-01).
+  - `cpsat_planner(call_budget=)` passes it on. The default `False` leaves every existing call and row unchanged.
+  - [12](12_cp-sat.md) §7c (paragraph and change log), written with code names, so no new symbol.
+  - Written against the refactored level loop of (154). The first version, on the old loop, was undone.
+  - Tests in `tests/test_cpsat.py`:
+    - `test_call_budget_passes_unused_level_time_on`: fake wall times 1, 4, 2 s of 9 s give limits 3, 4, 4 s;
+      without the budget 9, 9, 9 s.
+    - `test_call_budget_keeps_the_lexicographic_optimum`: both toys, the same level values.
+  - The 122 CP-SAT and objective tests pass.
+- **Open:**
+  - Wiring into `experiment.py` (session "Experimente Slurm"):
+    - the full calls with `call_time_limit` would pass the whole budget with `call_budget=True`, instead of
+      `call_time_limit / levels`;
+    - the short calls would pass `trigger_time_limit` the same way.
+    - This changes the meaning of the time limit in the main configurations, so their digest must change.
+  - Not measured yet: how much the lower levels gain in the main configurations.
+
 ## 2026-12-03 (166) — Merge of the CP-SAT refactor (PR #3) into the open work; protocol renumbered — uncommitted
 
 - **Decided (user, 2026-12-03):**

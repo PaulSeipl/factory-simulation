@@ -222,6 +222,19 @@ instead of fewer seconds. The main experiments use 60 s, and the GA gets the sam
 `time_limit` (user 2026-12-02, protocol (164)). It excludes a policy's `time_limit` (the per-policy equalization of
 the κ sweep).
 
+**Unused level time passes on** (user 2026-12-03, protocol (167)): with `solve(call_budget=True)` (and
+`cpsat_planner(call_budget=True)`) `time_limit` is the wall clock of the whole call, not of one level. Level $i$ of
+$n$ (counted from 0) gets the rest of the budget split evenly over the levels still to solve:
+`max(0, time_limit - spent) / (n - i)`, with `spent` the wall time of the levels before it (their presolve-off
+retries included). A level proven optimal early, such as a tardiness level at zero, leaves its time to the levels
+below; without early proofs every level gets `time_limit / n` as before. The order of the levels and the bound
+$f_i \le f_i^*$ are unchanged, so the result is the lexicographic optimum whenever every level is proven; only the
+time per level differs. The hint completion keeps the even share `time_limit / n` and stays outside the budget
+(user 2026-12-01). Engineering, no model change, so no new symbol in [notation](notation.md). Tests:
+`test_call_budget_passes_unused_level_time_on` (fake wall times 1, 4, 2 s of 9 s: limits 3, 4, 4 s; without the
+budget 9, 9, 9), `test_call_budget_keeps_the_lexicographic_optimum` (both toys, same levels). Not yet wired into
+`experiment.py` (session "Experimente Slurm").
+
 ## 8. Assumptions and open points
 
 - Warm start without guarantee (see section 6); the upper-bound variant is a one-line addition if needed.
@@ -267,6 +280,7 @@ the κ sweep).
 | 2026-11-28 | 5298a3a | Change budget removed from `solve` and `cpsat_planner` (user); the planner without a solution also reports `solver_status`. |
 | 2026-11-30 | uncommitted | §7c: short calls after a disturbance (`trigger_time_limit`, tardiness levels only, `PolicyConfig.triggered`, `planners/by_trigger.py`). |
 | 2026-12-02 | uncommitted | §7c: `ExperimentConfig.call_time_limit`, equal CP-SAT wall clock per full call over objectives with different level counts (user). |
+| 2026-12-03 | uncommitted | §7c: `call_budget`, unused level time passes on to the levels below (user). |
 | 2026-12-01 | uncommitted | §7c: with `PolicyConfig.kappa` the short calls end with the weighted level (O9) of math/06; budget split by the number of levels. |
 | 2026-12-01 | `af74219` | Bug fix: the hint for the next lexicographic level covers only the solved model's variables; a level without variables had added a constant variable whose hint value was read past the end of the response (random, protocol (154)). |
 | 2026-12-01 | `8499870`, `5d9c908`, `ae56ab4`, `a936811` | Refactor without a model change: `solve` (390 lines) split into named builders, the level loop and the output (§5 code structure); the models and every `CpSatResult` on the 205 CP-SAT tests are unchanged (protocol (154)). |

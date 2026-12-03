@@ -223,3 +223,38 @@ def test_a_stop_between_two_levels_still_ends_the_next_level(monkeypatch):
     monkeypatch.setattr(cp_model.CpModel, "minimize", minimize_then_stop)
     result = solve(ci, objective=lexicographic(MAKESPAN, MAKESPAN), time_limit=5, workers=1, stop=stop)
     assert result.status == "STOPPED" and time.monotonic() - stopped_at[0] < 2  # not the level's 5 s
+
+
+def test_call_budget_passes_unused_level_time_on(monkeypatch):
+    """math/12 §7c: with `call_budget` the time limit is for the whole call and level i gets the rest split over the
+    levels i..n-1. Fake wall times 1 s, 4 s, 2 s of a 9 s budget: the levels get 3, (9-1)/2 = 4 and (9-5)/1 = 4 s;
+    without the budget every level gets the full 9 s."""
+    from simulation.objectives import lexicographic
+    from simulation.planners import cpsat
+
+    real, fake = cpsat._solve_level, iter([1.0, 4.0, 2.0] * 2)
+    limits = []
+
+    def recorded(model, solver, retry_infeasible):
+        limits.append(solver.parameters.max_time_in_seconds)
+        return real(model, solver, retry_infeasible)[0], next(fake)
+
+    monkeypatch.setattr(cpsat, "_solve_level", recorded)
+    objective = lexicographic(MAKESPAN, MAKESPAN, MAKESPAN)
+    ci = compiled(TOYS[0])
+    assert solve(ci, objective, time_limit=9, workers=1, call_budget=True).status == "OPTIMAL"
+    assert solve(ci, objective, time_limit=9, workers=1).status == "OPTIMAL"
+    assert limits == pytest.approx([3, 4, 4, 9, 9, 9])
+
+
+def test_call_budget_keeps_the_lexicographic_optimum():
+    """The budget changes only the time per level: on the toys every level is proven, so the levels are the same."""
+    from simulation.objectives import ACTIVE_MAKESPAN, lexicographic
+
+    for path in TOYS:
+        ci = compiled(path)
+        objective = lexicographic(ACTIVE_MAKESPAN, MAKESPAN)
+        by_level = solve(ci, objective, time_limit=10, workers=1)
+        by_call = solve(ci, objective, time_limit=20, workers=1, call_budget=True)
+        assert by_call.status == by_level.status == "OPTIMAL" and by_call.levels == by_level.levels
+        assert_feasible(ci, by_call.schedule)

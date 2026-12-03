@@ -72,13 +72,15 @@ def solve(
     horizon_cap: int | None = None,  # upper bound of all times; default: the hint's end for makespan (math/12)
     symmetry: Sequence[tuple[int, int]] = (),  # (a, b): S_a <= S_b, to break a symmetry (phantoms, math/33)
     stop: threading.Event | None = None,  # set from another thread: the solve ends early with status STOPPED
+    call_budget: bool = False,  # time_limit for the whole call; time a level leaves passes on (math/12 §7c)
 ) -> CpSatResult:
     if horizon_cap is None and objective is MAKESPAN and hint:
         # the optimal makespan is at most the hint's: a tighter horizon (fewer calendar days, smaller domains). If the
         # hint is not feasible the capped model may be infeasible: then the full horizon
         args = {"objective": objective, "time_limit": time_limit, "workers": workers, "seed": seed, "hint": hint,
                 "snapshot": snapshot,
-                "deterministic_time": deterministic_time, "symmetry": symmetry, "stop": stop}
+                "deterministic_time": deterministic_time, "symmetry": symmetry, "stop": stop,
+                "call_budget": call_budget}
         capped = solve(ci, **args, horizon_cap=max(a.end for a in hint))
         if capped.status in ("OPTIMAL", "FEASIBLE", "STOPPED"):
             return capped
@@ -116,13 +118,17 @@ def solve(
     levels = objective.levels or (objective,)
     if not objective.levels and objective.spread(ci) >= 2**53:  # solver values are doubles: exact only below 2^53
         raise ValueError(f"objective {objective.name}: spread {objective.spread(ci)} too large for exact values")
-    new_solver = partial(_new_solver, time_limit, workers, seed, deterministic_time)  # the time limit is per level
+    # the time limit is per level; with a call budget each level starts from an even share, which _solve_levels raises
+    # by the time the levels before it left (the hint completion keeps the even share, outside the budget)
+    level_time = time_limit / len(levels) if call_budget else time_limit
+    new_solver = partial(_new_solver, level_time, workers, seed, deterministic_time)
     solver = new_solver()
     if stop is not None:
         _start_stop_watcher(solver, stop, 2 * time_limit * len(levels) + 1)
     run = _solve_levels(b.model, solver, new_solver, levels,
                         lambda level: level.cpsat(b.model, ci, b.starts, b.ends, horizon, calendar_vars),
-                        complete_hint=bool(hint), deterministic_time=deterministic_time, stop=stop)
+                        complete_hint=bool(hint), deterministic_time=deterministic_time, stop=stop,
+                        budget=time_limit if call_budget else None)
     if run.stopped:
         return CpSatResult("STOPPED", [], None, None, run.wall, wall_limited=True)
     if run.failed is not None:
@@ -510,11 +516,15 @@ def _keep_previous_level(model: cp_model.CpModel, solver: cp_model.CpSolver, lev
 
 def _solve_levels(model: cp_model.CpModel, solver: cp_model.CpSolver, new_solver: Callable[[], cp_model.CpSolver],
                   levels: Sequence[Objective], expression: Callable[[Objective], cp_model.LinearExprT], *,
-                  complete_hint: bool, deterministic_time: float | None, stop: threading.Event | None) -> _Levels:
+                  complete_hint: bool, deterministic_time: float | None, stop: threading.Event | None,
+                  budget: float | None = None) -> _Levels:
     """A lexicographic objective level by level (math/06 (O3)): minimize level i, keep it at most at its value, hint
     the solution to the next level; no weights, so no large coefficients. Exact if every level is solved to optimum.
-    `expression(level)` builds a level's term in the model; before the first level a partial hint is completed."""
+    `expression(level)` builds a level's term in the model; before the first level a partial hint is completed.
+    With a `budget` (seconds for all levels, math/12 §7c) level i gets the rest of it split evenly over the levels
+    i, ..., n-1, so the time a level proven early leaves goes to the levels below it."""
     run = _Levels()
+    spent = 0.0  # wall time of the level solves, against the budget (not the hint completion)
     for i, level in enumerate(levels):
         if stop is not None and stop.is_set():
             run.stopped = True
@@ -525,8 +535,11 @@ def _solve_levels(model: cp_model.CpModel, solver: cp_model.CpSolver, new_solver
             completion = new_solver()
             run.completed = _complete_hint(model, completion)
             run.wall += completion.wall_time
+        if budget is not None:
+            solver.parameters.max_time_in_seconds = max(0.0, budget - spent) / (len(levels) - i)
         status, wall = _solve_level(model, solver, retry_infeasible=i > 0)
         run.wall += wall
+        spent += wall
         if stop is not None and stop.is_set():
             run.stopped = True
             return run
@@ -802,6 +815,7 @@ def cpsat_planner(
     objective: Objective = MAKESPAN, deterministic_time: float | None = None,
     symmetry: Callable[[CompiledInstance], Sequence[tuple[int, int]]] | None = None,
     stop: threading.Event | None = None,
+    call_budget: bool = False,  # see solve
 ):
     """Planner for the complete rescheduling: planner(ci, snapshot, current_plan) -> new complete plan.
 
@@ -812,7 +826,7 @@ def cpsat_planner(
     def planner(ci: CompiledInstance, snapshot: Snapshot, current: Sequence[Assignment]) -> Plan:
         result = solve(ci, objective, time_limit, workers, seed, hint=current, snapshot=snapshot,
                        deterministic_time=deterministic_time,
-                       symmetry=symmetry(ci) if symmetry else (), stop=stop)
+                       symmetry=symmetry(ci) if symmetry else (), stop=stop, call_budget=call_budget)
         if result.status == "STOPPED":
             raise Stopped("the solve was stopped")
         # the report of the last call, read by the rescheduling right after it (math/07 §5)
