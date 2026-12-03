@@ -8,6 +8,19 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-12-03 (149) — Review of the CP-SAT refactor branch; merge of main
+
+- **Decided (user):** the frozen horizon stays one working day (open point of (148) closed); fix the test lost in
+  (148); prepare the pull request.
+- **Done:** `test_stability::test_an_s_batch_is_fixed_only_with_all_its_members` restored: in `c43b283` its `def`
+  line was overwritten, so its body ran at the end of `test_after_a_free_operation_its_machine_stays_free` (both
+  checks still ran; the rows H-sbatch and H-until of `results/mutation-cpsat/mutants.csv` name this test). Merged
+  `origin/main` into the branch.
+- **Found (review):** the stop watcher's timeout ($2 T L + 1$) leaves out the hint completion's own time limit, so a
+  stop in the last $T$ of such a solve is not seen (already in `main`; no wrong result, only no early end). The
+  calendar `execute` test compares the break time with the default `break_latest` (13:00) as a string.
+- **Open:** none.
+
 ## 2026-12-02 (148) — math/12 in line with the code; tests for the C10 capacity and the frozen horizon — `c43b283`
 
 - **Decided (user):** fix the seven passages of [12](12_cp-sat.md) listed in (147); small hand tests for C8 and the

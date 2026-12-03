@@ -161,6 +161,9 @@ def test_after_a_free_operation_its_machine_stays_free():
     runs = {(r, op) for r in ("R1", "R2") for op in ("setup", "print", "removal")}
     assert runs <= frozen_keys(CI, snap, PLAN, 100)
     assert not runs & frozen_keys(CI, snap, PLAN, 100, frozenset({("R1", "setup")}))
+
+
+def test_an_s_batch_is_fixed_only_with_all_its_members():
     ci, plan = setup()
     snap = Snapshot(instance=ci.name, t=0, frozen=())
     until = same_time_working_days_later(CAL, 0, 1)
