@@ -8,6 +8,39 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-12-03 (169) — Call budget wired into the experiments; set in the main configurations — uncommitted
+
+- **Decided (user 2026-12-03, relayed by the session "κ-Sweep 238047 auswerten"):** time a lexicographic CP-SAT
+  level leaves unused passes on to the levels below, in the experiments too ((167)).
+- **Done:** `ExperimentConfig.call_budget` (`src/simulation/experiment.py`; [12](12_cp-sat.md) §7c): with it the
+  start plan and the full CP-SAT calls get `call_time_limit` and the triggered CP-SAT calls `trigger_time_limit` as the
+  budget of the whole call (`solve`/`cpsat_planner(call_budget=True)`), instead of an even share per level. Needs
+  `call_time_limit`; left out of the digest when false: the 22 earlier configurations keep their digests (checked).
+  `scripts/make_main_experiments.py` sets it in all 5 main configurations (new digests; nothing of them has run).
+  The GA is unchanged (60 s per full call, 30 s per triggered call). Tests
+  `test_call_budget_passes_the_whole_call` (start plan, full and triggered calls; with phantoms and with flow),
+  `test_call_budget_needs_call_time_limit_and_keeps_old_hashes`.
+- **Open:** OBJECTIVE and NORM stay placeholders; second-model review and user OK before `sbatch`. Runtime estimate
+  of (164) unchanged (the budget per call is the same, only spread differently).
+
+## 2026-12-03 (168) — [thesis] Chapter 4 drafted from the settled parts of the model — uncommitted
+
+- **Decided (user, 2026-12-03):** chapter 4 outline approved, grouped by concept rather than by `math/` file
+  number; stubs and a draft of 4.2.1–4.2.6 wanted now, while D2 is still open.
+- **Done:** `seipl27/Text/kapitel4.tex` (4.1 and 4.3 stubs; 4.2.1 base problem C1–C5 and complexity, 4.2.2 model
+  class as an own argument, 4.2.3 carriers, derivation rule, C8–C10, 4.2.4 C15, 4.2.5 calendar and C1', C11–C14,
+  4.2.6 arrivals, due dates, C6, C7, C7^h and promises; 4.2.7 only the candidate terms), macros in
+  `seipl27/notation.tex`, acronyms, `\input` in `main.tex`. Build clean except margin-note overfulls and the old
+  undefined `JobShopSchedulingTheory`.
+- **Found (Zotero, 2026-12-03):** confirmed Potts & Kovalyov (batching machine p. 229, batch availability p. 238),
+  Vieira et al. (right shift p. 54), Dauzère-Pérès et al. (p-batch in Table 1, p. 412; complex routes, p. 421).
+  Potts & Kovalyov do not use the label "s-batch" in the extracted text; [terminology.md](terminology.md) attributes
+  both labels to them. Kasapidis et al. and Garey et al. pages not confirmed (Zotero timed out); marked
+  `\todo{verify}`.
+- **Open:** the blocked items in the chapter (`\todo{missing}`): SRS and clearance (4.1, 4.3, calendar values,
+  manual steps, rework rounds), D2 (4.2.7), flow shop vs. FJSP, workers in the contribution, the repaired-plan
+  notation of C7^h, C7^o and C14^f in the appendix or not.
+
 ## 2026-12-03 (167) — CP-SAT: unused level time passes on to the levels below — uncommitted
 
 - **Decided (user, 2026-12-03):** the time a lexicographic level does not use goes to the levels after it ("Restzeit

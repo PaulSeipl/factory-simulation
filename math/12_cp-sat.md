@@ -232,8 +232,11 @@ $f_i \le f_i^*$ are unchanged, so the result is the lexicographic optimum whenev
 time per level differs. The hint completion keeps the even share `time_limit / n` and stays outside the budget
 (user 2026-12-01). Engineering, no model change, so no new symbol in [notation](notation.md). Tests:
 `test_call_budget_passes_unused_level_time_on` (fake wall times 1, 4, 2 s of 9 s: limits 3, 4, 4 s; without the
-budget 9, 9, 9), `test_call_budget_keeps_the_lexicographic_optimum` (both toys, same levels). Not yet wired into
-`experiment.py` (session "Experimente Slurm").
+budget 9, 9, 9), `test_call_budget_keeps_the_lexicographic_optimum` (both toys, same levels). In `experiment.py` through
+`ExperimentConfig.call_budget` (2026-12-03, needs `call_time_limit`; left out of the digest when false): the start plan
+and the full calls get `call_time_limit`, the triggered CP-SAT calls `trigger_time_limit`, each as the budget of the
+whole call; the main experiments set it. Tests `test_call_budget_passes_the_whole_call`,
+`test_call_budget_needs_call_time_limit_and_keeps_old_hashes` (`tests/test_experiment_schoene_welt.py`).
 
 ## 8. Assumptions and open points
 
@@ -281,6 +284,7 @@ budget 9, 9, 9), `test_call_budget_keeps_the_lexicographic_optimum` (both toys, 
 | 2026-11-30 | uncommitted | §7c: short calls after a disturbance (`trigger_time_limit`, tardiness levels only, `PolicyConfig.triggered`, `planners/by_trigger.py`). |
 | 2026-12-02 | uncommitted | §7c: `ExperimentConfig.call_time_limit`, equal CP-SAT wall clock per full call over objectives with different level counts (user). |
 | 2026-12-03 | uncommitted | §7c: `call_budget`, unused level time passes on to the levels below (user). |
+| 2026-12-03 | uncommitted | §7c: `ExperimentConfig.call_budget` wires the call budget into the experiments (full and triggered calls). |
 | 2026-12-01 | uncommitted | §7c: with `PolicyConfig.kappa` the short calls end with the weighted level (O9) of math/06; budget split by the number of levels. |
 | 2026-12-01 | `af74219` | Bug fix: the hint for the next lexicographic level covers only the solved model's variables; a level without variables had added a constant variable whose hint value was read past the end of the response (random, protocol (154)). |
 | 2026-12-01 | `8499870`, `5d9c908`, `ae56ab4`, `a936811` | Refactor without a model change: `solve` (390 lines) split into named builders, the level loop and the output (§5 code structure); the models and every `CpSatResult` on the 205 CP-SAT tests are unchanged (protocol (154)). |

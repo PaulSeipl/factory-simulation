@@ -225,3 +225,41 @@ def test_call_time_limit_excludes_a_policy_time_limit():
     with pytest.raises(ValidationError, match="not both"):
         config({"p": {"planner": "cpsat", "time_limit": 5.0}}, call_time_limit=120.0)
     assert config({"p": {"planner": "rule"}}, call_time_limit=120.0).digest() != config({"p": {"planner": "rule"}}).digest()
+
+
+@pytest.mark.parametrize("policy", [{"planner": "cpsat", "triggered": "cpsat", "phantoms": "loaded"},
+                                    {"planner": "cpsat", "triggered": "cpsat", "objective": "flow"}])
+def test_call_budget_passes_the_whole_call(policy, monkeypatch, tmp_path):
+    """user 2026-12-03: with call_budget the start plan, the full and the triggered calls get their whole budget and
+    call_budget=True (solve passes unused level time on, math/12 §7c)."""
+    import simulation.experiment as ex
+
+    calls = []
+
+    def solve(ci, objective, limit, *a, **k):  # no real solve: only the limit matters here
+        calls.append((limit, k.get("call_budget", False)))
+        return ex.CpSatResult(status="FEASIBLE", schedule=["plan"], objective=None, bound=None, wall_time=0.0)
+
+    class Stop(Exception):
+        pass
+
+    def stop(*a, **k):
+        raise Stop
+
+    monkeypatch.setattr(ex, "solve", solve)
+    monkeypatch.setattr(ex, "cpsat_planner", lambda limit, *a, **k: calls.append((limit, k.get("call_budget", False))))
+    monkeypatch.setattr(ex, "execute", stop)
+    c = config({"p": policy | {"stable": True, "max_night_loss": 60}},
+               days={"kind": "constant", "warmup": 1, "measure": 1, "runout": 0}, call_time_limit=2.0,
+               call_budget=True, trigger_time_limit=1.0)
+    with pytest.raises(Stop):
+        run_one(c, "p", 1, tmp_path)
+    assert calls == [(2.0, True), (2.0, True), (1.0, True)]
+
+
+def test_call_budget_needs_call_time_limit_and_keeps_old_hashes():
+    with pytest.raises(ValidationError, match="call_budget needs call_time_limit"):
+        config({"p": {"planner": "rule"}}, call_budget=True)
+    plain = config({"p": {"planner": "rule"}}, call_time_limit=60.0)
+    assert config({"p": {"planner": "rule"}}, call_time_limit=60.0, call_budget=False).digest() == plain.digest()
+    assert config({"p": {"planner": "rule"}}, call_time_limit=60.0, call_budget=True).digest() != plain.digest()

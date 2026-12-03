@@ -27,7 +27,7 @@ PEAK_START = 3
 # seconds per full call (start plan, nesting/arrival), the same for every objective and for CP-SAT and the GA (user
 # 2026-12-02, math/14 2026-11-30 "the same wall clock"): CP-SAT splits it over the objective's levels
 # (call_time_limit), the GA takes it per call (time_limit); triggered calls keep trigger_time_limit 30 s for both
-CALL_TIME_LIMIT = 60.0
+CALL_TIME_LIMIT = 60.0  # with call_budget: time a CP-SAT level leaves passes on to the levels below (user 2026-12-03)
 # PLACEHOLDER (1), rule of protocol (153): the winner of the kappa sweep, {"kappa": [k_O, k_S, k_C]}, or, if it is not
 # clearly ahead of the flow run of (149), {"objective": "flow"}; {} is the lexicographic objective. Every CP-SAT and
 # GA policy gets it (CALL_TIME_LIMIT gives every objective the same wall clock per call)
@@ -45,7 +45,8 @@ def main_config(scenario: str, disturbance: str) -> dict:
     arrivals = c["arrivals"] | ({"norm": NORM} if NORM is not None else {})
     days = c["days"] | {"measure": MEASURE} | ({"peak_start": PEAK_START} if scenario == "peak" else {})
     return c | {"name": f"main-{scenario}-{disturbance}", "seeds": SEEDS, "days": days, "arrivals": arrivals,
-                "time_limit": CALL_TIME_LIMIT, "call_time_limit": CALL_TIME_LIMIT, "policies": policies}
+                "time_limit": CALL_TIME_LIMIT, "call_time_limit": CALL_TIME_LIMIT, "call_budget": True,
+                "policies": policies}
 
 
 if __name__ == "__main__":

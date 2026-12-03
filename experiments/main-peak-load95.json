@@ -404,5 +404,6 @@
       "overtime_tolerance": 15
     }
   },
-  "call_time_limit": 60.0
+  "call_time_limit": 60.0,
+  "call_budget": true
 }
