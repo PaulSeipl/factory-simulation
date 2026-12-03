@@ -8,6 +8,134 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-12-03 (157) — Review of the CP-SAT refactor branch; merge of main
+
+- **Decided (user):** the frozen horizon stays one working day (open point of (156) closed); fix the test lost in
+  (156); prepare the pull request.
+- **Done:** `test_stability::test_an_s_batch_is_fixed_only_with_all_its_members` restored: in `c43b283` its `def`
+  line was overwritten, so its body ran at the end of `test_after_a_free_operation_its_machine_stays_free` (both
+  checks still ran; the rows H-sbatch and H-until of `results/mutation-cpsat/mutants.csv` name this test). Merged
+  `origin/main` into the branch: its entries (146)–(153) of 2026-11-30/12-01 took the numbers of this branch, so the
+  branch's entries are renumbered (146)→(154), (147)→(155), (148)→(156), (149)→(157), with their references in
+  [12](12_cp-sat.md) and `results/hint-bug/measure.py`; the change-log rows of [12](12_cp-sat.md) are ordered by date.
+- **Found (review):** the stop watcher's timeout ($2 T L + 1$) leaves out the hint completion's own time limit, so a
+  stop in the last $T$ of such a solve is not seen (already in `main`; no wrong result, only no early end). The
+  calendar `execute` test compares the break time with the default `break_latest` (13:00) as a string.
+- **Open:** none.
+
+## 2026-12-02 (156) — math/12 in line with the code; tests for the C10 capacity and the frozen horizon — `c43b283`
+
+- **Decided (user):** fix the seven passages of [12](12_cp-sat.md) listed in (155); small hand tests for C8 and the
+  C10 capacity; tighten the weak asserts; check the frozen horizon (C7$^h$) too.
+- **Done:** [12](12_cp-sat.md): §2 the horizon of the static model, with pointers to §3 (cap), §7 (snapshot), §7b
+  (calendar); §3 p-batch families need equal shares, the s-batch hint by rank (§6); §4 levels solved one after
+  another, weights only for the reported value and bound; §6 the makespan cap guarantees "not worse than the hint";
+  §7, §7b FALLBACK to the rule plan; §7a the obsolete `NotImplementedError` removed; change-log row. Tests:
+  `test_batches::test_cpsat_batching_by_hand` with capacity 2 (three carriers, by hand: two in [5, 15), one in
+  [15, 25), makespan 26; 27 the other way round) and the oven starts asserted in every case;
+  `test_stability::test_what_no_longer_fits_the_snapshot_stays_free` (t = 1, nothing started: nothing planned at 0
+  is fixed) and `test_after_a_free_operation_its_machine_stays_free` (toy-carriers, R1's setup free: R2 on the same
+  printer stays free although independent); negative tests `test_an_objective_too_large_for_exact_values_is_refused`
+  and `test_a_horizon_above_its_bound_is_refused`. Tightened: the calendar `execute` test allows only C14 reports of
+  breaks after 13:00; the curing test asserts SPT's 35 (the comment claimed the rules agree; SPT packs first and
+  misses 25); the presolve test asserts that a level was retried without presolve; the s-batch hint test asserts
+  `hint_completion`; the level-without-solution test says why it may fail on another OR-Tools version; the mk10
+  warm-start comment says the cap makes it hold by construction. Mutation script extended by seven mutants of the
+  frozen horizon (`control/stability.py`, `sim/snapshot.py`).
+- **Found:** C8 had a hand test already (`test_carriers::test_cpsat_optimum_by_hand` kills the mutant): the finding
+  of (155) came from running the mutants on eight test files only; no new C8 test. The C10 capacity had none that
+  binds (capacity 3 for three carriers, or none): now killed by the capacity-2 case. Frozen horizon: the code
+  (`frozen_keys`, `with_frozen_horizon`) matches C7$^h$ of [05](05_rescheduling-frozen-part.md) §3; of seven mutants
+  two survived all CP-SAT tests (only a prefix per machine; only what fits the started part): the `nesting` fixture
+  has no machine with two independent fixed operations and no plan before $t$; both are killed by the new tests.
+  The horizon is the same minute of the next working day ($t^{\mathrm{fr}}$, `same_time_working_days_later`), not
+  the current shift.
+- **Open:** none from (155). Whether the horizon should be the current shift instead of one working day (user).
+
+## 2026-12-01 (155) — Effect of the hint bug; CP-SAT model against the math; mutation test of the tests — `dc8499a`
+
+- **Decided (user):** measure the effect of the bug of (154) on a small configuration; check the CP-SAT model
+  against `math/`; check whether each test tests the right thing.
+- **Done:** `results/hint-bug/` (`measure.py`, `compare.py`, `probe.py`; CSV per configuration): the code before
+  the fix (`git archive 5298a3a src` in front of PYTHONPATH) twice against the fixed code, one thread,
+  deterministic limit. `results/mutation-cpsat/mutate.py`: 25 mutants of `cpsat.py`, each removing or weakening
+  one constraint, run against the CP-SAT tests (`mutants.csv`). Read the CP-SAT tests against their claims and
+  [12](12_cp-sat.md) against the code.
+- **Found (bug effect):** the bug fires only when a lexicographic level has no variables (`probe.py` counts them).
+  `tiny` (configuration of `tests/test_experiment.py`, no due dates): once per run, in the start plan; 30 seeds,
+  all rows equal in all three variants. `arrivals-rate4` (one thread): never fires (0 of 71 solves), 10 seeds equal.
+  schöne Welt (`sw-daily-undisturbed`, first 40 solves): 2 constant levels (`cpsat`), 3 (`cpsat-phantoms`), so it
+  fires there; but the `sw-*` configurations use 8 threads and a wall-clock limit of 30 s per call (with
+  `deterministic_time` 300 the wall clock decides; one run with work limit 5: 27 of 29 reschedulings stopped by
+  the wall clock, 51 min), so their results are not reproducible per seed anyway and the random hint only adds
+  to that noise; not measured further. No measured effect on any reproducible configuration.
+- **Found (model against the math):** the model implements C1–C15, C6$^b$, C7, C7$^b$, C7$^o$, C14$^f$ as
+  [12](12_cp-sat.md) §3, §7, §7a, §7b state. Text of [12](12_cp-sat.md) that contradicts the code or a later section
+  (reported, not changed): §2 horizon without $t$, the frozen part and the calendar (§7, §7b have them); §3 hint of
+  s-batches "slot of its member with the smallest index" (2026-11-19), replaced by the rank rule of §6 (2026-11-26);
+  §3 p-batch families also need equal shares in the code (`_p_batch_families` key), not stated; §4 "combined as one
+  weighted sum", but the levels are solved one after another ([06](06_due-dates.md) §4 states that); §6 "never worse
+  than the rule ... not guaranteed, neither implemented", but for the makespan with a hint the horizon cap of §3 is
+  that upper bound; §7 "the planner returns the current plan" and §7b "raises `RuntimeError`" without a solution,
+  but with workers and a calendar it returns the rule plan (FALLBACK, §6); §7a "raise `NotImplementedError` until
+  Task 4", obsolete. Code notes: a used p-batch slot may stay empty (C15 requires a member, C10 does not; harmless,
+  it only blocks); `_add_frozen_worker_time` counts runs by object identity of the `forced_removals` entries
+  (correct, since members of a run share one tuple, but fragile).
+- **Found (tests):** every mutant is killed (25 of 25), so no constraint can be removed unnoticed. C8 and the C10
+  capacity are killed only by large integration tests (schöne Welt s-batch hint; phantoms), not by a hand-computed
+  case. Claims stronger than the asserts: `test_cpsat_calendar::test_execute_with_cpsat_rescheduling` allows every
+  C14 violation (the comment: only breaks realized after 13:00); `test_worker_takes_other_work_during_the_rest` ("the
+  rules agree") checks only feasibility of the rule plan; `test_later_level_survives_a_wrong_presolve_infeasible`
+  does not assert that the retry ran (passes also when OR-Tools fixes presolve, then the branch is untested);
+  `test_hint_with_several_s_batches_per_family_gives_a_solution_at_once` does not assert `hint_completion`;
+  `test_warm_start_on_mk10_not_worse_than_the_best_rule` holds by construction (horizon cap). Fragile:
+  `test_a_lexicographic_level_without_solution_keeps_the_previous_one` needs level 3 to fail at work limit 0.05
+  (an OR-Tools version may solve it). Not tested: the spread `ValueError` and the horizon assert of `solve`.
+- **Open:** fix the [12](12_cp-sat.md) text (user to decide); hand tests for C8 and the C10 capacity; the weak asserts
+  above.
+
+## 2026-12-01 (154) — CP-SAT: random hint between lexicographic levels; refactor of `solve` — `af74219`, `8499870`, `5d9c908`, `ae56ab4`, `a936811`
+
+Worktree branch `worktree-cpsat-refactor` (from `5298a3a`; numbered after (145) of the main checkout).
+
+- **Decided (user):** refactor `planners/cpsat.py` `solve` (390 lines) into named functions, behavior-preserving,
+  one step at a time; first a safety net; fix the bug the safety net found before the refactor.
+- **Done:** safety net (not committed, it depends on the OR-Tools version): a pytest plugin records per test every
+  `CpSolver.solve` (hash of `str(model.proto)`, parameters, status, objective, hash of the solution) with 1 thread
+  and a deterministic limit of 2.0, over the 29 test files that use CP-SAT (204 tests, 3039 solves); two runs are
+  compared, and every refactor step must leave them unchanged. Coverage of `cpsat.py` on the CP-SAT tests 99% (not
+  reached: 315 horizon assert, 326 spread error, 391 "previous level's solution is lost", 499 frozen overrun past the
+  maximum overtime). Fix: the hint for the next level covers only the variables of the solved model
+  ([12](12_cp-sat.md) §6). Test `test_a_level_without_variables_hints_only_solved_variables` (fails without the fix).
+  Commit `af74219`. Refactor step 1: the duplicated code as `_new_solver`, `_fixed_to_hint`, `_hint_solution`; the
+  golden runs before and after are equal (0 of 205 tests differ). Commit `8499870`. Step 2: the output as
+  `_extract_schedule`, `_workers_of`, `_s_batch_ids`, `_extract_breaks`, `_value_and_bound`, the variables it reads in
+  `_Vars`; the golden check now also compares every `CpSatResult` of `solve` (without `wall_time`): equal. Commit
+  `5d9c908`. Step 3: the level loop as `_solve_levels` (outcome `_Levels`) with `_complete_hint`, `_solve_level`
+  (the presolve-off retry), `_keep_previous_level` and `_start_stop_watcher`; golden check equal. The recursion for
+  the capped horizon stays in `solve` (a wrapper would change which calls the check records; 10 lines). Commit
+  `ae56ab4`. Step 4: the model building as builders named after their constraints, called in the former order
+  (`_add_operations` C1, C2, C4, C6, C7; `_add_precedences` C3; `_add_runs` C8, C9; `_add_shares` C11;
+  `_add_p_batch_slots` C10; `_s_batch_slots` C15; `_add_frozen_worker_time` C7^o; `_add_symmetry`; `_add_hints`,
+  `_hint_s_batch_slots`), the snapshot's fixed part in `_Frozen`, the model and its variables in `_Build` (replaces
+  `_Vars`); `_s_batch_slots` takes `_Build` instead of nine arguments and a callback. `solve` has 77 lines (was 390).
+  Golden check equal. Commit `a936811`. Step 5: [12](12_cp-sat.md) §5 "Code structure" (constraint to function),
+  change-log rows in [12](12_cp-sat.md) and [08](08_serial-batches.md). No new symbols ([notation](notation.md)
+  unchanged).
+- **Found:** two runs of the unchanged code differed in 7 `test_experiment*` tests from the second solve on. Cause:
+  a lexicographic level without variables (a plain int, e.g. no tardiness terms) makes `expr <= value` the Python
+  bool True, and `model.add(True)` adds a constant variable; the loop that hints the next level read `solver.value`
+  of it, past the end of the response (OR-Tools does not check the index): a random hint value, so results with
+  one seed could differ between runs. Affects every run with a lexicographic objective, e.g. the start plan of
+  `experiment.run_one`; the size of the effect on earlier results is not measured (`test_same_seed_same_row` passed).
+- **Open:** whether results in `results/` changed by the bug (rerun of a small configuration with and without the
+  fix). Four lines of `cpsat.py` are still reached by no test (see Done), so the golden check does not cover them.
+  Merge into `main`: the main checkout has uncommitted entries (143)–(145) above (142), so the top of this file
+  conflicts. Thesis: §5 is implementation (no model change); the chapters in `../seipl27/Text` report no CP-SAT
+  numbers yet (grep 2026-12-01), so the bug moved no written number, but results computed before `af74219` with a
+  lexicographic objective must not go into it unchecked. Error path only: `_hinted_worker_time` now runs only with
+  a calendar (before, a hint with an unknown worker raised also without one).
+
 ## 2026-12-01 (153) — Exploration of norm, phantoms and objective closed; main experiments next — uncommitted
 
 - **Decided (user, 2026-12-01):** the exploration of release norm, phantoms and forecast has to end now, because it
