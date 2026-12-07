@@ -142,7 +142,9 @@ def test_weighted_tail_with_triggered_cpsat_runs(tmp_path):
 
 @pytest.mark.parametrize(("policy", "message"), [({"planner": "cpsat", "objective": "flow", "kappa": (5, 2, 1)},
                                                   "no kappa"),
-                                                 ({"planner": "cpsat", "objective": "lex"}, "Input should be 'flow'")])
+                                                 ({"planner": "cpsat", "objective": "lex"}, "Input should be 'flow' or 'buffer_first'"),
+                                                 ({"planner": "cpsat", "objective": "buffer_first", "kappa": (5, 2, 1)},
+                                                  "no kappa")])
 def test_bad_flow_objective_rejected(policy, message):
     with pytest.raises(ValidationError, match=message):
         config({"p": policy})
@@ -158,7 +160,11 @@ def test_flow_objective_needs_scripted_days():
 @pytest.mark.parametrize("policy", [{"planner": "cpsat", "triggered": "cpsat", "phantoms": "loaded"},
                                     {"planner": "cpsat", "triggered": "ga", "patience": 2},
                                     {"planner": "ga", "patience": 2, "phantoms": "loaded", "triggered": "ga"}])
-def test_flow_objective_in_every_call(policy, monkeypatch, tmp_path):
+@pytest.mark.parametrize(("objective", "levels"), [
+    ("flow", lambda p: ["total_completion", "overtime"]),
+    ("buffer_first", lambda p: ["total_tardiness[real]", "promise_tardiness", *(["total_tardiness[phantom]"] if p else []),
+                                "cutoff_slack(480)[real]", "overtime", "total_completion[real]"])])
+def test_flow_objective_in_every_call(policy, objective, levels, monkeypatch, tmp_path):
     """(O10), the arm `flow` of protocol (149): lex(sum C_k, overtime) in the start plan, the full and the triggered
     calls, CP-SAT and the GA alike, phantoms inside; the digest tells it from the lexicographic objective."""
     import simulation.experiment as ex
@@ -181,12 +187,12 @@ def test_flow_objective_in_every_call(policy, monkeypatch, tmp_path):
         raise Stop
 
     monkeypatch.setattr(ex, "execute", stop)
-    c = config({"p": policy | {"objective": "flow", "stable": True, "max_night_loss": 60}},
+    c = config({"p": policy | {"objective": objective, "stable": True, "max_night_loss": 60}}, buffer=480,
                days={"kind": "constant", "warmup": 1, "measure": 1, "runout": 0}, trigger_time_limit=1.0)
     with pytest.raises(Stop):
         run_one(c, "p", 1, tmp_path)
     assert len(seen) == 3  # start plan, full planner, triggered planner
-    assert all([f.name for f in o.levels] == ["total_completion", "overtime"] for o in seen)
+    assert all([f.name for f in o.levels] == levels("phantoms" in policy) for o in seen)
     plain = config({"p": policy | {"stable": True, "max_night_loss": 60}}, trigger_time_limit=1.0)
     assert c.model_copy(update={"days": plain.days}).digest() != plain.digest()
 

@@ -50,6 +50,7 @@ from simulation.objectives import (
     OVERTIME,
     TOTAL_COMPLETION,
     TOTAL_TARDINESS,
+    buffer_first,
     cutoff_slack,
     expected,
     lexicographic,
@@ -121,7 +122,9 @@ class PolicyConfig(BaseModel):
     # "flow": lex(sum_k C_k, overtime) in every call (start plan, full and triggered, CP-SAT and GA), with no tardiness
     # or promise level and the phantoms inside sum_k C_k: the arm `flow` of results/norm-sw/run.py, protocol (149),
     # as an option (2026-12-02). Needs scripted `days`. None: the objectives above
-    objective: Literal["flow"] | None = None
+    # "buffer_first": math/06 (O11), lex(real T, promises, phantom T, cutoff-buffer shortfall, overtime, sum C_k of the
+    # real orders) in every call, the triggered ones too (user 2026-12-03)
+    objective: Literal["flow", "buffer_first"] | None = None
 
     @model_validator(mode="after")
     def check_search_limits(self):
@@ -338,6 +341,8 @@ def run_one(config: ExperimentConfig, policy_name: str, seed: int, out: Path) ->
         objective = worker_objective_with_slack(config.buffer)
     elif pc.objective == "flow":  # math/06 (O10)
         objective = lexicographic(TOTAL_COMPLETION, OVERTIME)
+    elif pc.objective == "buffer_first":  # math/06 (O11)
+        objective = buffer_first(config.buffer, is_phantom, promises if pc.stable else None, pc.phantoms is not None)
     elif tail:  # the weighted last level instead of overtime, then cutoff buffer
         phantom = [on_orders(TOTAL_TARDINESS, is_phantom, "phantom")] if pc.phantoms is not None else []
         objective = lexicographic(on_orders(TOTAL_TARDINESS, real, "real"), *promise, *phantom, *tail)
@@ -378,7 +383,7 @@ def run_one(config: ExperimentConfig, policy_name: str, seed: int, out: Path) ->
     }[pc.planner]()
     if pc.triggered is not None:  # after a disturbance: the tardiness levels only, one budget per call
         short = lexicographic(on_orders(TOTAL_TARDINESS, real, "real"), *promise, *tail)  # with kappa: (O9)'s tail
-        short = objective if pc.objective == "flow" else short
+        short = objective if pc.objective is not None else short  # (O10), (O11): the full objective
         limit = config.trigger_time_limit
         if pc.triggered == "cpsat":  # the budget over the levels (CP-SAT's limit is per level without call_budget)
             triggered = cpsat_planner(limit if config.call_budget else limit / len(short.levels or (short,)),

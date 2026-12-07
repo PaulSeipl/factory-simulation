@@ -592,6 +592,20 @@ def phantom_objective(buffer: int, is_phantom: Callable[[str], bool],
                          OVERTIME, on_orders(cutoff_slack(buffer), real, "real"))
 
 
+def buffer_first(buffer: int, is_phantom: Callable[[str], bool] = lambda _k: False,
+                 promises: dict[str, int] | None = None, phantoms: bool = False) -> Objective:
+    """math/06 (O11) (user 2026-12-02/03, protocol (163)): tardiness of the real orders, the promises, the phantom
+    tardiness (with `phantoms`), then the cutoff-buffer shortfall of the real orders above the overtime, and the total
+    completion of the real orders last: overtime may buy tardiness, promises and the buffer, never earlier completion
+    alone."""
+    real = lambda k: not is_phantom(k)  # noqa: E731
+    promise = (promise_tardiness(promises),) if promises is not None else ()
+    phantom = (on_orders(TOTAL_TARDINESS, is_phantom, "phantom"),) if phantoms else ()
+    return lexicographic(on_orders(TOTAL_TARDINESS, real, "real"), *promise, *phantom,
+                         on_orders(cutoff_slack(buffer), real, "real"), OVERTIME,
+                         on_orders(TOTAL_COMPLETION, real, "real"))
+
+
 def weighted(*terms: tuple[int, Objective]) -> Objective:
     """sum_i kappa_i f_i as one level (math/06 (O9)): integer weights >= 0, at least one positive (CP-SAT needs
     integer coefficients)."""

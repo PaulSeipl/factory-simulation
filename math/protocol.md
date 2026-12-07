@@ -8,6 +8,40 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-12-03 (171) — (O11) buffer first built; short test prepared, acceptance rule fixed before any result — uncommitted
+
+- **Decided (user 2026-12-03, "Ja", relayed by the session "Timo Vision Experimente"):**
+  - build the lexicographic variant of the proposal of (163) as (O11); the weighted buffer + overtime variant is not
+    built;
+  - short test before the main runs: (O11) against the lexicographic objective and the rule, seeds 1-3, at normal
+    load and at load 95, the same call budget for all;
+  - main configurations: seeds 101-105 instead of 1-5 (the tuning of (147)-(163) used 1-5);
+  - if (O11) passes, `OBJECTIVE` of `scripts/make_main_experiments.py` becomes it; commit, review and submission of
+    the main runs need the user's OK.
+- **Acceptance rule (fixed before any run of the short test, proposal of the peer session, taken unchanged):**
+  (O11) is taken if both hold, means over seeds 1-3:
+  - (a) normal load (`o11-constant-undisturbed`): mean `overtime` (whole run, minutes) of `cpsat-o11` at most that of
+    `cpsat` + 60;
+  - (b) load 95 (`o11-daily-load95`): mean `measured_tardy_days` of `cpsat-o11` not above that of `cpsat`.
+  Otherwise report to the user, with no further exploration. The rule is a reference only.
+- **Done:**
+  - (O11) in [06](06_due-dates.md): `objectives.buffer_first`, `PolicyConfig.objective = "buffer_first"` in every
+    call (start plan, full and triggered, CP-SAT and the GA). No new symbol (all in [notation](notation.md)).
+    Tests: hand values on TWO_MONDAY, overtime bought for the buffer, no overtime bought for completion alone (flow
+    buys 30 min there), the negative test with `kappa`, and the start, full and triggered planners of `run_one` get
+    it (with and without phantoms, triggered CP-SAT and GA). The digests of the 22 earlier configurations and of the
+    main configurations are unchanged by the code.
+  - `scripts/make_o11_test_experiments.py` writes `experiments/o11-constant-undisturbed.json` and
+    `o11-daily-load95.json`: the main settings (60 s per full call with `call_budget`, triggered 30 s, tolerance 15),
+    3 measured + 1 run-out day as the sweep, seeds 1-3, policies `rule`, `cpsat`, `cpsat-o11`; 18 runs.
+  - `scripts/make_main_experiments.py`: seeds 101-105; 145 runs, DRY listing again every run once.
+  - DRY listing of the short test with one array task (`--array=0`): 2 lanes, 9 runs each.
+- **Found (runtime estimate, own):** the 6 load-95 CP-SAT runs about 1 h each (sweep: about 57 min at 9 days), the
+  6 normal-load ones about 5-10 min, the rule minutes: one node, 2 lanes, about 3.5-4 h.
+- **Open:** commit, second-model review and the user's OK before `sbatch` (CLAUDE.md); the cluster checkout is at
+  `62abc4d` and lacks every option since (160). `ruff` finds in `objectives.py` an undefined `Iterable` (line 417)
+  and long lines in committed code of the refactor, not of this pass.
+
 ## 2026-12-03 (170) — Test suite runs in parallel (pytest-xdist) — uncommitted
 
 - **Decided (user, 2026-12-03):** run the test suite on several workers by default.

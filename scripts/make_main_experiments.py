@@ -4,9 +4,11 @@
     uv run python scripts/make_main_experiments.py
 
 Base: the schöne-Welt configurations of scripts/make_schoene_welt_experiments.py (daily/load95, peak/load95,
-daily/undisturbed, peak/undisturbed, constant/undisturbed; user 2026-12-02), with seeds 1 to 5 and 10 measured days (warm-up and run-out 5 days each, as there), the peak
-from measured day 3 and the same wall clock per full call for every objective, CP-SAT and the GA alike. Policies as there: rule, CP-SAT and the GA, each plain and with phantoms, and under disturbance CP-SAT with triggered CP-SAT or GA
-calls (7 policies; 5 undisturbed, where nothing triggers). New names, so the rows of the sw-* configurations stay.
+daily/undisturbed, peak/undisturbed, constant/undisturbed; user 2026-12-02), with seeds 101 to 105 and 10 measured days
+(warm-up and run-out 5 days each, as there), the peak from measured day 3 and the same wall clock per full call for
+every objective, CP-SAT and the GA alike. Policies as there: rule, CP-SAT and the GA, each plain and with phantoms, and
+under disturbance CP-SAT with triggered CP-SAT or GA calls (7 policies; 5 undisturbed, where nothing triggers). New
+names, so the rows of the sw-* configurations stay.
 
 PLACEHOLDERS: `OBJECTIVE` and `NORM` are decided by rules fixed before the results (protocol (153), (151)); until
 then they hold the current defaults (lexicographic objective, bind all). Do not submit before they are filled and the
@@ -20,7 +22,7 @@ from make_schoene_welt_experiments import config
 ROOT = Path(__file__).parents[1]
 CONFIGS = (("daily", "load95"), ("daily", "undisturbed"), ("peak", "load95"), ("peak", "undisturbed"),
            ("constant", "undisturbed"))
-SEEDS = [1, 2, 3, 4, 5]
+SEEDS = [101, 102, 103, 104, 105]  # not the seeds 1-5 the tuning used (user 2026-12-03)
 MEASURE = 10  # measured days (user)
 # the peak on measured days 3 to 7 (0-based), so that the two days after it are measured too (user 2026-12-02)
 PEAK_START = 3

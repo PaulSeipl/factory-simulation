@@ -25,6 +25,7 @@ from simulation.objectives import (
     OVERTIME,
     TOTAL_COMPLETION,
     TOTAL_TARDINESS,
+    buffer_first,
     cutoff_slack,
     level_weights,
     lexicographic,
@@ -344,3 +345,34 @@ def test_worker_objective_with_slack_on_toy_workshop():
     assert result.status == "OPTIMAL" and result.levels[:3] == (0, 20, 30)
     assert result.objective == objective.evaluate(ci, result.schedule, result.breaks)
     assert check_schedule(ci, result.schedule, breaks=result.breaks) == []
+
+
+# --- buffer first (math/06 (O11), user 2026-12-03) ------------------------------------------------------------------
+
+def test_buffer_first_by_hand():
+    # TWO_MONDAY: no tardiness, no shortfall, overtime 30, C_A + C_B = 2190; the levels in order
+    ci = two_orders()
+    objective = buffer_first(60)
+    assert [f.evaluate(ci, TWO_MONDAY) for f in objective.levels] == [0, 0, 30, 2190]
+
+
+def test_buffer_first_buys_overtime_for_the_buffer():
+    # A Monday 16:30-18:00 (30 minutes overtime) keeps both orders 60 minutes before Tuesday's cutoff; without
+    # overtime A and B share Tuesday morning and B ends at 12:00 (shortfall 60)
+    ci = two_orders()
+    result = optimum(ci, buffer_first(60))
+    ends = {a.order_id: a.end for a in result.schedule}
+    assert (ends["A"], overtime(ci, result.schedule)) == (600, 30)
+
+
+def test_buffer_first_buys_no_overtime_for_completion_alone():
+    # A (90) ready Monday 16:30, due Wednesday 12:00: Tuesday morning has buffer enough, so no overtime for an earlier
+    # end (the flow objective (O10) buys it: 30 minutes, A ends Monday 18:00)
+    ci = compile_instance(Instance.model_validate({
+        "schema_version": "0.8", "name": "one-late", "machines": ["M"], "workers": ["W1"], "calendar": {},
+        "orders": [{"id": "A", "release": 510, "due_date": 3120, "operations": [
+            {"id": "op", "step": "s", "duration": 90, "worker": {"whole": True}}]}]}))
+    first = optimum(ci, buffer_first(60))
+    assert overtime(ci, first.schedule) == 0 and first.schedule[0].end == 1530
+    flow = optimum(ci, lexicographic(TOTAL_COMPLETION, OVERTIME))
+    assert overtime(ci, flow.schedule) == 30 and flow.schedule[0].end == 600
