@@ -8,7 +8,7 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
-## 2026-12-03 (171) — (O11) buffer first built; short test prepared, acceptance rule fixed before any result — uncommitted
+## 2026-12-03 (171) — (O11) buffer first built; short test prepared, acceptance rule fixed before any result — f49b12f (GA smoke: uncommitted)
 
 - **Decided (user 2026-12-03, "Ja", relayed by the session "Timo Vision Experimente"):**
   - build the lexicographic variant of the proposal of (163) as (O11); the weighted buffer + overtime variant is not
@@ -36,6 +36,16 @@ the commits and the change logs of the component files and are therefore shorter
     3 measured + 1 run-out day as the sweep, seeds 1-3, policies `rule`, `cpsat`, `cpsat-o11`; 18 runs.
   - `scripts/make_main_experiments.py`: seeds 101-105; 145 runs, DRY listing again every run once.
   - DRY listing of the short test with one array task (`--array=0`): 2 lanes, 9 runs each.
+  - **GA smoke test** (user 2026-12-03, relayed by the same session: the GA has not run in a long time; a
+    compatibility test, not a comparison): `o11-ga-constant-undisturbed` (`ga`, `ga-phantoms`) and
+    `o11-ga-daily-load95` (`ga`, `ga-phantoms`, `cpsat-ga`), all with (O11), seed 1, the main settings. Passes if
+    every run finishes, the GA stops at its time limit or patience (`wall_limited` per call in the plan log), and the
+    rows have every column. The checker needs no extra step: every plan of a run passes `check_schedule`
+    (`control/rescheduling.py`, `sim/des.py`), and a violation aborts the run. The digests of the two comparison
+    configurations are unchanged. With it 23 runs, lanes 12/11, about 5 h (the 3 GA runs at load 95 about 1 h each).
+  - Second-model review of commit f49b12f and the commands (sonnet): CLEAN. Notes taken: check `git cat-file -t
+    967dcf8` on the cluster before fetching the bundle (else bundle from 62abc4d); `df -h ~` before the second
+    `.venv`; the weekly reservation (Sun 06:00 - Tue 06:00) may hold the job pending until Tuesday.
 - **Found (runtime estimate, own):** the 6 load-95 CP-SAT runs about 1 h each (sweep: about 57 min at 9 days), the
   6 normal-load ones about 5-10 min, the rule minutes: one node, 2 lanes, about 3.5-4 h.
 - **Open:** commit, second-model review and the user's OK before `sbatch` (CLAUDE.md); the cluster checkout is at
