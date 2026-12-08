@@ -16,6 +16,8 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 
 from simulation.calendar import day_index, day_start, is_working_day
+from simulation.check.feasibility import _frozen_worker_time
+from simulation.control.stability import frozen_keys
 from simulation.model.compiled import CompiledInstance
 from simulation.model.schedule import Assignment, Break
 from simulation.sim.snapshot import FrozenOperation, Snapshot
@@ -390,8 +392,27 @@ def out_of_service(ci: CompiledInstance, problem: ProblemOut, started: set[OpKey
     return replace(ci, options=tuple(options))
 
 
-def with_frozen_horizon(snapshot: Snapshot, current: Sequence[Assignment], minutes: int) -> Snapshot:
-    """The snapshot with the frozen horizon (spec decision 19): every operation of the current plan that has not
-    started and is planned to start before t + `minutes` is fixed with its planned machine, times and workers, as
-    if it ran. Since 2026-11-28 the thesis planners use it too (`simulation.sim.snapshot.with_frozen_horizon`)."""
-    return snapshot if minutes <= 0 else frozen_horizon(snapshot, current, snapshot.t + minutes)
+def with_frozen_horizon(
+    ci: CompiledInstance, snapshot: Snapshot, current: Sequence[Assignment], minutes: int
+) -> Snapshot:
+    """The snapshot with the frozen horizon (spec decision 19): the operations of the current plan that start in
+    [t, t + `minutes`) keep their planned machine, times and workers, as if they ran, and so do the planned breaks
+    there. The thesis's rule since 2026-11-28 (`control.stability`, math/05): `frozen_keys` chooses the operations
+    (not overdue, predecessors started or fixed, a batch whole, a prefix per machine), and a break is kept only if it
+    starts at t or later and does not clash with started work, as in `stable_planner`.
+
+    Found end to end (8.5): the plan before a complete rescheduling is not repaired, so yesterday's operations and
+    breaks lie before t; frozen, they would start in the past (C6)."""
+    if minutes <= 0:
+        return snapshot
+    until = snapshot.t + minutes
+    busy, n = _frozen_worker_time(ci, snapshot), ci.calendar.break_length if ci.calendar else 0
+    fitting = tuple(
+        b
+        for b in snapshot.planned_breaks
+        if b.start >= snapshot.t and not any(s < b.start + n and b.start < e for s, e in busy.get(b.worker, ()))
+    )
+    if fitting != snapshot.planned_breaks:
+        snapshot = snapshot.model_copy(update={"planned_breaks": fitting})
+    free = frozenset((a.order_id, a.op_id) for a in current) - frozen_keys(ci, snapshot, current, until)
+    return frozen_horizon(snapshot, current, until, free)

@@ -4,10 +4,55 @@
 
 ## Unreleased
 
+- Merge of the thesis `main` (2026-12-08): `state.with_frozen_horizon` chooses its operations with the thesis's
+  `control.stability.frozen_keys` (not overdue, predecessors started or fixed, a batch whole, a prefix per machine)
+  and keeps a planned break only from t on and clear of started work, as `stable_planner` does; the bridge's own rule
+  of 8.5 is gone. Main's bridge called `sim.snapshot.with_frozen_horizon` alone, which froze yesterday's operations
+  and breaks before t (C6; `test_the_next_day_plans_without_the_phantoms_of_yesterday`). `uv.lock`: the thesis's
+  new dependency `joblib`.
+- Demo scenario, overtime check (2026-12-01, user): after the overrun print (step 7), both variants' attended steps
+  must lie inside the day plus overtime, from the problem's calendar as the bridge maps it; the detail counts the
+  steps in overtime. The scenario runs on the wall clock, so it cannot force a repair into overtime: 34 / 34 passed
+  with 0 steps in overtime. The helper was checked offline on a made-up plan (past overtime, before the day, a Saturday).
+- `policy.repair_overtime` (2026-12-01, user): the thesis policy's option, on in `scheduler.json`. The repair may move
+  a step into overtime up to the overtime window; off, a step planned in overtime that moved by minutes jumped to the
+  next shift (captured 8.5d: +4320 min over a weekend, so the GA replanned; on: at most 90 min, checker clean).
+  Default off; on in `tests/e2e/demo_config.json` too (user).
+- A run started out of the planned order (2026-12-01, 8.5d): `MesFactory.current_plan` moves its steps not started
+  yet (the removal) right behind its started ones when another run is planned before them on that machine; the
+  repair orders a machine by planned start and put the other runs inside the started run (C9, the plan was not
+  published). Test with the captured live case (`tests/data/repair_run_started_out_of_order.json`).
+- The runner logs why a plan was not published (2026-12-01): up to five of its violations, `  not published: [C..]`,
+  after the step's line (found end to end, 8.5b: a rejected step said only "1 not published").
+- End to end (2026-11-30, task 8.5), two fixes found by it: the plan as executed (`MesFactory.current_plan`) leaves
+  out operations the instance no longer has (yesterday's phantoms, a cancelled order; the repair raised a KeyError);
+  the frozen horizon (`state.with_frozen_horizon`, now with `ci`) no longer freezes an overdue operation (planned
+  before t, not started) at its past start (C6, the arrival plan was rejected), nor its successors, a batch it is
+  in, or an operation the instance no longer has.
+- Forecast keys (2026-11-30, task 8.4): phantom steps are published as `forecast:<id>:<task>` (`phantoms.forecast_keys`,
+  in the factory and the proposal worker); the MES (e572ba3) shows them greyed as a forecast in the team plan only.
+- Phantom orders (2026-11-30, task 8.3): the bridge reads `GET /planning/forecast` and plans round(mean of the next
+  working day's weekday) clones of the MES's template order, released at that day's start, due `lead_days` later,
+  ids stable per day (`phantoms.py`; `SchedulerConfig.phantoms`, default on). The factory and the proposal worker
+  both add them, so an applied proposal covers the same phantoms. They are published under their order keys, which
+  the MES does not serve until task 8.4. Fix found with it: an assumed print no longer mixes orders of different
+  arrivals (V21 refused the instance); arrived orders on one assumed print take its latest arrival, phantoms get
+  prints of their own.
+- Arrivals with their own solver (2026-11-30, task 8.1): `SchedulerConfig.arrival` plans a step whose set of
+  operations changed; every other automatic step uses `solver`. The frozen horizon is now the longest solve
+  (`max_solve_seconds`), not one time limit. `scheduler.json` (GA reschedules, CP-SAT plans arrivals and proposals)
+  is the image's configuration; before, the image planned everything with the rule.
 - Thesis changes (2026-11-28): `policy.change_budget` is removed (the thesis dropped the change budget; a config
   with it is now rejected as an unknown key). `cpsat_planner` without a solution returns its own rule plan with
   status `FALLBACK` (and `solver_status`); the solver reads that as no plan and uses its configured rule, as before.
   `with_frozen_horizon` now calls the thesis's `simulation.sim.snapshot.with_frozen_horizon`.
+
+- Docker image for the MES (2026-11-27): `Dockerfile` (built from the repository root, both packages installed
+  non-editable, runs `mes_bridge.runner` as a non-root user, state in the volume `/data`, secrets only from the
+  environment), a root `.dockerignore` that admits only the packages, and `PUBLISH.md` (push to
+  `ghcr.io/fidentis-gmbh/mes-planner:<version>`). The thesis' torch is now an optional extra, so the image is 364 MB.
+  Checked against the demo MES: dry run, publish, events (401 with a wrong token), resume after a restart. The MES
+  side: service `planner` (profile `planner`) and `docs/deployment/planner.md` in the MES repository.
 - Merge of the thesis `main` (2026-11-26): `adapt_plan` now skips the repair when the factory ran as planned
   (`_unaffected`). `MesFactory.current_plan()` copied a running step's expected end into the plan, so an overrun
   looked as planned and its successors were not moved. The plan as executed now keeps the planned length from the

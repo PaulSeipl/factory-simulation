@@ -21,6 +21,7 @@ class FakeMes:
         self.proposals: dict[str, dict] = {}
         self.proposal_schedules: dict[str, ScheduleIn] = {}
         self.whatif: dict | None = None  # GET .../problem; None: the live problem
+        self.forecast: dict | None = None  # GET /planning/forecast (slice 8); None: 404
 
     # --- the planner's side, as the MES does it ---
 
@@ -84,6 +85,8 @@ class FakeMes:
             return self._proposal(method, path, body)
         if (method, path) == ("GET", "/api/v1/planning/problem"):
             return (200, self.problem) if self.problem_status == 200 else (self.problem_status, {"detail": "down"})
+        if (method, path) == ("GET", "/api/v1/planning/forecast") and self.forecast is not None:
+            return 200, self.forecast
         if (method, path) == ("GET", "/api/v1/planning/settings"):
             if self.settings_status != 200:
                 return self.settings_status, {"detail": "down"}

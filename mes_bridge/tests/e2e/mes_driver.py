@@ -56,6 +56,15 @@ T = TaskTypeEnum
 DEMO_WORKERS = {"Timo", "Lukas", "Quirin"}
 
 
+def _fixtures(db) -> Fixtures:
+    """The seed script's fixtures with a worker who still plans: it takes the first worker, whom the demo retires
+    (`demo`), and a step started by a retired worker cannot be mapped ("not in the instance (retired?)")."""
+    fx = Fixtures(db)
+    if fx.worker.retired_at is not None:
+        fx.worker = db.scalars(select(Worker).where(Worker.retired_at.is_(None)).order_by(Worker.first_name)).first()
+    return fx
+
+
 def _proposable(db, order_id, task_type):
     rw = ready_work.compute_ready_work(db, order_id=order_id)
     return next((pt for pt in rw.proposable if pt.task_type == task_type), None)
@@ -146,7 +155,7 @@ def seed(
             order.due_date = date.today() + timedelta(days=due_in_days)
             db.commit()
         sign_ready_for_data_check(db, order)
-        fx = Fixtures(db)
+        fx = _fixtures(db)
         _drive_preplanning(db, order, fx)
         db.refresh(order)
         if not arrive:  # READY_FOR_PLANNING: on the Planning page's list, not planned, so not nested either
@@ -237,7 +246,7 @@ def _wait_for_step(anchor: Path, since: float, timeout: float = 90) -> float:
 
 def act(anchor: Path) -> int:
     with SessionLocal() as db:
-        fx = Fixtures(db)
+        fx = _fixtures(db)
         order_id = db.scalar(select(OrderPart.order_id).order_by(OrderPart.created_at.desc()).limit(1))
         publications = lambda: db.scalar(select(func.count()).select_from(Schedule))  # noqa: E731
         _wait_for_step(anchor, 0)  # the bridge's first step after its start
@@ -327,7 +336,7 @@ def record_nesting(out: Path) -> None:
             print(f"recorded {name}: {len(p.instance.operations)} operations")
 
         record("problem_before_nesting.json")
-        nest(db, Fixtures(db), ids[:2], "N001")
+        nest(db, _fixtures(db), ids[:2], "N001")
         record("problem_after_nesting.json")
 
 

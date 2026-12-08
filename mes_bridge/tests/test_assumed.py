@@ -151,3 +151,16 @@ def test_two_started_tasks_on_one_assumed_print_are_refused(problem):
     p = problem.model_copy(update={"snapshot": problem.snapshot.model_copy(update={"tasks": tasks})})
     with pytest.raises(MappingError, match="two started tasks"):
         assume_plates(p)
+
+
+def test_orders_planned_at_different_times_share_a_print_at_the_later_arrival(problem):
+    """Found with task 8.3: two un-nested orders whose arrivals differ by more than a minute shared an assumed print,
+    and the instance refused it (V21: one run's carriers arrive together). The print waits for its last order."""
+    loose = _loose_orders(problem)
+    early = problem.as_of - timedelta(hours=3)
+    orders = [o.model_copy(update={"arrival": early}) if o.id == loose[0] else o for o in problem.instance.orders]
+    p = problem.model_copy(update={"instance": problem.instance.model_copy(update={"orders": orders})})
+    out, _ = assume_plates(p)
+    latest = next(o.arrival for o in problem.instance.orders if o.id == loose[1])
+    assert {o.arrival for o in out.instance.orders if o.id in loose} == {latest}
+    build_instance(out, epoch=epoch_of(problem.as_of, ZoneInfo("Europe/Berlin")))  # no V21

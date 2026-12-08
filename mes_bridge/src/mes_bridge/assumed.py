@@ -16,7 +16,7 @@ re-optimization). Nothing here is shown to users (user, 2026-11-24: not well fou
 """
 
 from collections import defaultdict
-from datetime import date
+from datetime import date, datetime, timedelta
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from mes_bridge.api import (
@@ -48,6 +48,8 @@ PLATE_TASKS = frozenset(
     }
 )
 _NS = uuid5(NAMESPACE_URL, "mes-bridge/assumed-print")
+# an arrival this close after the export is one of its own (the MES reads its clock per row): arrived, not future
+ARRIVED = timedelta(minutes=1)
 
 Aliases = dict[str, list[str]]
 
@@ -72,12 +74,19 @@ def assume_plates(problem: ProblemOut) -> tuple[ProblemOut, Aliases]:
         arrival = orders[o].arrival
         return orders[o].due_date or date.max, arrival.timestamp() if arrival else float("inf"), str(o)
 
-    queue = sorted(by_order, key=due_first)
-    groups = [queue[i : i + PLATES_PER_PRINT] for i in range(0, len(queue), PLATES_PER_PRINT)]
+    # one print holds orders of one arrival (V21): the arrived ones together, a future (phantom) day's apart
+    queues: dict[datetime | None, list[UUID]] = defaultdict(list)
+    for o in sorted(by_order, key=due_first):
+        arrival = orders[o].arrival
+        queues[arrival if arrival is not None and arrival > problem.as_of + ARRIVED else None].append(o)
+    groups = [q[i : i + PLATES_PER_PRINT] for q in queues.values() for i in range(0, len(q), PLATES_PER_PRINT)]
 
     plate_of: dict[UUID, tuple[UUID, str]] = {}  # order -> (assumed print, quadrant)
     jobs, carriers = [], []
+    arrived: dict[UUID, datetime] = {}  # an arrived order's arrival raised to its print's latest (still in the past)
     for group in groups:
+        latest = max(orders[o].arrival or problem.as_of for o in group)
+        arrived |= {o: latest for o in group if orders[o].arrival != latest}
         job = assumed_print_id(group)
         jobs.append(ProblemJobOut(id=job, kind="AM", equipment_id=None, estimated_duration_minutes=None,
                                   build_plate_set_id=None))  # fmt: skip
@@ -130,6 +139,9 @@ def assume_plates(problem: ProblemOut) -> tuple[ProblemOut, Aliases]:
         update={
             "instance": inst.model_copy(
                 update={
+                    "orders": [
+                        o.model_copy(update={"arrival": arrived[o.id]}) if o.id in arrived else o for o in inst.orders
+                    ],
                     "operations": operations,
                     "parts": parts,
                     "jobs": [*inst.jobs, *jobs],
