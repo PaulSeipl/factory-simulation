@@ -13,10 +13,13 @@
   Used for: rest allowance and ergonomics of workers in DRC job shops (p. 1) ([32](32_target-data-model.md)); notation: worker set $W$, worker index $z$, candidate workers $W_k$ of machine $k$ (PDF p. 5, notation table) ([notation.md](notation.md)).
 
 - Brandimarte, P. (1993). Routing and scheduling in a flexible job shop by tabu search. *Annals of Operations Research*, 41, 157–183. https://doi.org/10.1007/BF02023073
-  Used for: the name FJSP, origin of the MK benchmark instances (mk01–mk10) and the `.fjs` format. Cited in [01](01_basic-fjsp.md).
+  Used for: the name FJSP, origin of the MK benchmark instances (mk01–mk10) and the `.fjs` format. Cited in [01](01_basic-fjsp.md), [05](05_rescheduling-frozen-part.md), [06](06_due-dates.md), [11](11_dispatching-rules.md), [12](12_cp-sat.md), [21](21_instance-generator.md).
 
-- Dauzère-Pérès, S., Ding, J., Shen, L., & Tamssaouet, K. (2024). The flexible job shop scheduling problem: A review. *European Journal of Operational Research*, 314, 409–432. https://doi.org/10.1016/j.ejor.2023.05.017
-  Used for: problem definition and assumptions of the classical FJSP (§2, p. 410), MILP (1)–(8) (§2.1, p. 410), three-field notation incl. release dates $\beta = r_j$ (Table 1, p. 412), non-linear routes $\beta = bom$ (§6.1, p. 421); basic notation $d_j$, $w_j$, $C_j$, $L_j, E_j, T_j, U_j$ (Table 1, p. 412); batch capacity $b$, batch $B$ (p. 422). Cited in [01](01_basic-fjsp.md) and [notation.md](notation.md).
+- Brucker, P. (2007). *Scheduling Algorithms* **[uncertain: edition]**. Springer. https://doi.org/10.1007/978-3-540-69516-5 (Zotero `EQ3R97Y2`; bib key `SchedulingAlgorithms2007`, where the author is missing; the Zotero item lists Brucker, Peter)
+  Used for: the labels p-batch / s-batch (β6: batch length = max / sum of the processing times, p. 4) ([terminology.md](terminology.md)).
+
+- Dauzère-Pérès, S., Ding, J., Shen, L., & Tamssaouet, K. (2024). The flexible job shop scheduling problem: A review. *European Journal of Operational Research*, 314(2), 409–432. https://doi.org/10.1016/j.ejor.2023.05.017 (Zotero `ZSNHKWD6`)
+  Used for: problem definition and assumptions of the classical FJSP (§2, p. 410), MILP (1)–(8) (§2.1, p. 410), three-field notation incl. release dates $\beta = r_j$ (Table 1, p. 412), non-linear routes $\beta = bom$ (§6.1, p. 421); basic notation $d_j$, $w_j$, $C_j$, $L_j, E_j, T_j, U_j$ (Table 1, p. 412); batch capacity $b$, batch $B$ (p. 422). Cited in [01](01_basic-fjsp.md), [03](03_carriers.md), [04](04_workers.md), [05](05_rescheduling-frozen-part.md), [06](06_due-dates.md), [11](11_dispatching-rules.md), [12](12_cp-sat.md), [23](23_metrics.md), [notation.md](notation.md) and [terminology.md](terminology.md).
 
 - Deb, K., Pratap, A., Agarwal, S., & Meyarivan, T. (2002). A fast and elitist multiobjective genetic algorithm: NSGA-II. *IEEE Transactions on Evolutionary Computation*, 6(2), 182–197. https://doi.org/10.1109/4235.996017 (Zotero `F89DBIE7`)
   Used for: NSGA-II, fast non-dominated sorting (pp. 183–184), crowding distance and crowded comparison (p. 185), main loop with parents and children combined (pp. 185–186); constraint domination (p. 192) ([14](14_genetic-algorithm.md) §3a, §3b).
@@ -24,15 +27,22 @@
 - Defersha, F. M., & Rooyani, D. (2020). An efficient two-stage genetic algorithm for a flexible job-shop scheduling problem with sequence dependent attached/detached setup, machine release date and lag-time. *Computers & Industrial Engineering*, 147, 106605. https://doi.org/10.1016/j.cie.2020.106605 (Zotero `3YCCVJP7`)
   Used for: encoding with the sequence only, the machine that completes the operation soonest (p. 2) ([14](14_genetic-algorithm.md)).
 
-- Davenport, A. J., Gefflot, C., & Beck, J. C. (n.d.). Slack-based techniques for robust schedules. **[uncertain: year and venue not in Zotero]** (Zotero `T67B96FW`)
-  Used for: robust schedules absorb unexpected events without rescheduling; temporal slack (p. 1) ([32](32_target-data-model.md)).
+- Davenport, A. J., Gefflot, C., & Beck, J. C. (2001). Slack-based techniques for robust schedules. Venue **[uncertain: not in Zotero]** (Zotero `T67B96FW`, year 2001 from Zotero, no venue or DOI)
+  Used for: robust schedules absorb unexpected events without rescheduling; temporal slack (p. 1) ([04](04_workers.md), [14](14_genetic-algorithm.md), [32](32_target-data-model.md)).
 
-- Allahverdi, A., Ng, C. T., Cheng, T. C. E., & Kovalyov, M. Y. (2008). A survey of scheduling problems with setup times or costs. *European Journal of Operational Research*, 187(3), 985–1032. https://doi.org/10.1016/j.ejor.2006.06.060 (Zotero `WVMP38QA`; authors after the first and volume/pages from the spec pass, **[uncertain]**)
+- Allahverdi, A., Ng, C. T., Cheng, T. C. E., & Kovalyov, M. Y. (2008). A survey of scheduling problems with setup times or costs. *European Journal of Operational Research*, 187(3), 985–1032. https://doi.org/10.1016/j.ejor.2006.06.060 (Zotero `WVMP38QA`)
+  Used for: batch sequence-independent setup times (§3.3, PDF p. 9), anticipatory vs. non-anticipatory setups (PDF p. 4) ([08](08_serial-batches.md) §7); listed as source for setup times in [03](03_carriers.md) §7.
+
 - Huertas, J. A., & Van Hentenryck, P. (2025). Constraint programming models for serial batch scheduling with minimum batch size. *Operations Research Perspectives*, 15, 100352. https://doi.org/10.1016/j.orp.2025.100352 (Zotero `V2UY34XA`)
-- Fowler, J. W., & Mönch, L. (2022). A survey of scheduling with parallel batch (p-batch) processing. *European Journal of Operational Research*, 298(1), 1–24. https://doi.org/10.1016/j.ejor.2021.06.012 (Zotero `H6SPCTKI`)
-  Used for: primary / secondary criterion (lexicographic order) $\gamma_1/\gamma_2$ (p. 7) ([06](06_due-dates.md)); notation $r_j$ release (or ready time), $p_j$, $d_j$, $w_j$, maximum batch size $B$ (p. 4) ([notation.md](notation.md)).
+  Used for: s-batch (jobs grouped in batches, processed sequentially within their batch, PDF p. 1); CP models with interval variables, the basis of the CP-SAT slots of the s-batches ([08](08_serial-batches.md) §7).
 
-- Garey, M. R., Johnson, D. S., & Sethi, R. (1976). The complexity of flowshop and jobshop scheduling. *Mathematics of Operations Research*, 1(2), 117–129. https://www.jstor.org/stable/3689278 (DOI 10.1287/moor.1.2.117 **[uncertain]**: not printed in the PDF)
+- Flores-Gómez, M., Borodin, V., & Dauzère-Pérès, S. (2023). Maximizing the service level on the makespan in the stochastic flexible job-shop scheduling problem. *Computers & Operations Research*, 157, 106237. https://doi.org/10.1016/j.cor.2023.106237 (Zotero `5LQ7XIL8`)
+  Used for: stochastic FJSP, Monte Carlo scenarios inside a tabu search, service level $P(f \le T)$ (PDF pp. 1, 4, 7, 8), error of the Monte Carlo approximation $O(1/\sqrt{N^{\mathrm{sc}}})$ (PDF p. 13) ([14](14_genetic-algorithm.md) §4a, §6, §7).
+
+- Fowler, J. W., & Mönch, L. (2022). A survey of scheduling with parallel batch (p-batch) processing. *European Journal of Operational Research*, 298(1), 1–24. https://doi.org/10.1016/j.ejor.2021.06.012 (Zotero `H6SPCTKI`)
+  Used for: primary / secondary criterion (lexicographic order) $\gamma_1/\gamma_2$ (p. 7) ([06](06_due-dates.md)); notation $r_j$ release (or ready time), $p_j$, $d_j$, $w_j$, maximum batch size $B$ (p. 4) ([notation.md](notation.md)); p-batch vs. s-batch distinction (p. 1, p. 4) ([03](03_carriers.md), [08](08_serial-batches.md), [terminology.md](terminology.md)).
+
+- Garey, M. R., Johnson, D. S., & Sethi, R. (1976). The complexity of flowshop and jobshop scheduling. *Mathematics of Operations Research*, 1(2), 117–129. https://www.jstor.org/stable/3689278 (Zotero `ASBBUXDY`; DOI 10.1287/moor.1.2.117 **[uncertain]**: not printed in the PDF, none in Zotero)
   Used for: the 2-machine job shop makespan problem is NP-complete even if input length is measured by the sum of task lengths (Theorem 3, p. 128). Cited in [01](01_basic-fjsp.md).
 
 - Gonçalves, J. F., Mendes, J. J. M., & Resende, M. G. C. (2005). A hybrid genetic algorithm for the job shop scheduling problem. *European Journal of Operational Research*, 167(1), 77–95. https://doi.org/10.1016/j.ejor.2004.03.012 (Zotero `I7ICA4HK`)
@@ -44,9 +54,11 @@
 - Herroelen, W. S. (1972). Resource-constrained project scheduling — the state of the art. *Journal of the Operational Research Society*, 23(3), 261–275. https://doi.org/10.1057/jors.1972.48 (Zotero `ZPNJK6M2`)
   Used for: resource leveling as one of three classes of resource problems, for sufficient resources (pp. 4–5 of the PDF) ([32](32_target-data-model.md)).
 
-- Kasapidis, G. A., Dauzère-Pérès, S., Paraskevopoulos, D. C., Repoussis, P. P., & Tarantilis, C. D. (2023). On the multiresource flexible job-shop scheduling problem with arbitrary precedence graphs. *Production and Operations Management*, 32(7), 2322–2330. https://doi.org/10.1111/poms.13977 (Zotero `E58NU6WE`; used in [04](04_workers.md))
-- Kasapidis, G. A., Paraskevopoulos, D. C., Repoussis, P. P., & Tarantilis, C. D. (2021). Flexible job shop scheduling problems with arbitrary precedence graphs. *Production and Operations Management*, 30(11), 4044–4068. https://doi.org/10.1111/poms.13501
-  Used for: problem definition of the FJSP with arbitrary precedence graphs (§2.1, pp. 4045–4046), MIP (9)–(17) (§2.2, p. 4048), CP model (18)–(22) (§2.3, p. 4049). Cited in [01](01_basic-fjsp.md) and [notation.md](notation.md).
+- Kasapidis, G. A., Dauzère-Pérès, S., Paraskevopoulos, D. C., Repoussis, P. P., & Tarantilis, C. D. (2023). On the multiresource flexible job-shop scheduling problem with arbitrary precedence graphs. *Production and Operations Management*, 32(7), 2322–2330. https://doi.org/10.1111/poms.13977 (Zotero `E58NU6WE`)
+  Used for: multiple necessary resources per operation, each chosen from its own set, all occupied for the whole duration (PDF p. 2 = p. 2323) ([04](04_workers.md) §7).
+
+- Kasapidis, G. A., Paraskevopoulos, D. C., Repoussis, P. P., & Tarantilis, C. D. (2021). Flexible job shop scheduling problems with arbitrary precedence graphs. *Production and Operations Management*, 30(11), 4044–4068. https://doi.org/10.1111/poms.13501 (Zotero `P4RB4AU8`)
+  Used for: problem definition of the FJSP with arbitrary precedence graphs (§2.1, pp. 4045–4046), MIP (9)–(17) (§2.2, p. 4048), CP model (18)–(22) (§2.3, p. 4049). Cited in [01](01_basic-fjsp.md), [12](12_cp-sat.md) and [notation.md](notation.md).
 
 - Klimek, M., & Łebkowski, P. (2009). Robust buffer allocation for scheduling of a project with predefined milestones. *Decision Making in Manufacturing and Services*, 3, 49–72. https://doi.org/10.7494/dmms.2009.3.2.49 (Zotero `8SPWPQ6M`)
   Used for: predictive-reactive scheduling in two phases, buffer allocation (p. 2) ([32](32_target-data-model.md)).
@@ -66,14 +78,14 @@
 - Lv, L., Zhang, C., Fan, J., & Shen, W. (2025). Deep reinforcement learning for job shop scheduling problems: A comprehensive literature review. *Knowledge-Based Systems*, 321, 113633. https://doi.org/10.1016/j.knosys.2025.113633 (Zotero `QACURDAW`)
   Used for: JSP and FJSP as a Markov decision process, p. 1, p. 3 ([15](15_mcts.md), [16](16_rl.md)); instance-by-instance, instance-class and size-agnostic training, p. 2, p. 13 ([16](16_rl.md)).
 
-- Lunardi, W. T., Birgin, E. G., Laborie, P., Ronconi, D. P., & Voos, H. (2020). Mixed integer linear programming and constraint programming models for the online printing shop scheduling problem. *Computers and Operations Research*, 123, 105020. https://doi.org/10.1016/j.cor.2020.105020
-  Used for: DAG precedence per job and release times per operation, MILP (1)–(9) (§2, pp. 4–5), CP model (33)–(40) (§3, p. 8), example job DAGs (Fig. 1, p. 2). Cited in [01](01_basic-fjsp.md) and [notation.md](notation.md).
+- Lunardi, W. T., Birgin, E. G., Laborie, P., Ronconi, D. P., & Voos, H. (2020). Mixed integer linear programming and constraint programming models for the online printing shop scheduling problem. *Computers and Operations Research*, 123, 105020. https://doi.org/10.1016/j.cor.2020.105020 (Zotero `8Z7BQGIF`)
+  Used for: DAG precedence per job and release times per operation, MILP (1)–(9) (§2, pp. 4–5), CP model (33)–(40) (§3, p. 8), example job DAGs (Fig. 1, p. 2); machine unavailability periods and non-interruptible setups (PDF p. 2) ([04](04_workers.md) §7). Cited in [01](01_basic-fjsp.md), [03](03_carriers.md), [04](04_workers.md), [11](11_dispatching-rules.md), [12](12_cp-sat.md) and [notation.md](notation.md).
 
 - Lunardi, W. T., Birgin, E. G., Ronconi, D. P., & Voos, H. (2021). Metaheuristics for the online printing shop scheduling problem. *European Journal of Operational Research*, 293(2), 419–441. https://doi.org/10.1016/j.ejor.2020.12.021 (Zotero `XUYALNSU`)
   Used for: integer data assumption and random-key representation of assignment and sequencing with DAG precedence (§4, p. 423); two real arrays for assignment and sequencing decoded into a feasible schedule (p. 420). Cited in [01](01_basic-fjsp.md) and [14](14_genetic-algorithm.md).
 
-- Naderi, B., & Roshanaei, V. (2022). Critical-path-search logic-based Benders decomposition approaches for flexible job shop scheduling. *INFORMS Journal on Optimization*, 4(1), 1–28. https://doi.org/10.1287/ijoo.2021.0056
-  Used for: CP model of the classical FJSP (8)–(12) (§2.2, p. 5); finding that the CP model outperforms the MIP model on existing benchmarks (p. 20). Cited in [01](01_basic-fjsp.md).
+- Naderi, B., & Roshanaei, V. (2022). Critical-path-search logic-based Benders decomposition approaches for flexible job shop scheduling. *INFORMS Journal on Optimization*, 4(1), 1–28. https://doi.org/10.1287/ijoo.2021.0056 (Zotero `PSPZIAJ6`)
+  Used for: CP model of the classical FJSP (8)–(12) (§2.2, p. 5); finding that the CP model outperforms the MIP model on existing benchmarks (p. 20). Cited in [01](01_basic-fjsp.md) and [12](12_cp-sat.md).
 
 - Google OR-Tools (version 9.15). CP-SAT solver and example `flexible_job_shop_sat`. https://github.com/google/or-tools/blob/stable/examples/notebook/examples/flexible_job_shop_sat.ipynb
   Used for: CP-SAT API (optional fixed-size intervals, `add_no_overlap`, `add_exactly_one`) and the alternative FJSP formulation with `only_enforce_if` linking. Cited in [12](12_cp-sat.md).
@@ -82,11 +94,13 @@
   Used for: semantics of solution hints (not a hard constraint; partial and infeasible hints allowed). Cited in [12](12_cp-sat.md).
 
 - Li, K., Deng, Q., Zhang, L., Fan, Q., Gong, G., & Ding, S. (2021). An effective MCTS-based algorithm for minimizing makespan in dynamic flexible job shop scheduling problem. *Computers & Industrial Engineering*, 155, 107211. https://doi.org/10.1016/j.cie.2021.107211 (Zotero `7VCTD9GM`)
-  Used for: completely reactive / predictive-reactive / robust pro-active scheduling, continuous (event-driven) vs. periodic rescheduling (PDF p. 5), response time (PDF p. 2). Cited in [05](05_rescheduling-frozen-part.md). Root commitment with reuse of the subtree in MCTS, p. 4 ([15](15_mcts.md)).
+  Used for: completely reactive / predictive-reactive / robust pro-active scheduling, continuous (event-driven) vs. periodic rescheduling (PDF p. 5), response time (PDF p. 2). Cited in [05](05_rescheduling-frozen-part.md). Root commitment with reuse of the subtree in MCTS, p. 4 ([15](15_mcts.md)). New job arrival as a dynamic event, p. 1, p. 3 ([07](07_order-arrivals.md)).
 
 - Li, K., Zheng, B., Xu, L., Xie, F., & Wang, Z. (2026). Multi-objective dynamic flexible job shop scheduling using multi-head network-based deep reinforcement learning. *Expert Systems with Applications*, 298, 129542. https://doi.org/10.1016/j.eswa.2025.129542 (Zotero `6GGUPZNL`)
+  Used for: due date from work content and tightness factor $D_i = A_i + (\sum_j t_{i,j}) \cdot DDT$, $DDT \in \{0.5, 1, 1.5\}$ (p. 11) ([06](06_due-dates.md)); arrival notation $A_i$ ([07](07_order-arrivals.md), [notation.md](notation.md)); 10,000 training instances (p. 11) ([16](16_rl.md)).
+
 - Song, J., Shen, Y., Wang, L., Liu, C., Tang, D., & Nie, Q. (2025). An efficient job insertion algorithm for hybrid human–machine collaborative flexible job shop scheduling with random job arrivals. *Electronics*, 14(17), 3397. https://doi.org/10.3390/electronics14173397 (Zotero `999TFMAJ`)
-  Used for: due date from work content and tightness factor $D_i = A_i + (\sum_j t_{i,j}) \cdot DDT$, $DDT \in \{0.5, 1, 1.5\}$ (p. 11) ([06](06_due-dates.md)).
+  Used for: new job arrival as a dynamic event; event-driven rescheduling at every arrival (PDF p. 14) ([05](05_rescheduling-frozen-part.md), [07](07_order-arrivals.md)).
 
 - Ouelhadj, D., & Petrovic, S. (2009). A survey of dynamic scheduling in manufacturing systems. *Journal of Scheduling*, 12(4), 417–431. https://doi.org/10.1007/s10951-008-0090-8 (Zotero `DG38JM6L`)
   Used for: schedule repair vs. complete rescheduling, policies periodic/event-driven/hybrid (p. 419), repair heuristics incl. right-shift (p. 420). Cited in [05](05_rescheduling-frozen-part.md).
@@ -124,7 +138,6 @@
 - Wu, S. D., Storer, R. H., & Chang, P.-C. (1993). One-machine rescheduling heuristics with efficiency and stability as criteria. *Computers & Operations Research*, 20(1), 1–14. https://doi.org/10.1016/0305-0548(93)90091-V (Zotero `TLCUQTJ9`)
   Used for: start-time deviation and sequence deviation (against the right-shift schedule) as stability measures (p. 4) ([23](23_metrics.md)); efficient frontier of makespan against deviation (p. 4), weighted-sum, bicriterion descent and GA heuristics (pp. 5–7), stability gained at little makespan cost (abstract) ([14](14_genetic-algorithm.md) §3a).
 
-
 - Zhou, Y., Tan, H., & Li, J. (2026). Adaptive Lagrangian penalty-enhanced proximal policy optimization for flexible job shop rescheduling with worker workload constraints under concurrent dynamic disturbances. *Processes*, 14(15), 2519. https://doi.org/10.3390/pr14152519 (Zotero `EA8QC55F`)
   Used for: workload balance and fatigue as explicit constraints in dynamic FJSP; event trigger between right shift and full rescheduling (p. 1) ([32](32_target-data-model.md)).
 
@@ -136,3 +149,9 @@
 
 - Sankary, N., & Ostfeld, A. (2018). Stochastic scenario evaluation in evolutionary algorithms used for robust scenario-based optimization. *Water Resources Research*, 54(4), 2813–2833. https://doi.org/10.1002/2017WR022068 (Zotero `8M4VZ6UA`)
   Used for: resampling a small scenario suite in each generation (PDF p. 4) ([14](14_genetic-algorithm.md) §6).
+
+- Usman, S., Ye, T., Ahmed, F., Huang, S., Haider, M. H., Qin, W., Zhang, P., Gao, C., & Gong, Y. (2026). Job-shop scheduling with resource flexibility: A systematic review from traditional to AI-integrated approaches. *Journal of Industrial Information Integration*, 51, 101093. https://doi.org/10.1016/j.jii.2026.101093 (Zotero `XUBLNB8X`)
+  Used for: review of resource-flexible JSP incl. ergonomics as a trend (p. 2) ([32](32_target-data-model.md) §3); only listed there, not used in the body of 32.
+
+- Xu, J., Xu, X., & Xie, S. Q. (2011). Recent developments in Dual Resource Constrained (DRC) system research. *European Journal of Operational Research*, 215(2), 309–318. https://doi.org/10.1016/j.ejor.2011.03.004 (Zotero `K82ZAAIS`)
+  Used for: DRC review, load smoothing by job release (p. 2) ([32](32_target-data-model.md) §3); **[uncertain]**: only the grep line was read, per [32](32_target-data-model.md).

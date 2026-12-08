@@ -4,7 +4,7 @@ Files `1x` describe solution methods; files `0x` describe model components.
 
 ## 1. Prose description
 
-Dispatching rules build a schedule step by step without search. They serve as a baseline for the GA and CP-SAT and, later, as the decision logic inside the DES.
+Dispatching rules build a schedule step by step without search. They serve as a baseline for the GA and CP-SAT and as a rescheduling planner for the DES (`dispatch_planner`, [13](13_des.md) §7); the DES itself decides nothing.
 
 In the FJSP every operation needs two decisions: which machine (assignment) and when relative to the other operations on that machine (sequencing). Two ways of making them are implemented:
 
@@ -34,7 +34,7 @@ New symbols, registered in [notation.md](notation.md):
 
 Schedule generation (`dispatch`):
 
-1. $\underline{S}_o \leftarrow r_{k(o)}$, $\phi_m = V_m = V^{\mathrm{q}}_m \leftarrow 0$, $\mathrm{wr}_k \leftarrow \sum_{o \in O_k} \underline{p}_o$. Every operation without predecessor becomes ready (in index order). With an assignment rule it is assigned immediately: $m(o) \leftarrow$ rule, $W_{m(o)} \mathrel{+}= p_{o,m(o)}$, $B_{m(o)} \mathrel{+}= p_{o,m(o)}$.
+1. $\underline{S}_o \leftarrow r_{k(o)}$, $\phi_m = V_m = V^{\mathrm{q}}_m \leftarrow 0$, $\mathrm{wr}_k \leftarrow \sum_{o \in \mathcal{O}_k} \underline{p}_o$. Every operation without predecessor becomes ready (in index order). With an assignment rule it is assigned immediately: $m(o) \leftarrow$ rule, $V_{m(o)} \mathrel{+}= p_{o,m(o)}$, $V^{\mathrm{q}}_{m(o)} \mathrel{+}= p_{o,m(o)}$.
 2. While ready operations exist:
    - candidates: pairs $(o, m)$ with $o$ ready and $m = m(o)$ (separate rules) or $m \in M_o$ (joint)
    - $t \leftarrow \min$ over candidates of $\max(\underline{S}_o, \phi_m)$
@@ -44,7 +44,7 @@ Schedule generation (`dispatch`):
 
 Every generated schedule satisfies C1–C5 by construction ($t \ge \underline{S}_o \ge r_{k(o)}$, $t \ge \phi_m$, $m \in M_o$, operations become ready only after their predecessors). The tests verify this with the feasibility checker for every combination on all instances.
 
-An operation becomes ready, and is assigned, as soon as its last predecessor is *scheduled* (its completion time is then known), not when that predecessor finishes. Assignments therefore happen in scheduling order. In the DES, assignment will happen at the completion event; with disturbances the two orders can differ.
+An operation becomes ready, and is assigned, as soon as its last predecessor is *scheduled* (its completion time is then known), not when that predecessor finishes. Assignments therefore happen in scheduling order. The DES does not run rules at completion events: the rule runs as a rescheduling planner on a snapshot ([13](13_des.md) §7, `dispatch_planner`) and assigns all operations not yet started again in scheduling order.
 
 **Assignment rules** (ties: shorter $p_{o,m}$, then lower machine index):
 
@@ -65,7 +65,7 @@ ECT estimates the completion time of $o$ on $m$. The backlog $V^{\mathrm{q}}_m$ 
 | LRP | $(-\ell_o,\ p_{o,m})$ | longest remaining path; SPT as tie-breaker |
 | EDD | $(d_{k(o)},\ p_{o,m})$ | earliest due date of the order ([06](06_due-dates.md)); SPT as tie-breaker; orders without due date after all others (key $(1, 0, p)$ instead of $(0, d, p)$), so without any due date EDD equals SPT |
 
-$$\ell_o = \underline{p}_o + \max_{(o,o') \in P} \ell_{o'} \qquad (\max \emptyset = 0)$$
+$$\ell_o = \underline{p}_o + \max_{o' \in \operatorname{succ}(o)} \ell_{o'} \qquad (\max \emptyset = 0)$$
 
 computed once per instance in reverse topological order. For chains, $\ell_o = \mathrm{wr}_{k(o)}$ whenever $o$ is the next operation of its order, so MWKR and LRP coincide on all Brandimarte instances; they differ only for DAGs, where $\mathrm{wr}_k$ sums all remaining work and $\ell_o$ follows the longest path.
 
@@ -73,15 +73,15 @@ $V_m$ counts all processing time assigned to $m$, including finished operations:
 
 **[source needed]** SPT, FIFO, MWKR, workload- and completion-time-based machine assignment are classical rules; none of the papers read so far defines them. LRP is an own adaptation of MWKR to DAG precedence. A survey of priority rules and Birgin et al. (2015, list scheduling for the FJSP with DAG precedence, cited in Lunardi et al., 2020) should be read and cited.
 
-**Runs** ([03](03_carriers.md)): a run (setup, main operation, removal) is dispatched as one unit. Its first operation stands for the whole run with the run's total duration per machine; when it is chosen, the three operations are placed back to back on one machine, so C8 and C9 hold by construction. Shortcut: assignment rules see only the first operation's duration. **Batches** ([03](03_carriers.md)): greedy batching: when an operation of a batch step is chosen at $t$ on $m$, the ready operations of a batch step that fit on $m$ with the same duration join in the order of the sequencing rule, up to the capacity; no waiting to fill. **s-batches** ([08](08_serial-batches.md), 2026-11-18): when an operation of an s-batch step is chosen at $t$ on $m$ (or without machine), the ready operations of its step on $m$ (ready by $t$) join in the order of the sequencing rule while their units fit $c_s$ and a qualified worker is free for the longer batch $p^{\mathrm{su}}_s + \sum (p_{o,m} - p^{\mathrm{su}}_s)$ at $t$, inside the shift without overtime and clear of the break (the same `worker_start` as for one operation); a mate that does not fit is skipped, a later shorter one may still join. The batch must also fit one shift part (the longer one, 13:00–17:30 in the default calendar: the rule plans no overtime; found on the Fidentis case 2026-11-19). The batch's members get $[t, t + p_j)$, one worker for the share (booked once, by the member with the smallest index, as in the DES) and the batch id of that member's key (owner/op), which no started batch can carry, since a started member is never replanned. No waiting to fill. With an assignment rule the machine is fixed when an operation becomes ready, so two operations given different machines cannot join (e.g. ECT spreads two polishings over two tools); joint selection (no assignment rule) chooses the machine at dispatch and forms the batch. From a snapshot, a partly started run (e.g. setup done, print running) is placed first: its remaining operations follow back to back on its machine.
+**Runs** ([03](03_carriers.md)): a run (setup, main operation, removal) is dispatched as one unit. Its first operation stands for the whole run with the run's total duration per machine; when it is chosen, the three operations are placed back to back on one machine, so C8 and C9 hold by construction. Shortcut: assignment rules see only the first operation's duration. **p-batches** ([03](03_carriers.md)): greedy batching: when an operation of a batch step is chosen at $t$ on $m$, the ready operations of a batch step that fit on $m$ with the same duration join in the order of the sequencing rule, up to the capacity; no waiting to fill. **s-batches** ([08](08_serial-batches.md), 2026-11-18): when an operation of an s-batch step is chosen at $t$ on $m$ (or without machine), the ready operations of its step on $m$ (ready by $t$) join in the order of the sequencing rule while their units fit $c_s$ and a qualified worker is free for the longer batch $p^{\mathrm{su}}_s + \sum (p_{o,m} - p^{\mathrm{su}}_s)$ at $t$, inside the shift without overtime and clear of the break (the same `worker_start` as for one operation); a mate that does not fit is skipped, a later shorter one may still join. The batch must also fit one shift part (the longer one, 13:00–17:30 in the default calendar: the rule plans no overtime; found on the Fidentis case 2026-11-19). The batch's members get $[t, t + p_j)$, one worker for the share (booked once, by the member with the smallest index, as in the DES) and the batch id of that member's key (owner/op), which no started batch can carry, since a started member is never replanned. No waiting to fill. The optional join mask `join` (GA decoder, [14](14_genetic-algorithm.md)) keeps an operation $o'$ whose `join` entry is false out of another operation's s-batch (it stays ready and may lead its own); `join=None`: every partner joins, as for the rules. With an assignment rule the machine is fixed when an operation becomes ready, so two operations given different machines cannot join (e.g. ECT spreads two polishings over two tools); joint selection (no assignment rule) chooses the machine at dispatch and forms the batch. From a snapshot, a partly started run (e.g. setup done, print running) is placed first: its remaining operations follow back to back on its machine.
 
 **Workers** ([04](04_workers.md)). Every share $\eta$ of an operation (whole, prefix, suffix) gets one worker from $W_o$; the worker time of a share is `share_interval` (whole $[S_o, C_o)$, prefix $[S_o, S_o + a^{\mathrm{pre}}_o)$, suffix $[C_o - a^{\mathrm{suf}}_o, C_o)$). Per worker the dispatcher keeps its booked share intervals and its worker load $V_z$ (sum of booked share lengths).
 - **Earliest start of a candidate** $(o, m)$: the smallest $t \ge \max(\underline{S}_o, \phi_m)$ (machine-less: $t \ge \underline{S}_o$) such that every share of $o$ started at $t$ finds a worker in $W_o$ who is free for the whole share interval. Found by a fixpoint: per share the earliest gap of a qualified worker, shifted back by the share's offset; $t$ moves to the latest of these until it no longer changes. Non-delay ranks the candidates by this $t$, so a candidate never claims a start its workers cannot keep.
 - **Gaps, not append-only** (deviation from plan item 3, own, 2026-11-06): workers are booked into gaps of their busy intervals, machines stay append-only. Reason: a suffix share (oven removal) is booked when the oven run is planned, hours before it happens; append-only would block its worker for the whole oven program.
 - **Worker choice** per share at the chosen $t$: among the free qualified workers the one with the least $V_z$, then the lowest index. Prefix and suffix may get different workers.
-- **Batches:** the shares of a batch are booked once (one loading, one removal); every member carries the same workers.
+- **p- and s-batches:** the shares of a batch are booked once (one loading, one removal); every member carries the same workers.
 - **Runs:** the head (setup) waits for its own workers; the following parts are placed one after the other on the run's machine, each at the earliest $t \ge$ end of the previous part at which its workers are free. A waiting removal keeps the machine blocked ($\phi_m$ = end of the last part), which C9 allows. Setup and removal choose their workers independently.
-- **Operations without machine** ($O^{\emptyset}$, duration $p_o$) wait only for $\underline{S}_o$ and their workers; assignment rules skip them.
+- **Operations without machine** ($\mathcal{O}^{\emptyset}$, duration $p_o$) wait only for $\underline{S}_o$ and their workers; assignment rules skip them.
 - The assignment rules (least load, ECT) stay machine-based: they do not see worker delays (limitation of the baseline).
 - **From a snapshot** (phase 3 task 4, without calendar): the started shares of frozen operations keep their workers (C7) and are booked first (a batch once); then every pending share of a frozen operation (worker `None` in the snapshot: the removal of a running oven) gets the free qualified worker with the least $V_z$ at its expected interval $[\tilde C_o - a^{\mathrm{suf}}_o, \tilde C_o)$, the same for all members of the batch. If no qualified worker is free then (a disturbance: the only qualified worker is on an overrunning share), the suffix is booked at the earliest time a qualified worker is free and the operation, its batch, its machine and its successors end later: a forced overstay (C7$^o$, [04](04_workers.md) §3). Before 2026-11-09 `dispatch` raised `ValueError` here. The parts of a partly started run wait for their workers as above. With a calendar (2026-11-09, breaks Task 4) the pending removal is booked exactly as the checker computes $C_o$ in C7$^o$: in the shift window **with** overtime, blocked only by the frozen part (started shares with their snapshot lengths, started breaks), before any break and any new share; e.g. a removal expected at 17:36 keeps its end, a removal expected at 12:00 tomorrow keeps it and that day's break of its worker moves to 12:01. Since 2026-11-11 the pending removals come from `planners.repair.forced_removals` (C7$^o$ in a fixed order: earliest possible start, then earliest due date, then index, each clear of the removals booked before it) with the rule's worker choice kept: among the qualified workers free at the forced start the one with the least $V_z$ (callback `choose`). Only the order changed: before, the removals were booked in snapshot order, which could give the only free worker to two overlapping removals (`tests/test_competing_removals.py`); a single pending removal is booked as before.
 - **Calendar** (phase 3 task 3, revised 2026-11-09): a worker is free for a share interval only if it lies within one working day's shift **without overtime**, $[h^{\mathrm{S}}, h^{\mathrm{E}}]$, and outside that worker's break of that day $[\mathrm{br}_{z,\nu}, \mathrm{br}_{z,\nu} + p^{\mathrm{br}})$ (gap search over the bookings plus the break). The break $\mathrm{br}_{z,\nu}$ is a pure function of $(z, \nu)$ and the frozen part (`break_at`, memoized): the break started by $t$ if there is one; otherwise the earliest start $\ge h^{\mathrm{B}-}$ (on the snapshot's day also $\ge t$) clear of the frozen part and the pending removals. Without a snapshot it is always 12:00, so the plans equal the earlier fixed-12:00 version (30 start plans with breaks on the two calendar instances and 195 worker-free plans compared, identical). After the window (since 2026-11-09, C14$^f$ extended by the user): the earliest clear start is itself the forced postponement (nothing fits in the window next to the frozen part and the pending removals); no break is booked only on the snapshot's day with $t$ after the window and no frozen share of the worker before it (no break can be owed, as new shares all start after the window; a worker idle until 16:00 takes a share then). The earlier `ValueError` (a break owed but none possible) is gone. The rule plans no overtime and no postponed breaks of its own; both stay for the DES and CP-SAT. Machines run at any time: a mill or print run may continue overnight, and its attended removal waits until 08:00 with the machine blocked (C9). `dispatch_plan(...)` returns `Plan(assignments, breaks)`: one break per worker and day with one of its shares from the snapshot's day on, plus the snapshot's breaks; `dispatch` returns the assignments only. (`default_breaks` was removed: one source for the breaks.) A share longer than both shift parts raises `ValueError`; so does an operation whose shares can never lie in the shifts together (e.g. loading and removal of a 14-hour oven program), detected when no fit exists within two weeks after the last booking (the calendar repeats weekly).
@@ -92,7 +92,7 @@ Rules do not optimize an objective directly; the schedule is evaluated afterward
 
 ## 5. Implementation in code
 
-Module `simulation.planners.dispatching`: `dispatch(ci, sequencing, assignment=None) -> list[Assignment]`; sequencing rules `spt`, `fifo`, `mwkr`, `lrp`, `edd` (registry `SEQUENCING_RULES`); assignment rules `least_load`, `ect` (registry `ASSIGNMENT_RULES`); `assignment=None` is the joint mode. Rules read the dispatcher state `DispatchState` ($\underline{S}$ `ready_at`, $\phi$ `machine_free`, $V$ `load`, $V^{\mathrm{q}}$ `backlog`, $\mathrm{wr}$ `work_left`, $\ell$ `remaining_path`, and since 2026-11-23 $V_z$ `worker_load`, the booked share minutes per worker, for the RL features of [16](16_rl.md)).
+Module `simulation.planners.dispatching`: `dispatch(ci, sequencing, assignment=None, snapshot=None) -> list[Assignment]` (assignments only; `dispatch_plan` with the same arguments plus the options below returns `Plan(assignments, breaks)`); `best_dispatch(ci, objective)` takes the best of all combinations under the objective; `dispatch_planner(sequencing, assignment)` wraps `dispatch_plan` as the DES's rescheduling planner; sequencing rules `spt`, `fifo`, `mwkr`, `lrp`, `edd` (registry `SEQUENCING_RULES`); assignment rules `least_load`, `ect` (registry `ASSIGNMENT_RULES`); `assignment=None` is the joint mode. Rules read the dispatcher state `DispatchState` ($\underline{S}$ `ready_at`, $\phi$ `machine_free`, $V$ `load`, $V^{\mathrm{q}}$ `backlog`, $\mathrm{wr}$ `work_left`, $\ell$ `remaining_path`, and since 2026-11-23 $V_z$ `worker_load`, the booked share minutes per worker, for the RL features of [16](16_rl.md)).
 
 
 **Candidate hook** (2026-11-22, for the tree search and a later learned policy). `dispatch_plan(..., choose=)`:
@@ -140,21 +140,21 @@ Checks:
     uninterrupted plan;
   - a resume with other arguments is rejected.
 
-**Overtime candidates** (2026-11-22, for the tree search, [15](15_mcts.md) M4): `dispatch_plan(..., overtime_option=L)`
-with $0 < L \le \overline{\mathrm{ot}}$, not together with `overtime`.
+**Overtime candidates** (2026-11-22, for the tree search, [15](15_mcts.md) M4): `dispatch_plan(..., overtime_option=...)`
+with the allowance $\mathrm{ot}^{\mathrm{al}}$ of the candidate, $0 < \mathrm{ot}^{\mathrm{al}} \le \overline{\mathrm{ot}}$, not together with `overtime`.
 - A candidate $(t, o, m, p)$ whose earliest start lies after its base (it waits for a worker or the shift) also comes
-  as $(t', o, m, p, L)$, if $t'$ is earlier than $t$ and lies within the reach. Here $t'$ is its earliest start when
-  $o$'s shares may run $L$ minutes past shift end.
+  as $(t', o, m, p, \mathrm{ot}^{\mathrm{al}})$, if $t'$ is earlier than $t$ and lies within the reach. Here $t'$ is its earliest start when
+  $o$'s shares may run $\mathrm{ot}^{\mathrm{al}}$ minutes past shift end.
 - The reach stays the one without overtime, so the choice is "now in overtime" or "later without".
-- Choosing the variant gives $o$ the allowance $\mathrm{ot}^{\mathrm{al}}_o = L$, and for a run all its parts. The
+- Choosing the variant sets the allowance of $o$ to the candidate's, $\mathrm{ot}^{\mathrm{al}}_o = \mathrm{ot}^{\mathrm{al}}$, and for a run of all its parts. The
   overtime allowances are part of the checkpoint.
 - Without a chooser the rules take the variant without overtime on ties, so the rule plans are unchanged.
 - Hand case (`late_pack` of [14](14_genetic-algorithm.md)): the pack comes as (Tuesday 08:00) and as (Monday 16:30,
-  $L$). Choosing the second gives the plan of the GA's allowance 30.
+  $\mathrm{ot}^{\mathrm{al}}$). Choosing the second gives the plan of the GA's allowance 30.
 
 Hand-computed examples (test `test_spt_on_toy_dag_matches_hand_computation`), SPT on `toy-dag-3x4`, one per assignment variant.
 
-**SPT + least load** (makespan 15). Assignments ($W_{M1..M4}$ after each):
+**SPT + least load** (makespan 15). Assignments ($V_{M1..M4}$ after each):
 
 | After | Assignment |
 |---|---|
@@ -236,7 +236,7 @@ Results on the Brandimarte instances (makespan, own computation; LL = least load
 | MWKR / J | 48 | 33 | 204 | 75 | 186 | 88 | 190 | 523 | 327 | 266 |
 | LRP / * | = MWKR (chains) | | | | | | | | | |
 
-ECT gives the best or a tied makespan of the three assignment variants in 28 of 30 (sequencing rule, instance) cases; the exceptions are FIFO on mk08 (joint 1 unit better) and MWKR on mk05 (least load 1 unit better). No comparison with best-known values from the literature yet; these must be taken from a cited source, not from memory.
+ECT gives the best or a tied makespan of the three assignment variants in 28 of 30 (sequencing rule, instance) cases; the exceptions are FIFO on mk08 (joint 1 unit better) and MWKR on mk05 (least load 1 unit better). The table was computed with the four sequencing rules SPT, FIFO, MWKR, LRP (12 combinations, before EDD was added; there are now 15). No comparison with best-known values from the literature yet; these must be taken from a cited source, not from memory.
 
 **Speed (2026-11-20; plans unchanged).** The rule is also the GA's decoder ([14](14_genetic-algorithm.md)), so its run time bounds the GA. Three changes, none changes a plan:
 1. *Worker gap search by bisection.* `busy_clash` finds a booking of worker $z$ that overlaps the share interval `[s, s + n)` by bisecting the sorted bookings to those starting before `s + n` and walking back only while a start lies within the longest booking of $z$ before `s`; that bound keeps it exact even where frozen bookings overlap. The break is tested on its own instead of being appended to a copy of the list, and the give-up limit of `worker_start` keeps the latest booked end instead of rescanning all bookings. `free_from` may jump to the end of any overlapping booking: no start before that end is free, so it returns the same earliest free start.
@@ -258,15 +258,19 @@ Measured one change at a time: the bisection alone gives dental workers 2.2× an
 ## 6. Assumptions and open points
 
 - ECT with backlog $\phi_m + V^{\mathrm{q}}_m$ is an estimate and an own choice; alternatives (only $\phi_m$, or the queue simulated in sequencing order) are not compared.
-- Due-date rules (EDD, slack) need due dates, which are not yet in the instance format.
+- EDD uses the due dates of the instance ([06](06_due-dates.md)); a slack rule is not implemented.
 - The rule set is a first baseline, not a claim about which rules are best.
-- Workers: assignment rules ignore workers; ECT's estimate inside `make_ready` sees $\phi_m = t + p$ of a run even when its removal later waits for a worker (slight underestimate). From a snapshot with workers, `dispatch` raises `NotImplementedError` until phase 3 task 4 (frozen shares do not occupy workers yet).
+- The overtime allowance of the overtime candidates (§5) is $\mathrm{ot}^{\mathrm{al}}$ (user 2026-12-08; registered in [notation.md](notation.md)); [15](15_mcts.md) uses the one level $\mathrm{ot}^{\mathrm{al}} = \overline{\mathrm{ot}}$.
+- Open: $\underline{p}_o = \min_{m \in M_o} p_{o,m}$ is undefined for $o \in \mathcal{O}^{\emptyset}$; the code uses the fixed duration $p_o$ there.
+- Open: for an operation serving several orders ([03](03_carriers.md)) the code uses the largest $\mathrm{wr}_k$ (MWKR) and the earliest $d_k$ (EDD) over its orders, and $\mathrm{wr}_k$ counts it in every order it serves.
+- Open: Birgin et al. (2015) and a survey of priority rules are not yet read (section 3, **[source needed]**).
+- Workers: assignment rules ignore workers; ECT's estimate inside `make_ready` sees $\phi_m = t + p$ of a run even when its removal later waits for a worker (slight underestimate).
 
 ## 7. Sources
 
 - Active and semi-active schedules: Dauzère-Pérès et al. (2024), p. 414.
 - Rule definitions and schedule generation: own formulation; literature still to be added (see section 3).
-- Birgin et al. (2015) Check
+- Birgin et al. (2015), list scheduling for the FJSP with DAG precedence (cited in Lunardi et al., 2020): not yet read and not in [references.md](references.md); to be cited after reading.
 
 ## 8. Change log
 
@@ -287,15 +291,18 @@ Measured one change at a time: the bisection alone gives dental workers 2.2× an
 | 2026-11-09 | ef6f798 | Symbols renamed (protocol 2026-11-09 (24)): ready time $\rho_o$ → $\underline{S}_o$, machine free time $f_m$ → $\phi_m$, load $W_m$ → $V_m$, backlog $B_m$ → $V^{\mathrm{q}}_m$, remaining work $w_k$ → $\mathrm{wr}_k$, successor $s$ → $o'$, worker load $V_w$ → $V_z$, $W_\eta$ → $W_o$. |
 | 2026-11-09 | 7274636 | From a snapshot with the calendar: breaks as bookings per worker and day (`break_at`), pending removals as in C7$^o$, `dispatch_plan` returns the breaks, `default_breaks` removed; hand examples and sweep. |
 | 2026-11-09 | 7274636 | No break owed for a worker whose first share of the day starts after the window (C14 revised in [04](04_workers.md)): no more "no new share that day". |
-| 2026-11-09 | uncommitted | C14$^f$ extended (user): a break after the window at the earliest clear start, also when a pending removal is the cause; no `ValueError` any more. |
-| 2026-11-18 | uncommitted | s-batches: greedy join by step, units and shift fit; batch id of the first member's key ([08](08_serial-batches.md) step 5). |
-| 2026-11-11 | uncommitted | Pending removals in the order of `forced_removals` (C7$^o$, user), worker still by least load. |
-| 2026-11-19 | uncommitted | Optional overtime allowance per operation in `dispatch_plan` (GA decoder); rule plans unchanged without it. |
-| 2026-11-19 | uncommitted | Optional delay per iteration in `dispatch_plan` (GA decoder, [14](14_genetic-algorithm.md)); rule plans unchanged without it. |
-| 2026-11-09 | uncommitted | Shift-window search moved to `calendar.shift_window` (shared with the repair, [05](05_rescheduling-frozen-part.md)); behaviour unchanged. |
-| 2026-11-20 | uncommitted | Speed-up (§5 "Speed"): worker gap search by bisection, cached candidate starts; every plan unchanged (equality check `notebooks/dispatch_speed.py`), dental workers 4.1×, Fidentis 2.0× faster per decode. |
-| 2026-11-20 | uncommitted | `part_fits` cached, `calendar.shift_window` with its helpers inlined (same results, 200,000 random calls compared); with both, dental workers 4.9× and Fidentis 2.4× faster than before the speed-up. |
-| 2026-11-22 | uncommitted | Candidate hook `choose(eligible, state)` in `dispatch_plan` (§5); rule plans unchanged without it; decision depth measured. |
-| 2026-11-22 | uncommitted | Pause and resume (§5): `dispatch_until`, `Checkpoint`, `dispatch_plan(..., resume=)`; all 1710 plans of `notebooks/dispatch_speed.py` unchanged. |
-| 2026-11-22 | uncommitted | Overtime candidates (`overtime_option`, §5) for the tree search; rule and GA plans unchanged (`dispatch_speed.py`: all equal). |
-| 2026-11-23 | uncommitted | `DispatchState.worker_load` ($V_z$), the dispatcher's own list; plans unchanged. |
+| 2026-11-09 | 1580102 | C14$^f$ extended (user): a break after the window at the earliest clear start, also when a pending removal is the cause; no `ValueError` any more. |
+| 2026-11-09 | 1580102 | Shift-window search moved to `calendar.shift_window` (shared with the repair, [05](05_rescheduling-frozen-part.md)); behaviour unchanged. |
+| 2026-11-11 | 1580102 | Pending removals in the order of `forced_removals` (C7$^o$, user), worker still by least load. |
+| 2026-11-18 | 6a204ee | s-batches: greedy join by step, units and shift fit; batch id of the first member's key ([08](08_serial-batches.md) step 5). |
+| 2026-11-19 | 6a204ee | Optional overtime allowance per operation in `dispatch_plan` (GA decoder); rule plans unchanged without it. |
+| 2026-11-19 | 6a204ee | Optional delay per iteration in `dispatch_plan` (GA decoder, [14](14_genetic-algorithm.md)); rule plans unchanged without it. |
+| 2026-11-20 | 043ee7f | Speed-up (§5 "Speed"): worker gap search by bisection, cached candidate starts; every plan unchanged (equality check `notebooks/dispatch_speed.py`), dental workers 4.1×, Fidentis 2.0× faster per decode. |
+| 2026-11-20 | 043ee7f | `part_fits` cached, `calendar.shift_window` with its helpers inlined (same results, 200,000 random calls compared); with both, dental workers 4.9× and Fidentis 2.4× faster than before the speed-up. |
+| 2026-11-22 | 1de05db | Candidate hook `choose(eligible, state)` in `dispatch_plan` (§5); rule plans unchanged without it; decision depth measured. |
+| 2026-11-22 | d09b517 | Pause and resume (§5): `dispatch_until`, `Checkpoint`, `dispatch_plan(..., resume=)`; all 1710 plans of `notebooks/dispatch_speed.py` unchanged. |
+| 2026-11-22 | 7cb996b | Overtime candidates (`overtime_option`, §5) for the tree search; rule and GA plans unchanged (`dispatch_speed.py`: all equal). |
+| 2026-11-23 | 6344b22 | `DispatchState.worker_load` ($V_z$), the dispatcher's own list; plans unchanged. |
+| 2026-12-08 | f490ffe | Consistency pass (review/math-2026-12-07): stale NotImplementedError and due-date notes removed, old symbols $W_m$/$B_m$ to $V_m$/$V^{\mathrm{q}}_m$, DES remarks aligned with [13](13_des.md), s-batch join mask described, stray Birgin line turned into a note, open points listed, change-log hashes filled and rows sorted. |
+| 2026-12-08 | f490ffe | Symbol decisions (user 2026-12-08): the overtime allowance of the overtime candidates $L$ → $\mathrm{ot}^{\mathrm{al}}$ (candidate $(t', o, m, p, \mathrm{ot}^{\mathrm{al}})$ with $0 < \mathrm{ot}^{\mathrm{al}} \le \overline{\mathrm{ot}}$; the open note of decision A5 removed); the operation $q$ of the join mask → $o'$. |
+| 2026-12-08 | f490ffe | Precedence written with the sets $\operatorname{pred}(o)$, $\operatorname{succ}(o)$ ([notation](notation.md); $o'$ has no fixed role, user 2026-12-08). |

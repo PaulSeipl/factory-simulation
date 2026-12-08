@@ -1,10 +1,10 @@
 # 04 Workers and work calendar
 
 Status: design agreed with the user on 2026-11-05 (spec `docs/superpowers/specs/2026-11-05-workers-shifts-design.md`,
-protocol 2026-11-05). Implemented so far (phase 1): the work calendar, tardiness in days, the format of workers
-and shares, their compilation, the schedule format and the checker C11–C14 (§2–§5). DES, rules, CP-SAT and
-rescheduling follow in phases 2–4. Worker shares, constraints C11–C14 and the
-objective follow step by step; until then, sections marked *planned* describe the agreed design, not code.
+protocol 2026-11-05). Phases 1–4 are implemented: the work calendar, tardiness in days, the format of workers and
+shares, their compilation, the schedule format and the checker C11–C14 (phase 1); the DES (phase 2); the dispatching
+rule (phase 3); shift repair, CP-SAT and the worker objective (O4)–(O7) (phase 4); see §5 and the change log. Open:
+whether the operation model needs one of the downgrades of §6 (fallback; no downgrade made so far).
 
 ## 1. Prose description
 
@@ -13,12 +13,12 @@ needed only for parts of an operation (setup, loading, removal) or for manual st
 Gegenbetten, packaging). Workers work in shifts; machines keep running at night. Without workers the model
 overstates capacity: every setup and removal would be served at once and at any time of day. This component adds
 
-- a **work calendar**: shifts 08:00–17:30 on Monday to Friday, a common lunch break of 60 minutes starting between
-  12:00 and 13:00, up to 2 hours of overtime per worker and day, and a daily shipping cutoff at 12:00 (courier
+- a **work calendar**: shifts 08:00–17:30 on Monday to Friday, a lunch break of 60 minutes per worker starting between
+  12:00 and 13:00 (a common start is only a soft goal, (O5)), up to 2 hours of overtime per worker and day, and a daily shipping cutoff at 12:00 (courier
   pickup); *implemented*;
 - **individual workers** with qualification sets, and **worker shares** of an operation (whole, prefix, suffix);
-  operations without a machine (manual steps, rest); *planned*;
-- **tardiness in missed shipping days** and an objective that trades overtime against tardiness; *planned*.
+  operations without a machine (manual steps, rest); *implemented*;
+- **tardiness in missed shipping days** and an objective that trades overtime against tardiness; *implemented* ((O1'), (O4)–(O7), §4).
 
 ## 2. Sets, parameters, variables
 
@@ -41,7 +41,7 @@ come; today every worker may do every step). An operation $o$ has a set of worke
 $\eta \in \mathcal{A}_o$ served by exactly one worker from the qualification set $W_o \subseteq W$ of the operation
 (default $W$; one set for all shares of $o$, as `WorkerShare.qualified`; Berti et al. (2021) write $W_k$ per
 machine, here per operation because machine-less operations have no machine and qualification follows the step);
-prefix and suffix may be served by different workers. Operations without a machine $O^{\emptyset}$ have a
+prefix and suffix may be served by different workers. Operations without a machine $\mathcal{O}^{\emptyset}$ have a
 fixed duration $p_o$ and need a share. Kinds (spec §3.2):
 
 | Kind | Machine | Worker | Example | Format |
@@ -57,21 +57,21 @@ Rest without any resource is the unattended remainder $p_o - a^{\mathrm{pre}}_o$
 may last longer than needed (minimum), so successors only need $S_{o'} \ge C_o$ as before (C3): no time lag on
 edges (revises protocol 2026-11-04 (2), block 2).
 
-*Planned:* shift ends $e_{z,\nu}$, overtime $\mathrm{ot}_{z,\nu}$ (symbols to be added to `notation.md` with their step); break
-starts $\mathrm{br}_{z,\nu}$ and $v_{\eta,z}$, $I_\eta$ are in `notation.md` since 2026-11-08.
+The shift end $e_{z,\nu}$, overtime $\mathrm{ot}_{z,\nu}$, break starts $\mathrm{br}_{z,\nu}$, $v_{\eta,z}$ and $I_\eta$ are in
+`notation.md`.
 
 ## 3. Constraints
 
-*Implemented in the checker* (planners follow in phases 2–4). Let $v_{\eta,z} \in \{0,1\}$ be 1 iff worker $z$
+*Implemented* in the checker and the planners (§5). Let $v_{\eta,z} \in \{0,1\}$ be 1 iff worker $z$
 serves share $\eta$, and $I_\eta = [\underline{I}_\eta, \overline{I}_\eta)$ the worker time of the share: whole
 $[S_o, C_o)$, prefix $[S_o, S_o + a^{\mathrm{pre}}_o)$, suffix $[C_o - a^{\mathrm{suf}}_o, C_o)$. Members of one
-oven batch (C10) form one run and count as one share.
+oven p-batch (C10) form one run and count as one share; so do the members of an s-batch ([08](08_serial-batches.md) C15).
 
 (C1') Machine assignment, extended: an operation without machine has none, and its duration is fixed.
-$$\sum_{m \in M_o} x_{o,m} = 0,\quad C_o - S_o = p_o \qquad \forall o \in O^{\emptyset}$$
+$$\sum_{m \in M_o} x_{o,m} = 0,\quad C_o - S_o = p_o \qquad \forall o \in \mathcal{O}^{\emptyset}$$
 
-(C11) Every share is served by exactly one qualified worker; the members of a batch by the same workers.
-$$\sum_{z \in W_o} v_{\eta,z} = 1,\qquad v_{\eta,z} = 0 \ \ \forall z \notin W_o \qquad \forall o \in O,\ \eta \in \mathcal{A}_o$$
+(C11) Every share is served by exactly one qualified worker; the members of a p-batch (C10) or s-batch ([08](08_serial-batches.md) C15: one share per s-batch) by the same workers.
+$$\sum_{z \in W_o} v_{\eta,z} = 1,\qquad v_{\eta,z} = 0 \ \ \forall z \notin W_o \qquad \forall o \in \mathcal{O},\ \eta \in \mathcal{A}_o$$
 
 (C12) A worker does one thing at a time (no preemption, half-open intervals).
 $$v_{\eta,z} = v_{\eta',z} = 1 \ \Rightarrow\ \overline{I}_\eta \le \underline{I}_{\eta'} \ \lor\ \overline{I}_{\eta'} \le \underline{I}_\eta \qquad \forall z \in W,\ \eta \ne \eta'$$
@@ -106,7 +106,7 @@ history and are not checked against the window (like C2 for frozen operations).
 $\max(\operatorname{start}(\nu) + h^{\mathrm{B}-},\ t)$ at which it is clear of the worker's frozen part, i.e.
 only if no break fits in the window next to it:
 $$\mathrm{br}_{z,\nu} > \operatorname{start}(\nu) + h^{\mathrm{B}+} \ \Rightarrow\ \mathrm{br}_{z,\nu} = \operatorname{free}^{\mathrm{br}}_z\big(\max(\operatorname{start}(\nu) + h^{\mathrm{B}-},\ t)\big)$$
-where $\operatorname{free}^{\mathrm{br}}_z(s)$ is the earliest $s' \ge s$ at which $[s', s' + p^{\mathrm{br}})$ is
+where $\operatorname{free}^{\mathrm{br}}_z(t_1)$ is the earliest $t_2 \ge t_1$ at which $[t_2, t_2 + p^{\mathrm{br}})$ is
 clear of the frozen part of $z$: its started shares ($v_{\eta,z} = 1$ in the snapshot) and the pending removals
 (C7$^o$) that the plan gives to $z$, at their forced times (no shift window: a break is no share). It arises only from disturbances (an overrun or a late
 start of a share, a removal forced later; user 2026-11-08: a planner must never cause it, forced by the frozen part
@@ -116,18 +116,18 @@ end, was allowed; a pending removal forced into the window (e.g. 13:09 while the
 60-minute break fits nowhere in between) was rejected. Extended by the user's decision (protocol (34)); the old
 case is the special one where the started share covers $h^{\mathrm{B}+}$.
 
-(C7$^o$) Forced overstay: let $O^{\mathrm{rm}}_t$ be the running operations whose suffix has not started at $t$
-(one per batch: all members of a batch end together), taken in the plan's order of their removal starts
-$C_o - a^{\mathrm{suf}}_o$ (ties: operation index). Each $o \in O^{\mathrm{rm}}_t$ ends at
+(C7$^o$) Forced overstay: let $\mathcal{O}^{\mathrm{rm}}_t$ be the running operations whose suffix has not started at $t$
+(one per p-batch: all members of a p-batch end together), taken in the plan's order of their removal starts
+$C_o - a^{\mathrm{suf}}_o$ (ties: operation index). Each $o \in \mathcal{O}^{\mathrm{rm}}_t$ ends at
 $$C_o = \min_{z \in W_o} \operatorname{free}_{z,o}\!\big(\tilde C_o - a^{\mathrm{suf}}_o\big) + a^{\mathrm{suf}}_o$$
-where $\operatorname{free}_{z,o}(s)$ is the earliest $s' \ge s$ at which $[s', s' + a^{\mathrm{suf}}_o)$ is clear
+where $\operatorname{free}_{z,o}(t_1)$ is the earliest $t_2 \ge t_1$ at which $[t_2, t_2 + a^{\mathrm{suf}}_o)$ is clear
 of the frozen part of $z$ (started shares and started breaks) and of the removals before $o$ in that order that the
 plan gives to $z$, and lies within one day's shift window (C13). If a qualified worker is free at the expected
 interval, $C_o = \tilde C_o$ (C7 as before); otherwise the delay is forced by a disturbance or by a removal before
 it, and the shortest possible (user 2026-11-08: a planner must never cause an overstay). Since the removals are
 booked before any new share, only the frozen part and the other removals can block them. The snapshot's expected
 end of such an operation is $\tilde C_o = \max(\hat S_o + p_{o,\bar m(o)},\ t + a^{\mathrm{suf}}_o)$: the removal
-cannot start before $t$ ([13](13_des.md) §6).
+cannot start before $t$ ([13](13_des.md) §6; there also the case of a suffix that started late).
 
 The order is the plan's (user 2026-11-11): any order passes, as long as each removal starts as early as the ones
 before it allow. Until 2026-11-11 every removal was computed on its own, against the frozen part only; when two
@@ -138,18 +138,18 @@ The planners (repair, rule, CP-SAT) book one fixed order, `forced_removals`: alw
 possible start next, ties by the earliest due date of its orders, then by operation index, each by the plan's worker
 if free then (repair), the least loaded free one (rule), otherwise the first free one. Booking only adds busy time, so the starts come out in booking
 order and the checker, sorting the plan by removal start, recomputes the same times. Choosing among the orders (an
-optimization over the permutations of $O^{\mathrm{rm}}_t$, usually one or two removals) is not implemented; it would
+optimization over the permutations of $\mathcal{O}^{\mathrm{rm}}_t$, usually one or two removals) is not implemented; it would
 change only which removal waits, by at most one removal length.
 
-Overtime $\mathrm{ot}_{z,\nu} = \max(0,\ \max_\eta \overline{I}_\eta - \operatorname{start}(\nu) - h^{\mathrm{E}})$ is bounded by
-C13 ($\le \overline{\mathrm{ot}}$) and otherwise a cost (§4, planned), not a constraint. The common break (same start for all) is a
+Overtime $\mathrm{ot}_{z,\nu} = \max(0,\ \max_\eta \overline{I}_\eta - \operatorname{start}(\nu) - h^{\mathrm{E}})$ (over the shares $\eta$ of $z$ that start on day $\nu$) is bounded by
+C13 ($\le \overline{\mathrm{ot}}$) and otherwise a cost ((O4), §4), not a constraint. The common break (same start for all) is a
 soft goal (spread penalty, §4), not a constraint. Rest without resource needs no constraint (C3 suffices, §2).
 
 ## 4. Objective function
 
-*Planned* (spec §4–5): tardiness of order $k$ in missed shipping days,
+Tardiness of order $k$ in missed shipping days (spec §4–5),
 
-$$T_k = \left|\{\, c \in \Gamma : d_k \le c < C_k \,\}\right|,$$
+$$T_k = \left|\Gamma \cap [d_k, C_k)\right|,$$
 
 so a completion by the cutoff of the due date is on time, by the next working day's cutoff 1 day late, and a
 missed Friday cutoff shipped on Monday 1 day late. *Implemented* as (O1') in [06](06_due-dates.md) §4 (evaluation,
@@ -172,7 +172,7 @@ $$f_2 = \sum_{z,\nu} \max\big(0,\ \operatorname{mod}(\mathrm{br}_{z,\nu}) - h^{\
 over the planned breaks (as M7 over the realized ones). Postponement is penalized only after the earliest break
 start; a postponement past the window happens only by force (C14$^f$, a constant of the model).
 
-(O6) Level 3: the activity clock at the end of the plan (spec §5, user: a print until 22:00 counts, 22:00–08:00
+(O6) Level 3, $f_3 = C^{\mathrm{act}}_{\max}$: the activity clock at the end of the plan (spec §5, user: a print until 22:00 counts, 22:00–08:00
 does not; user 2026-11-10: worker overtime and unattended rest count too, since that time is needed):
 $$C^{\mathrm{act}}_{\max} = \sum_{\nu} \big|[\operatorname{start}(\nu) + h^{\mathrm{S}},\ \operatorname{start}(\nu) + h^{\mathrm{E}}) \cap [0, C_{\max})\big| + \sum_{\iota} \max\Big(0,\ \max_{o:\ S_o < \overline{\mathrm{gap}}_\iota} \min(C_o, \overline{\mathrm{gap}}_\iota) - \underline{\mathrm{gap}}_\iota\Big)$$
 over the working days $\nu$ and the gaps $\mathrm{gap}_\iota = [\underline{\mathrm{gap}}_\iota, \overline{\mathrm{gap}}_\iota)$ between
@@ -191,12 +191,12 @@ overtime to a degree ($\theta_O$), overtime worse than a postponed break, which 
 
 (O7) Cutoff slack (2026-11-11, user; own modeling after the slack and buffer ideas below): the shortfall of a buffer
 $\mathrm{buf}$ (minutes, $0 < \mathrm{buf} < 1440$) before the cutoff an order ships with,
-$$f^{\mathrm{sl}} = \sum_k \mathrm{sh}_k, \qquad \mathrm{sh}_k = \max\big(0,\ \mathrm{buf} - (d^{\mathrm{ship}}_k - C_k)\big), \qquad d^{\mathrm{ship}}_k = \max\big(d_k,\ \min\{c \in \Gamma : c \ge C_k\}\big),$$
+$$f^{\mathrm{sl}} = \sum_k \mathrm{sh}_k, \qquad \mathrm{sh}_k = \max\big(0,\ \mathrm{buf} - (d^{\mathrm{ship}}_k - C_k)\big), \qquad d^{\mathrm{ship}}_k = \max\big(d_k,\ \min\big(\Gamma \cap [C_k, \infty)\big)\big),$$
 over the orders with a due date: an order ending less than $\mathrm{buf}$ before its shipping cutoff counts the missing
 minutes, on time or late (then before the cutoff it actually ships with). Why: with planned durations an optimal
 plan may end an order exactly at its cutoff, and the next delay costs a whole day (toy-workshop, seed 1, protocol
 (42): CP-SAT moved k1 to Tuesday 11:40–12:00 to save overtime, k8's QM ran 24% longer, k1 and k8 missed the cutoff).
-Sources for slack as protection against disturbances: Davenport, Gefflot & Beck (2001, `T67B96FW`, pp. 1–3: temporal
+Sources for slack as protection against disturbances: Davenport, Gefflot & Beck (2001, **[uncertain: venue not in Zotero]**, `T67B96FW`, pp. 1–3: temporal
 protection extends durations, time window slack requires slack per activity in the model; job shop with due dates,
 sum of tardiness); time buffers before milestone deadlines: Klimek & Łebkowski (2009, `8SPWPQ6M`, pp. 3–7). The
 form $\mathrm{sh}_k$ per order and shipping cutoff is our own.
@@ -205,8 +205,8 @@ Worker objective with slack (user 2026-11-11: the slack right after tardiness), 
 $$\mathrm{Lex}\Big(\sum_k T_k,\ f^{\mathrm{sl}},\ \sum_{z,\nu} \mathrm{ot}_{z,\nu},\ f_2,\ C^{\mathrm{act}}_{\max}\Big),$$
 tardiness strictly first (no trade-off $\theta_O$), then the buffer, then overtime. `objectives.worker_objective_with_slack(buf)`;
 levels `TOTAL_TARDINESS`, `cutoff_slack(buf)`, `OVERTIME`, `BREAK_PENALTY`, `ACTIVE_MAKESPAN`. CP-SAT: per due order
-and cutoff $c \ge d_k$ (and the first cutoff after the horizon) a literal $[C_k > c]$ in both directions and a term
-$C_k - c + \mathrm{buf}$ if not late at $c$, else 0; $\mathrm{sh}_k = \max(0, \text{terms})$ (`add_max_equality`): the
+and cutoff $\gamma^{\mathrm{c}} \ge d_k$ (and the first cutoff after the horizon) a literal $[C_k > \gamma^{\mathrm{c}}]$ in both directions and a term
+$C_k - \gamma^{\mathrm{c}} + \mathrm{buf}$ if not late at $\gamma^{\mathrm{c}}$, else 0; $\mathrm{sh}_k = \max(0, \text{terms})$ (`add_max_equality`): the
 first cutoff not missed is $d^{\mathrm{ship}}_k$, later ones lie at least a day further and give negative terms
 (hence $\mathrm{buf} < 1440$). Exact on every solution. `OVERTIME` uses the overtime variables of §7b, lower bounds
 that are exact where this level minimizes them. Tests `tests/test_worker_objective.py` (by hand: buffer 60, order due
@@ -217,7 +217,7 @@ Monday 16:30 and B (150) from Tuesday 08:00, both due Tuesday 12:00: the $\theta
 ## 5. Implementation in code
 
 - `simulation.model.instance.Calendar` (Pydantic, `frozen`, `extra="forbid"`), field `Instance.calendar`
-  (default `None`: no calendar, behavior as before); schema 0.6 (`schemas/instance-0.6.json`). Validation as in
+  (default `None`: no calendar, behavior as before); introduced with schema 0.6 (`schemas/instance-0.6.json`; current schema 0.8). Validation as in
   §2; a calendar requires `time_unit == "min"`; with a calendar every due date must be a cutoff.
 - `simulation.calendar`: `minute_of_day`, `day_index`, `day_start`, `is_working_day`, `cutoffs(cal, until)`,
   `next_cutoff(cal, t)`, `days_late(cal, due, end)`. Plain functions on any object with the calendar's fields,
@@ -231,19 +231,20 @@ Monday 16:30 and B (150) from Tuesday 08:00, both due Tuesday 12:00: the $\theta
   without overtime, or at all). Tests in `tests/test_calendar.py` (by hand: morning, ending exactly at 12:00,
   pushed past the break, starting in the break, next day, with overtime, Friday → Monday, weekend, before shift
   start, a 5-hour share only in the long afternoon; the too-long case).
-- Format of workers (schema 0.6, still unpublished): `Instance.workers`; `WorkerShare(whole, prefix, suffix,
-  qualified)` with exactly one of whole / prefix + suffix > 0; `Operation.duration` (exclusive with `options`,
+- Format of workers (introduced with schema 0.6; current 0.8): `Instance.workers`; `WorkerShare(whole, prefix, suffix,
+  rest, qualified)` with exactly one of whole / prefix + suffix > 0 / rest > 0 (V4, V5; `rest` added 2026-11-17); `Operation.duration` (exclusive with `options`,
   needs `Operation.worker`); `Operation.worker` only on order operations; `CarrierStep.worker` for the main
-  operation of a carrier step (a batch step: one share per run), `setup_attended` / `removal_attended` (need
+  operation of a carrier step (a p-batch step: one share per run), `setup_attended` / `removal_attended` (need
   `setup` / `removal`). Validation: duplicate worker IDs, worker IDs equal to machine IDs, unknown qualified
   workers, shares without workers, $a^{\mathrm{pre}}_o + a^{\mathrm{suf}}_o$ longer than the shortest machine
-  option (shortcut: a shorter run estimate is left to the checker), machine-less carrier operations (not
-  supported). `operation_graph` gives machine-less operations no machine options; `lead_time_bound` counts their
+  option (shortcut: a shorter run estimate is left to the checker). A carrier step without machine is allowed:
+  `CarrierStep.duration` instead of options (V3), needs a worker share (V6), no given runs, batch, setup or removal
+  (V22); `operation_graph` compiles it as one plain operation with a fixed duration. `operation_graph` gives machine-less operations no machine options; `lead_time_bound` counts their
   duration. Tests: `tests/test_worker_format.py` (one negative test per rule).
 - Compilation: `operation_graph` attaches the shares to each node (order operations: `Operation.worker`; carrier
   operations: the step's `worker`; run setup / removal: a whole share if `setup_attended` / `removal_attended`;
-  run main operation: the step's `worker`; every member of an oven batch carries the share, the checker counts it
-  once per run). `CompiledInstance` gets `worker_ids`, `fixed_duration` (op idx → $p_o$ for $o \in O^{\emptyset}$,
+  run main operation: the step's `worker`; every member of an oven p-batch carries the share, the checker counts it
+  once per run; an s-batch's share counts once per batch, [08](08_serial-batches.md) C15). `CompiledInstance` gets `worker_ids`, `fixed_duration` (op idx → $p_o$ for $o \in \mathcal{O}^{\emptyset}$,
   whose `options` are empty) and `shares` (op idx → tuple of `Share(kind, length, workers)` with kind whole,
   prefix or suffix, qualified worker idxs). `share_interval(share, start, end)` gives the worker time: whole
   $[S_o, C_o)$, prefix $[S_o, S_o + a^{\mathrm{pre}}_o)$, suffix $[C_o - a^{\mathrm{suf}}_o, C_o)$; stored
@@ -254,14 +255,14 @@ Monday 16:30 and B (150) from Tuesday 08:00, both due Tuesday 12:00: the $\theta
   length $p^{\mathrm{br}}$ comes from the calendar). The planner decides the break start $\mathrm{br}_{z,\nu}$, so breaks are
   part of the plan. Old schedules stay valid (defaults). Tests: `tests/test_worker_schedule.py`.
 - Checker (`simulation.check.feasibility`, independent of the planners): `check_schedule(ci, assignments,
-  snapshot=None, breaks=())`; machine-less operations: machine `None` required (C11), duration $p_o$ (C2), not in
+  snapshot=None, breaks=())`; machine-less operations: machine `None` required (the requirement is (C1'); the checker reports it as C11), duration $p_o$ (C2), not in
   the machine sweep (C5/C9/C10); `worker_shares_wrong` (C11 count, known, qualified), `worker_overlaps` (C12 sweep
-  per worker; C11 for a batch with different workers per member), `outside_shift` (C13), `break_violations`
+  per worker; C11 for a batch with different workers per member; an s-batch with different workers is also C15, `s_batch_violations`), `outside_shift` (C13), `break_violations`
   (C14: unknown worker, window, two breaks a day, missing break on a day with shares, share during a break). Share
-  intervals via `share_interval`; a batch's shares count once (first member). Mini instance
+  intervals via `share_interval`; a p-batch's or s-batch's shares count once (first member). Mini instance
   `data/instances/toy-workers.json` with the hand plan in `tests/test_workers_checker.py` (feasible, on time;
   one test per constraint with a single change; a share ending at the break start is allowed; the worker is free
-  during the Gegenbetten rest; oven batch shares count once; without a calendar C13/C14 are not checked).
+  during the Gegenbetten rest; oven p-batch shares count once; without a calendar C13/C14 are not checked).
 - DES (phase 2, task 1): shares executed in the planned order per worker, soft suffix with OVERSTAY, machine-less
   operations; realized durations per [22](22_scenarios.md); details in [13](13_des.md) §3. Tests
   `tests/test_des_workers.py`: zero-disturbance on `toy-workers.json` and on the oven batch with attended mill
@@ -285,7 +286,7 @@ Monday 16:30 and B (150) from Tuesday 08:00, both due Tuesday 12:00: the $\theta
   ([23](23_metrics.md) M7). Tests `tests/test_worker_snapshot_metrics.py`.
 - Dispatching (phase 3, task 2, no calendar yet): `planners.dispatching.dispatch` books every share into a gap of
   a qualified worker (least worker load $V_z$, then lowest index), waits for the workers in the candidate's
-  earliest start, books a batch's shares once, places run parts one after the other, and schedules machine-less
+  earliest start, books a p-batch's shares once, places run parts one after the other, and schedules machine-less
   operations; details and hand examples in [11](11_dispatching-rules.md) §3, §5. Tests
   `tests/test_dispatching_workers.py`.
 - Breaks through rescheduling, task 1 (plan `docs/superpowers/plans/2026-11-08-breaks-rescheduling.md`):
@@ -301,10 +302,10 @@ Monday 16:30 and B (150) from Tuesday 08:00, both due Tuesday 12:00: the $\theta
 - Breaks through rescheduling, task 2: forced overstay (C7$^o$). Checker `forced_end` (independent gap search
   `_free_from` over `_frozen_worker_time(..., with_breaks=True)`, shift window C13 with a calendar),
   `frozen_changed(..., end)`; snapshot: expected end $t + a^{\mathrm{suf}}_o$ for a pending suffix; rule: a pending
-  suffix at the earliest free time of a qualified worker, the frozen operation (and its batch, its machine and its
+  suffix at the earliest free time of a qualified worker, the frozen operation (and its p-batch, its machine and its
   successors) ends with it; DES `_apply`: a running operation takes the plan's worker for a share not started yet
   (before, the plan's choice was ignored). Tests `tests/test_forced_overstay.py` (by hand: one worker, polishing
-  at factor 2, snapshot at 8: removal [9, 10), oven batch ends 10, mill runs one minute later; the DES accepts it
+  at factor 2, snapshot at 8: removal [9, 10), oven p-batch ends 10, mill runs one minute later; the DES accepts it
   and realizes the removal at [11, 12), OVERSTAY 3; negative → C7: end kept although forced, longer than forced,
   moved earlier, moved without force (carrier plan at 3), moved after the removal started (at 6)).
 - Breaks through rescheduling, task 3: planners return `Plan(assignments, breaks)`; `execute` runs with the start
@@ -335,7 +336,7 @@ Monday 16:30 and B (150) from Tuesday 08:00, both due Tuesday 12:00: the $\theta
   as the checker (C7$^o$); `repair_plan` returns `Plan(assignments, breaks)`. See [05](05_rescheduling-frozen-part.md)
   §3. Tests `tests/test_repair_calendar.py`.
 - CP-SAT with workers and machine-less operations, no calendar (phase 4, task 3): share intervals per qualified
-  worker, no overlap per worker, batch shares per slot, frozen shares and the forced removal; see
+  worker, no overlap per worker, p-batch shares per slot, frozen shares and the forced removal; see
   [12](12_cp-sat.md) §7a. Tests `tests/test_cpsat_workers.py`.
 - CP-SAT with the calendar (phase 4, task 4): night and weekend intervals, overtime per worker and day, one break
   per worker and working day, C14$^f$; see [12](12_cp-sat.md) §7b. Tests `tests/test_cpsat_calendar.py`.
@@ -369,8 +370,9 @@ Monday 16:30 and B (150) from Tuesday 08:00, both due Tuesday 12:00: the $\theta
   downgrades are kept open: (a) **prefix and unattended only** (no suffix; the oven removal then becomes its own
   operation, waiting allowed); (b) **every operation fully attended by its resources**: machine and worker, worker
   only, or machine only, with no attended/unattended split inside an operation (setups, loading and removal as
-  own operations). Decide after the CP-SAT step (phase 4) by solve times on the dental example; the format keeps
-  the general form, so a downgrade is a restriction in the generator, not a format change.
+  own operations). The decision was to be taken after the CP-SAT step (phase 4, done 2026-11-09) by solve times on the dental
+  example; no decision is recorded, no downgrade has been made, and all planners handle the general form (open as of
+  2026-12-08). The format keeps the general form, so a downgrade is a restriction in the generator, not a format change.
 - **[CHECK WITH FIDENTIS]** oven overstay as the highest objective level, oven blocked while parts wait (spec §5).
 - ~~A running prefix is visible in the snapshot only with its planned length~~ **Resolved 2026-11-09:** the Task 4
   sweep hit the reverse case (a prefix done earlier than planned, its planned interval overlapping the break taken
@@ -394,36 +396,42 @@ Monday 16:30 and B (150) from Tuesday 08:00, both due Tuesday 12:00: the $\theta
   Management*, 32(7), 2322–2330. https://doi.org/10.1111/poms.13977 (Zotero `E58NU6WE`, PDF p. 2 = p. 2323;
   metadata checked in Zotero). The partial occupation planned here (prefix/suffix) is **own modeling**.
 - Calendar, break and overtime formulation: **own modeling**.
+- Cited in the text (full entries in [references.md](references.md)): Berti et al. (2021), worker set $W_k$ per machine
+  (§2); Dauzère-Pérès et al. (2024), p. 416, weighted sums of criteria (O4); Davenport, Gefflot & Beck (2001) and
+  Klimek & Łebkowski (2009), slack and buffers (O7). The break rule is deliberately simpler than §4 ArbZG (§3 C14;
+  the law is cited in protocol 2026-11-09 (28) only).
 
 ## 8. Change log
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-11-17 | see protocol (64) | Share kind with a fixed unattended rest $p^{\mathrm{rest}}_o$ (`WorkerShare.rest`, [V4], [V5]: only without machine, rest shorter than the operation); compiled into a prefix, so checker, DES, rules and CP-SAT are unchanged. Test: one worker, an operation of 25 with rest 15 and a manual one of 10: makespan 25 (35 with a whole share), CP-SAT, checker, replay and the rule agree. |
 | 2026-11-05 | e5348b0–78e228d | Component created: design summary; work calendar implemented (`Calendar`, `simulation.calendar`, schema 0.6, due dates on cutoffs). |
+| 2026-11-05 | e5348b0–78e228d | Constraints (C1'), (C11)–(C14) and the checker; mini instance `toy-workers.json`. |
+| 2026-11-05 | e5348b0–78e228d | Schedule format: machine optional, workers per assignment, breaks in the schedule. |
+| 2026-11-05 | e5348b0–78e228d | Compilation of workers and shares (`Share`, `share_interval`, `fixed_duration`), guards in DES, rules, CP-SAT, repair; fallback options (prefix + unattended only, or fully attended operations) recorded in §6. |
+| 2026-11-05 | e5348b0–78e228d | Worker shares and machine-less operations in the format; table of the kinds; symbols $W$, $\mathcal{A}_o$, $W_\eta$, $a^{\mathrm{pre}}_o$, $a^{\mathrm{suf}}_o$, $\mathcal{O}^{\emptyset}$. |
+| 2026-11-05 | e5348b0–78e228d | Tardiness in missed shipping days implemented ([06](06_due-dates.md) (O1')); `CompiledInstance.calendar` (`WeekCalendar`). |
 | 2026-11-06 | 78e228d | DES: shares, calendar, swap rule (phase 2, tasks 1–3). |
 | 2026-11-06 | 78e228d | Dispatching rule with shares and machine-less operations, no calendar (phase 3, task 2). |
-| 2026-11-07 | 78e228d | Dispatching rule with the calendar and `default_breaks` (phase 3, task 3). |
+| 2026-11-07 | 78e228d | Dispatching rule with the calendar and `default_breaks` (phase 3, task 3). (`default_breaks` no longer exists in `src/`; the rule's breaks are `break_at`, §5.) |
 | 2026-11-08 | 78e228d | Dispatching from a snapshot with workers, no calendar (phase 3, task 4); open point: breaks through rescheduling. |
 | 2026-11-08 | 78e228d | Breaks in the snapshot; (C6$^b$), (C7$^b$), (C14$^f$) in the checker; symbols $v_{\eta,w}$, $I_\eta$, $\mathrm{br}_{w,d}$, $\widehat{\mathrm{br}}_{w,d}$ in `notation.md`. |
+| 2026-11-08 | ef6f798 | Symbols renamed (user): break start $b_{w,d}$ → $\mathrm{br}_{w,d}$ (clash with the late offset $b$ of [22](22_scenarios.md)); worker assignment $y_{\eta,w}$ → $v_{\eta,w}$ (clash with the batch slot assignment $y_{o,j}$ of [03](03_carriers.md)). |
 | 2026-11-09 | 7274636 | (C14) a break is owed only on a day with a share starting before the latest break start (user); fallback "no new share that day" removed. |
 | 2026-11-09 | 7274636 | Breaks through rescheduling, task 4: rule from a snapshot with the calendar (breaks as bookings, removals as C7$^o$), `FrozenOperation.share_lengths`. |
 | 2026-11-09 | 7274636 | Breaks through rescheduling, task 3: `Plan`, break handover in `update_plan` and `execute`. |
 | 2026-11-09 | ef6f798 | (C7$^o$) forced overstay: checker, snapshot expected end, rule, DES worker takeover for a pending share. |
-| 2026-11-09 | uncommitted | Shift repair with workers, no calendar (phase 4, task 1); repair guard removed. |
-| 2026-11-09 | uncommitted | Shift repair with the calendar (phase 4, task 2). |
-| 2026-11-09 | uncommitted | CP-SAT with workers, no calendar (phase 4, task 3); `reject_workers` removed. |
-| 2026-11-09 | uncommitted | CP-SAT with the calendar (phase 4, task 4); no guard left. |
-| 2026-11-09 | uncommitted | Objective (O4)–(O6) implemented (phase 4, task 5): tardiness + $\theta_O$ overtime, break penalty, makespan; level 0 a metric only. |
-| 2026-11-10 | uncommitted | (O6) the activity clock $C^{\mathrm{act}}_{\max}$ instead of the plain makespan (user: overtime and unattended rest count; night = last end); $\mathrm{gap}_\iota$. |
-| 2026-11-11 | uncommitted | (O7) cutoff slack $f^{\mathrm{sl}}$ (user: right after tardiness), `cutoff_slack(buf)`, `OVERTIME`, `worker_objective_with_slack(buf)`; $\mathrm{buf}$, $d^{\mathrm{ship}}_k$, $\mathrm{sh}_k$. |
-| 2026-11-11 | uncommitted | (C7$^o$) pending removals in the plan's order, each also clear of the removals before it (user); $O^{\mathrm{rm}}_t$, $\operatorname{free}_{z,o}$; planners book earliest possible start first, ties by due date then index; checker `forced_ends`, `forced_removals` shared by repair, rule and CP-SAT. |
-| 2026-11-18 | uncommitted | (C13) from a snapshot only for shares not yet started (`outside_shift(..., snapshot)`); regression test in `tests/test_snapshot_breaks.py`. |
-| 2026-11-09 | uncommitted | (C14$^f$) extended (user): the earliest clear start from $\max(h^{\mathrm{B}-}, t)$ next to started shares and pending removals; $\operatorname{free}^{\mathrm{br}}_z$; checker, repair, rule. |
+| 2026-11-09 | 1580102 | Shift repair with workers, no calendar (phase 4, task 1); repair guard removed. |
+| 2026-11-09 | 1580102 | Shift repair with the calendar (phase 4, task 2). |
+| 2026-11-09 | 1580102 | CP-SAT with workers, no calendar (phase 4, task 3); `reject_workers` removed. |
+| 2026-11-09 | 1580102 | CP-SAT with the calendar (phase 4, task 4); no guard left. |
+| 2026-11-09 | 1580102 | Objective (O4)–(O6) implemented (phase 4, task 5): tardiness + $\theta_O$ overtime, break penalty, makespan; level 0 a metric only. |
+| 2026-11-09 | 1580102 | (C14$^f$) extended (user): the earliest clear start from $\max(h^{\mathrm{B}-}, t)$ next to started shares and pending removals; $\operatorname{free}^{\mathrm{br}}_z$; checker, repair, rule. |
 | 2026-11-09 | ef6f798 | Symbols renamed (user, grounded in the literature, protocol 2026-11-09 (24)): worker index $w$ → $z$ (Berti et al. 2021), day index $d$ → $\nu$, qualified workers $W_\eta$ → $W_o$, overtime $O_{w,d}$, $\bar O$ → $\mathrm{ot}_{z,\nu}$, $\overline{\mathrm{ot}}$, break length $L^{\mathrm{B}}$ → $p^{\mathrm{br}}$, worker load $V_w$ → $V_z$. |
-| 2026-11-08 | ef6f798 | Symbols renamed (user): break start $b_{w,d}$ → $\mathrm{br}_{w,d}$ (clash with the late offset $b$ of [22](22_scenarios.md)); worker assignment $y_{\eta,w}$ → $v_{\eta,w}$ (clash with the batch slot assignment $y_{o,j}$ of [03](03_carriers.md)). |
-| 2026-11-05 | e5348b0–78e228d | Constraints (C1'), (C11)–(C14) and the checker; mini instance `toy-workers.json`. |
-| 2026-11-05 | e5348b0–78e228d | Schedule format: machine optional, workers per assignment, breaks in the schedule. |
-| 2026-11-05 | e5348b0–78e228d | Compilation of workers and shares (`Share`, `share_interval`, `fixed_duration`), guards in DES, rules, CP-SAT, repair; fallback options (prefix + unattended only, or fully attended operations) recorded in §6. |
-| 2026-11-05 | e5348b0–78e228d | Worker shares and machine-less operations in the format; table of the kinds; symbols $W$, $\mathcal{A}_o$, $W_\eta$, $a^{\mathrm{pre}}_o$, $a^{\mathrm{suf}}_o$, $O^{\emptyset}$. |
-| 2026-11-05 | e5348b0–78e228d | Tardiness in missed shipping days implemented ([06](06_due-dates.md) (O1')); `CompiledInstance.calendar` (`WeekCalendar`). |
+| 2026-11-10 | 1580102 | (O6) the activity clock $C^{\mathrm{act}}_{\max}$ instead of the plain makespan (user: overtime and unattended rest count; night = last end); $\mathrm{gap}_\iota$. |
+| 2026-11-11 | 1580102 | (O7) cutoff slack $f^{\mathrm{sl}}$ (user: right after tardiness), `cutoff_slack(buf)`, `OVERTIME`, `worker_objective_with_slack(buf)`; $\mathrm{buf}$, $d^{\mathrm{ship}}_k$, $\mathrm{sh}_k$. |
+| 2026-11-11 | 1580102 | (C7$^o$) pending removals in the plan's order, each also clear of the removals before it (user); $\mathcal{O}^{\mathrm{rm}}_t$, $\operatorname{free}_{z,o}$; planners book earliest possible start first, ties by due date then index; checker `forced_ends`, `forced_removals` shared by repair, rule and CP-SAT. |
+| 2026-11-17 | e9604c3 | Share kind with a fixed unattended rest $p^{\mathrm{rest}}_o$ (`WorkerShare.rest`, [V4], [V5]: only without machine, rest shorter than the operation); compiled into a prefix, so checker, DES, rules and CP-SAT are unchanged. Test: one worker, an operation of 25 with rest 15 and a manual one of 10: makespan 25 (35 with a whole share), CP-SAT, checker, replay and the rule agree. |
+| 2026-11-18 | 96b5099 | (C13) from a snapshot only for shares not yet started (`outside_shift(..., snapshot)`); regression test in `tests/test_snapshot_breaks.py`. |
+| 2026-12-08 | f490ffe | Consistency pass (review/math-2026-12-07): status line and "planned" notes brought to the current state (phases 1–4 implemented), schema 0.8, carrier step without machine, `rest` in the share format, s-batch shares (C11, C15), "batch" split into p-batch / s-batch, fallback of §6 restated as open, (O6) named $f_3$, Davenport marked n.d., sources section completed, change-log hashes filled and sorted. |
+| 2026-12-08 | f490ffe | Symbol decisions (user 2026-12-08): the argument of $\operatorname{free}^{\mathrm{br}}_z$ and $\operatorname{free}_{z,o}$ is a time $t_1$ and the result $t_2$, no longer $s$, $s'$ ($s$ is the step; $t_1$ instead of $t$ because $t$, the snapshot time, is in the argument of the same formula). The cutoff element $c$ of $\Gamma$ stays, letter open (clash list in [notation.md](notation.md)). |

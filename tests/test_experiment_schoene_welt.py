@@ -142,9 +142,18 @@ def test_weighted_tail_with_triggered_cpsat_runs(tmp_path):
 
 @pytest.mark.parametrize(("policy", "message"), [({"planner": "cpsat", "objective": "flow", "kappa": (5, 2, 1)},
                                                   "no kappa"),
-                                                 ({"planner": "cpsat", "objective": "lex"}, "Input should be 'flow' or 'buffer_first'"),
+                                                 ({"planner": "cpsat", "objective": "lex"},
+                                                  "Input should be 'flow', 'buffer_first' or 'tardiness_overtime'"),
                                                  ({"planner": "cpsat", "objective": "buffer_first", "kappa": (5, 2, 1)},
-                                                  "no kappa")])
+                                                  "no kappa"),
+                                                 # math/06 (O12): theta_o with its objective only, and never negative
+                                                 ({"planner": "cpsat", "objective": "buffer_first", "theta_o": "1/360"},
+                                                  "theta_o is required"),
+                                                 ({"planner": "cpsat", "theta_o": "1/360"}, "theta_o is required"),
+                                                 ({"planner": "cpsat", "objective": "tardiness_overtime"},
+                                                  "theta_o is required"),
+                                                 ({"planner": "cpsat", "objective": "tardiness_overtime",
+                                                   "theta_o": "-1/360"}, "theta_o must be >= 0")])
 def test_bad_flow_objective_rejected(policy, message):
     with pytest.raises(ValidationError, match=message):
         config({"p": policy})
@@ -163,7 +172,10 @@ def test_flow_objective_needs_scripted_days():
 @pytest.mark.parametrize(("objective", "levels"), [
     ("flow", lambda p: ["total_completion", "overtime"]),
     ("buffer_first", lambda p: ["total_tardiness[real]", "promise_tardiness", *(["total_tardiness[phantom]"] if p else []),
-                                "cutoff_slack(480)[real]", "overtime", "total_completion[real]"])])
+                                "cutoff_slack(480)[real]", "overtime", "total_completion[real]"]),
+    ({"objective": "tardiness_overtime", "theta_o": "1/360"},
+     lambda p: ["360*total_tardiness[real]+1*overtime", "promise_tardiness",
+                *(["total_tardiness[phantom]"] if p else []), "cutoff_slack(480)[real]", "total_completion[real]"])])
 def test_flow_objective_in_every_call(policy, objective, levels, monkeypatch, tmp_path):
     """(O10), the arm `flow` of protocol (149): lex(sum C_k, overtime) in the start plan, the full and the triggered
     calls, CP-SAT and the GA alike, phantoms inside; the digest tells it from the lexicographic objective."""
@@ -187,7 +199,8 @@ def test_flow_objective_in_every_call(policy, objective, levels, monkeypatch, tm
         raise Stop
 
     monkeypatch.setattr(ex, "execute", stop)
-    c = config({"p": policy | {"objective": objective, "stable": True, "max_night_loss": 60}}, buffer=480,
+    objective = objective if isinstance(objective, dict) else {"objective": objective}
+    c = config({"p": policy | objective | {"stable": True, "max_night_loss": 60}}, buffer=480,
                days={"kind": "constant", "warmup": 1, "measure": 1, "runout": 0}, trigger_time_limit=1.0)
     with pytest.raises(Stop):
         run_one(c, "p", 1, tmp_path)

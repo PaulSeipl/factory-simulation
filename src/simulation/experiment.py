@@ -22,6 +22,7 @@ import socket
 import subprocess
 import sys
 import time
+from fractions import Fraction
 from multiprocessing import Pool
 from pathlib import Path
 from typing import Literal
@@ -58,6 +59,7 @@ from simulation.objectives import (
     phantom_objective,
     planner_scenarios,
     promise_tardiness,
+    tardiness_overtime_first,
     weighted_tail,
     worker_objective_with_slack,
 )
@@ -124,7 +126,10 @@ class PolicyConfig(BaseModel):
     # as an option (2026-12-02). Needs scripted `days`. None: the objectives above
     # "buffer_first": math/06 (O11), lex(real T, promises, phantom T, cutoff-buffer shortfall, overtime, sum C_k of the
     # real orders) in every call, the triggered ones too (user 2026-12-03)
-    objective: Literal["flow", "buffer_first"] | None = None
+    # "tardiness_overtime": math/06 (O12), (O11) with real T and overtime merged into one level weighted by theta_o
+    # (days of tardiness per minute of overtime, required there and only there), in every call (user 2026-12-08)
+    objective: Literal["flow", "buffer_first", "tardiness_overtime"] | None = None
+    theta_o: Fraction | None = None
 
     @model_validator(mode="after")
     def check_search_limits(self):
@@ -145,6 +150,10 @@ class PolicyConfig(BaseModel):
             raise ValueError(f"kappa {self.kappa}: at least one weight positive")
         if self.objective is not None and self.kappa is not None:
             raise ValueError(f"objective '{self.objective}' replaces every level: no kappa")
+        if (self.objective == "tardiness_overtime") != (self.theta_o is not None):
+            raise ValueError("theta_o is required for objective 'tardiness_overtime' and only allowed there")
+        if self.theta_o is not None and self.theta_o < 0:
+            raise ValueError(f"theta_o must be >= 0, got {self.theta_o}")
         if self.robust is not None and not ga:
             raise ValueError(f"robust '{self.robust}' needs the GA (planner or start 'ga')")
         if self.robust == "buffer" and self.start != "ga":
@@ -298,6 +307,7 @@ class ExperimentConfig(BaseModel):
             unset["policies"][k] |= {f for f in ("kappa", "time_limit", "overtime_tolerance")
                                      if getattr(p, f) is None}  # added 2026-12-01
             unset["policies"][k] |= {"objective"} if p.objective is None else set()  # added 2026-12-02
+            unset["policies"][k] |= {"theta_o"} if p.theta_o is None else set()  # added 2026-12-08
         if self.load_target is None:
             unset["base_load"] = True
         return hashlib.sha256(self.model_dump_json(exclude=unset).encode()).hexdigest()[:12]
@@ -343,6 +353,9 @@ def run_one(config: ExperimentConfig, policy_name: str, seed: int, out: Path) ->
         objective = lexicographic(TOTAL_COMPLETION, OVERTIME)
     elif pc.objective == "buffer_first":  # math/06 (O11)
         objective = buffer_first(config.buffer, is_phantom, promises if pc.stable else None, pc.phantoms is not None)
+    elif pc.objective == "tardiness_overtime":  # math/06 (O12)
+        objective = tardiness_overtime_first(pc.theta_o, config.buffer, is_phantom, promises if pc.stable else None,
+                                             pc.phantoms is not None)
     elif tail:  # the weighted last level instead of overtime, then cutoff buffer
         phantom = [on_orders(TOTAL_TARDINESS, is_phantom, "phantom")] if pc.phantoms is not None else []
         objective = lexicographic(on_orders(TOTAL_TARDINESS, real, "real"), *promise, *phantom, *tail)
@@ -383,7 +396,7 @@ def run_one(config: ExperimentConfig, policy_name: str, seed: int, out: Path) ->
     }[pc.planner]()
     if pc.triggered is not None:  # after a disturbance: the tardiness levels only, one budget per call
         short = lexicographic(on_orders(TOTAL_TARDINESS, real, "real"), *promise, *tail)  # with kappa: (O9)'s tail
-        short = objective if pc.objective is not None else short  # (O10), (O11): the full objective
+        short = objective if pc.objective is not None else short  # (O10)-(O12): the full objective
         limit = config.trigger_time_limit
         if pc.triggered == "cpsat":  # the budget over the levels (CP-SAT's limit is per level without call_budget)
             triggered = cpsat_planner(limit if config.call_budget else limit / len(short.levels or (short,)),

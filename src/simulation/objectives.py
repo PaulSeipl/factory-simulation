@@ -606,6 +606,24 @@ def buffer_first(buffer: int, is_phantom: Callable[[str], bool] = lambda _k: Fal
                          on_orders(TOTAL_COMPLETION, real, "real"))
 
 
+def tardiness_overtime_first(theta_o: Fraction | int, buffer: int, is_phantom: Callable[[str], bool] = lambda _k: False,
+                             promises: dict[str, int] | None = None, phantoms: bool = False) -> Objective:
+    """math/06 (O12) (user 2026-12-08): (O11) with real tardiness and overtime merged into the first level, the (O4)
+    level of math/04 over the real orders, den * sum_real T_k + num * sum ot for theta_O = num / den; then the
+    promises, the phantom tardiness (with `phantoms`), the cutoff-buffer shortfall and the total completion of the
+    real orders. Overtime buys tardiness up to the price theta_O, nothing below. Built from `weighted`, not
+    `on_orders(tardiness_and_overtime(...))`: that would drop the overtime whenever no real order has a due date."""
+    theta = Fraction(theta_o)
+    if theta < 0:
+        raise ValueError(f"theta_O must be >= 0, got {theta}")
+    real = lambda k: not is_phantom(k)  # noqa: E731
+    promise = (promise_tardiness(promises),) if promises is not None else ()
+    phantom = (on_orders(TOTAL_TARDINESS, is_phantom, "phantom"),) if phantoms else ()
+    first = weighted((theta.denominator, on_orders(TOTAL_TARDINESS, real, "real")), (theta.numerator, OVERTIME))
+    return lexicographic(first, *promise, *phantom, on_orders(cutoff_slack(buffer), real, "real"),
+                         on_orders(TOTAL_COMPLETION, real, "real"))
+
+
 def weighted(*terms: tuple[int, Objective]) -> Objective:
     """sum_i kappa_i f_i as one level (math/06 (O9)): integer weights >= 0, at least one positive (CP-SAT needs
     integer coefficients)."""

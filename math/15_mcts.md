@@ -13,9 +13,12 @@ Markov decision process. Monte Carlo tree search (MCTS) searches this decision t
 - it finishes each partial plan with a rule (rollout);
 - it keeps statistics per node.
 
-It learns nothing between instances. The tree is the decision space of the GA's decoder, without the delay, overtime
-and join keys. So MCTS and the GA can be compared at the same number of decodes. The step interface is also the one
-a learned policy (RL) will use later.
+It learns nothing between instances. The tree is the decision space of the GA's decoder, without the delay and join
+keys; overtime is part of the action (§2, M4) and can be switched off (`MctsParams.overtime = False`). MCTS and the GA
+are compared at equal wall time (§5a). The step interface is also the one a learned policy (RL) will use later.
+
+The step labels M1 to M4 are the plan of 2026-11-22 (protocol (91)): M1 a candidate hook `choose` in the dispatcher,
+M2 the planner (`planners/mcts.py`), M3 the comparison at equal wall time (§5a), M4 overtime in the action (§2, §5b).
 
 Root commitment follows Li et al. (2021, p. 4):
 - after a number of iterations, the root's decision is fixed;
@@ -48,8 +51,8 @@ key is $(o, m, \mathrm{ot}^{\mathrm{al}})$. `MctsParams.overtime = False` switch
 
 ## 3. Algorithm
 
-Value of a plan $\pi$: $f(\pi)$, the objective's value (a change budget, removed on 2026-11-28, ranked plans
-over it behind all others).
+Value of a plan: $f$, the objective's value. (There is no change-budget rank; the change budget was removed on
+2026-11-28, [05](05_rescheduling-frozen-part.md) §3.)
 
 1. **Incumbent and rollout rule.** Evaluate the current plan (decoded as the GA does) and the 15 rule plans. The
    best of them is the first incumbent. The best **joint** rule plan names the rollout rule, so the tree chooses
@@ -66,7 +69,7 @@ over it behind all others).
    - **Backup:** the plan's value is added to every node on the path (visits, sum, best value). The incumbent is
      updated.
 3. **Commitment:** after $N^{\mathrm{it}}$ iterations, fix the root's child with the best value seen below it (ties:
-   expansion order) and make it the root. Stop when an iteration reaches no decision beyond the committed ones.
+   expansion order) and make it the root. Stop when no decision is left after a commitment (the checkpoint is a finished plan).
 4. The result is the incumbent: the best plan over the warm start, the rule plans and all rollouts.
 
 Properties:
@@ -78,8 +81,11 @@ Properties:
 
 ## 4. Objective function
 
-Any `Objective` ([14](14_genetic-algorithm.md) §4); in the experiments, the worker objective with cutoff slack
-([04](04_workers.md) (O7)). No new objective.
+Any `Objective` ([14](14_genetic-algorithm.md) §4). In the experiments, `experiment.py` builds the objective per
+`PolicyConfig` and hands it to the MCTS planner as to the others: the worker objective with cutoff slack
+([04](04_workers.md) (O7)) without scripted days, otherwise, depending on the policy, (O9), (O10) or (O11) of
+[06](06_due-dates.md), or the lexicographic tardiness objective. The comparisons of §5a and §5b used makespan and (O7).
+No new objective.
 
 ## 5. Implementation in code
 
@@ -89,8 +95,10 @@ Any `Objective` ([14](14_genetic-algorithm.md) §4); in the experiments, the wor
   - `mcts_planner(objective, params)`: the planner interface of [05](05_rescheduling-frozen-part.md)
     §3, `planner.last` as for the GA.
 - **Parameters:** `MctsParams(iterations` $= N^{\mathrm{it}} = 20$, `width` $= N^{\mathrm{wid}} = 5$,
-  `exploration` $= \beta = \sqrt 2$, `time_limit = None)`. All are own choices, to be tuned in M3. The time limit is a
-  safety net checked before every rollout; when it stops the search, the incumbent is returned.
+  `exploration` $= \beta = \sqrt 2$, `time_limit = None`, `overtime = True)`. All are own choices. M3 (§5a) did not
+  tune them: it derived $N^{\mathrm{it}}$ from the time budget and kept $N^{\mathrm{wid}}$ and $\beta$ at their
+  defaults; $\beta$ was compared only on `toy-dag-3x4` (below). The time limit is a safety net checked before every
+  rollout; when it stops the search, the incumbent is returned.
 - **Shared with the GA:** `decode(encode(current))` (warm start).
 - **Experiments:** planner `"mcts"` in `PolicyConfig` with the required `iterations`; the configuration's
   `time_limit` is the safety net ([07](07_order-arrivals.md) §6).
@@ -185,7 +193,8 @@ earlier round on a more loaded machine gave the same ranking.
   plan, or only barely (worker objective 1.734 against 1.736).
   - In the first round it returned 1.906, worse than the hint, after 304 s (five levels one after another).
   - In a loaded run it failed with "level active_makespan: no solution within the time limit".
-  - Whether the hint is kept across the levels is open ([12](12_cp-sat.md)).
+  - Whether the hint is kept across the levels was open then; solved on 2026-11-26 (a level without solution keeps
+    the previous one, [12](12_cp-sat.md) §6).
 
 ## 5b. M4: overtime in the action (2026-11-22)
 
@@ -234,8 +243,9 @@ candidates.
   every rollout still runs to the end of the plan.
 - **Values.** The rollout value of the lexicographic worker objective is one large integer. Its normalization over
   $[f^{\min}, f^{\max}]$ is dominated by the highest level that varies. Whether that suits UCB is open (M3).
-- **Parameters** $N^{\mathrm{it}}$, $N^{\mathrm{wid}}$, $\beta$ are own choices, tuned in M3 at equal wall time against
-  the GA.
+- **Parameters** $N^{\mathrm{it}}$, $N^{\mathrm{wid}}$, $\beta$ are own choices. M3 (§5a) compared at equal wall time
+  with $N^{\mathrm{wid}}$ and $\beta$ at their defaults and $N^{\mathrm{it}}$ derived from the budget; none of them was tuned
+  against the GA.
 
 ## 7. Sources
 
@@ -245,15 +255,15 @@ candidates.
 - UCB1 as the selection rule and UCT as MCTS with UCB1: **[uncertain]**, not found in the library (Auer et al. 2002;
   Kocsis & Szepesvári 2006, from memory).
 - Own: tree over the dispatcher's decisions through the `choose` hook; fixed-width expansion in rule order; rule plans
-  as incumbent; commitment to the child with the best value seen; normalization over the whole search;
-  change-budget rank as the GA's.
+  as incumbent; commitment to the child with the best value seen; normalization over the whole search.
 
 ## 8. Change log
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-11-22 | uncommitted | M2: `planners/mcts.py`, `tests/test_mcts.py`, planner `"mcts"` in the experiments; first numbers. |
-| 2026-11-22 | uncommitted | §5a M3: comparison at 60 s against rule, CP-SAT and three GA variants (`notebooks/mcts_compare.py`). |
-| 2026-11-22 | uncommitted | §5: rollouts resume from the root's checkpoint (`dispatch_until`); same plans, about 2× faster. |
-| 2026-11-22 | uncommitted | §2, §3, §5b M4: overtime in the action (`MctsParams.overtime`, overtime candidates of the dispatcher); comparison rerun. |
+| 2026-11-22 | d49bd60 | M2: `planners/mcts.py`, `tests/test_mcts.py`, planner `"mcts"` in the experiments; first numbers. |
+| 2026-11-22 | acdb999 | §5a M3: comparison at 60 s against rule, CP-SAT and three GA variants (`notebooks/mcts_compare.py`). |
+| 2026-11-22 | d09b517 | §5: rollouts resume from the root's checkpoint (`dispatch_until`); same plans, about 2× faster. |
+| 2026-11-22 | 7cb996b | §2, §3, §5b M4: overtime in the action (`MctsParams.overtime`, overtime candidates of the dispatcher); comparison rerun. |
 | 2026-11-28 | 5298a3a | Change budget removed (user). |
+| 2026-12-08 | f490ffe | Consistency pass (review/math-2026-12-07): overtime in the tree (§1), change-budget residue removed, stop rule, objectives of the experiments (§4), `MctsParams` signature with `overtime`, "tuned in M3" reworded, hint across levels solved (12), M1-M4 labels explained, commit hashes. |

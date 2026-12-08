@@ -24,3 +24,9 @@ results/**/plans/
 results/**/*-decisions.jsonl
 results/**/*-instance.json
 results/**/*-schedule.json
+
+# review workspace of the math/ consistency audit (the agents' fact sheets and findings; user 2026-12-08)
+review/
+
+# temporary upload folder of the cloud sync client
+math/.tmp.driveupload/

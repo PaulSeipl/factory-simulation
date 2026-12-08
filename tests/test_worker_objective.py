@@ -31,6 +31,7 @@ from simulation.objectives import (
     lexicographic,
     overtime,
     tardiness_and_overtime,
+    tardiness_overtime_first,
     weighted,
     weighted_tail,
     worker_objective,
@@ -376,3 +377,41 @@ def test_buffer_first_buys_no_overtime_for_completion_alone():
     assert overtime(ci, first.schedule) == 0 and first.schedule[0].end == 1530
     flow = optimum(ci, lexicographic(TOTAL_COMPLETION, OVERTIME))
     assert overtime(ci, flow.schedule) == 30 and flow.schedule[0].end == 600
+
+
+# --- tardiness and overtime first (math/06 (O12), user 2026-12-08) ---------------------------------------------------
+
+def two_branches():
+    """Workers W1, W2; one order K due Tuesday 12:00 (t = 1680), ready Monday 15:00 (shift end 17:30): a1, a2 (255
+    each, parallel), then b1 after a1 and b2 after a2 (240 each)."""
+    ops = [{"id": f"a{i}", "step": "s", "duration": 255, "worker": {"whole": True}} for i in (1, 2)]
+    ops += [{"id": f"b{i}", "step": "s", "duration": 240, "worker": {"whole": True}, "predecessors": [f"a{i}"]}
+            for i in (1, 2)]
+    return compile_instance(Instance.model_validate({
+        "schema_version": "0.8", "name": "two-branches", "machines": ["M"], "workers": ["W1", "W2"], "calendar": {},
+        "orders": [{"id": "K", "release": 420, "due_date": 1680, "operations": ops}]}))
+
+
+@pytest.mark.parametrize(("theta", "late", "minutes"), [(Fraction(1, 720), 0, 210), (Fraction(1, 360), 0, 210),
+                                                        (Fraction(1, 180), 1, 0)])
+def test_tardiness_overtime_first_prices_overtime(theta, late, minutes):
+    # By hand: with 105 minutes of overtime per worker (a1, a2 Monday 15:00-19:15), b1 and b2 run Tuesday
+    # 08:00-12:00: on time, 210 minutes of overtime. Without, a1 and a2 end Tuesday 09:45 and b1, b2 miss Tuesday's
+    # cutoff: one day late. One day is worth 1/theta minutes: 720 and 360 > 210 buy the overtime, 180 < 210 does not
+    ci = two_branches()
+    objective = tardiness_overtime_first(theta, 60)
+    result = optimum(ci, objective)
+    assert (TOTAL_TARDINESS.evaluate(ci, result.schedule), overtime(ci, result.schedule)) == (late, minutes)
+    assert result.levels[0] == theta.denominator * late + theta.numerator * minutes
+
+
+def test_tardiness_overtime_first_counts_overtime_without_real_due_dates():
+    # only a phantom order: the first level keeps the overtime (on_orders(tardiness_and_overtime) would give 0)
+    ci = two_orders()
+    objective = tardiness_overtime_first(Fraction(1, 360), 60, is_phantom=lambda _k: True)
+    assert objective.levels[0].evaluate(ci, TWO_MONDAY) == 30
+
+
+def test_tardiness_overtime_first_rejects_negative_theta():
+    with pytest.raises(ValueError, match="theta_O"):
+        tardiness_overtime_first(Fraction(-1, 360), 60)
