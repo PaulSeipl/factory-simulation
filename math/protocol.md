@@ -8,7 +8,7 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
-## 2026-12-08 (180) — Removal on rework and flipped milling; main runs to be resubmitted — uncommitted
+## 2026-12-08 (180) — Removal on rework and flipped milling; main runs resubmitted: job 245340 — 2275bd3
 
 Decided (user 2026-12-08): `mill_flipped`, `rework1` and `rework2` have a removal ("Die genannten Tasks hier haben eigentlich einen removal"); routes and generator to be changed, committed and pushed, job 245248 cancelled and resubmitted. Removal 5 minutes "wie mill_carrier"; taken from the setup ("Vom Setup") so the mill and worker minutes per run stay the same and `base_load` 0.78 is kept (user's answer to the calibration question: subtract the 5 minutes).
 Done:
@@ -17,7 +17,10 @@ Done:
 - `experiments/main-*.json` regenerated (`scripts/make_main_experiments.py`; they embed the generator base): only these setup/removal values change, so the configuration hashes change and no row of job 245248 would be reused. `experiments/o12-sweep-daily-load95.json` regenerated too.
 - [21](21_instance-generator.md) table and change log.
 Found: total minutes per run are unchanged, but their position is not: the attended part moves from the start to the end of the run. An overnight rework or flipped milling run now ends with a removal that needs a worker, so the mill stays occupied until the next morning's shift. The effective mill capacity can therefore fall below the calibration of `average_daily_capacity`; `base_load` 0.78 was not re-measured **[not checked]**.
-Open: commit, push (user), second-model review of `scancel 245248` and the resubmission, then resubmit. The (O12) sweep (179) runs on the new data.
+- Commits a333dc1 ((O12), (179)) and 2275bd3 (this change), pushed (user: "commiten und pushen"). Test suite: 2163 passed.
+- Second-model review (CLAUDE.md, Sonnet) of the diff a9faffe..2275bd3, the configurations, `scripts/slurm-array.sh` (unchanged) and the commands `scancel 245248`, worktree checkout, `sbatch`: **CLEAN** (only the setup/removal values change in the main configurations; (O12) leaves `buffer_first` and existing digests unchanged; nothing beyond the earlier header). Note: check the worktree is clean before the checkout (it was).
+- Cluster: `scancel 245248` (pending, never started, no rows); worktree `~/simulation/.worktrees/main` `git checkout --detach 2275bd3`, `uv sync --frozen`, `experiment list`: 145 runs; `sbatch scripts/slurm-array.sh main-*` (same five configurations): job **245340**, pending (nodes busy with other users' jobs).
+Open: the main runs; resubmit after the reservation (Sun 2026-12-13 06:00 – Tue 2026-12-15 06:00) if tasks are cut off. The (O12) sweep (179) runs on the new data.
 
 ---
 
@@ -35,7 +38,7 @@ Open: the runs and their evaluation (tardy days, overtime, shortfall against (O1
 
 ---
 
-## 2026-12-08 (178) — Main runs submitted: job 245248 (145 runs, commit a9faffe) — uncommitted
+## 2026-12-08 (178) — Main runs submitted: job 245248 (145 runs, commit a9faffe; cancelled in (180)) — 2275bd3
 
 Decided (user 2026-12-08, relayed by the session "Timo Vision Experimente": "Ja, einreichen"; then directly in this session: "Gepusht, go für die Experimente"): submit the 145 main runs after a clean second-model review. The user pushed a9faffe.
 Done:
