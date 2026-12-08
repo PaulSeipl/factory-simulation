@@ -2,8 +2,11 @@
 
 Status: steps 1–4 of the GA plan done (protocol (77), (78), (80)): random keys for priority, machine, delay and
 overtime, the BRKGA loop (step 1, 2), the rescheduling planner with snapshot, warm start and time
-limit (step 3, §3b), NSGA-II as an offline trade-off analysis over the same keys (step 4, §3a). Not yet run on the
-Fidentis case (experiments).
+limit (step 3, §3b), NSGA-II as an offline trade-off analysis over the same keys (step 4, §3a). Since then (2026-11-20
+to 2026-11-30): the join key (fifth key), parallel ranking with worker processes, stagnation stop, expected objective
+and time buffers (§4), GA as planner in the experiments and for triggered reschedulings (§3b). Run on the Fidentis
+case in §5a–§5b and in the rescheduling episodes of §5d–§5e (outdated numbers, see §5a); the main experiments
+(`scripts/make_main_experiments.py`) are pending; their objective is (O11) buffer first for CP-SAT and the GA alike (user 2026-12-08, [06](06_due-dates.md) (O11)).
 
 ## 1. Prose description
 
@@ -14,14 +17,15 @@ already respects every constraint of the model: precedence, runs, p- and s-batch
 So the genetic operators only mix numbers and never produce an infeasible plan. Bean (1994, p. 154) introduces
 random keys for this reason: they guarantee "feasibility of all offspring without creating additional overhead".
 
-Per operation $o$ the chromosome holds four keys:
+Per operation $o$ the chromosome holds five keys:
 
 - a **priority key**: when the decoder chooses among candidates, the smaller key wins;
 - a **machine key**: which machine of $M_o$ the operation uses (no effect if $|M_o| = 1$, as on the Fidentis case;
   kept for flexible instances and for future machine set-ups, user 2026-11-19);
 - a **delay key**: how far scheduling iteration $\zeta$ may look past the earliest possible start;
 - an **overtime key**: how many minutes past shift end the operation's worker shares may run (up to the maximum
-  overtime of the calendar).
+  overtime of the calendar);
+- a **join key**: whether the operation joins another operation's s-batch (2026-11-20, §3).
 
 The keys are independent. The delay key belongs to an iteration of the decoder, not to an operation: key $\zeta$
 says how far iteration $\zeta$ looks ahead, whichever operation it then picks. Which operation it picks is decided by
@@ -31,7 +35,7 @@ The delay key is the reason the decoder can wait. Without it the dispatcher is *
 operation as soon as a machine is free and a candidate is ready. For the job shop, "the optimal schedule is in the
 set of all active schedules" (Gonçalves et al., 2005, p. 79), and their figure on that page draws the non-delay
 schedules as a subset of the active ones; that the optimum can lie outside the non-delay subset is not stated in
-the text we read **[uncertain]**. Our model (batches, workers, shifts) is not a classical job shop, so the
+the text we read **[uncertain]**. Our model (p- and s-batches, workers, shifts) is not a classical job shop, so the
 dominance result does not carry over as a theorem; that waiting can be necessary here is shown by the hand example
 in §5 (own). In our process waiting matters for batches: an s-batch or oven run that waits a few minutes can take
 a part that becomes ready just after, and save a setup.
@@ -47,13 +51,16 @@ New symbols (registered in [notation.md](notation.md)):
 
 | Symbol | Meaning |
 |---|---|
-| $\upsilon = (\upsilon^{\mathrm{seq}}, \upsilon^{\mathrm{mach}}, \upsilon^{\mathrm{del}}, \upsilon^{\mathrm{ot}}, \upsilon^{\mathrm{join}}) \in [0,1)^{5\lvert O \rvert}$ | chromosome: priority, machine, delay, overtime and join key per operation |
+| $\upsilon = (\upsilon^{\mathrm{seq}}, \upsilon^{\mathrm{mach}}, \upsilon^{\mathrm{del}}, \upsilon^{\mathrm{ot}}, \upsilon^{\mathrm{join}}) \in [0,1)^{5\lvert \mathcal{O} \rvert}$ | chromosome: priority, machine, delay, overtime and join key per operation |
 | $\mathrm{ot}^{\mathrm{al}}_o$ | overtime allowance of $o$: minutes past shift end its new shares may use |
-| $\zeta$ | scheduling iteration of the decoder (one lead operation, with its run or batch, per iteration) |
+| $\zeta$ | scheduling iteration of the decoder (one lead operation, with its run or s-batch, per iteration) |
 | $D_\zeta$ | delay of iteration $\zeta$ in minutes |
 | $D^{\max}$ | longest delay in minutes (default 100, user 2026-11-20) |
 | $N^{\mathrm{pop}}$, $N^{\mathrm{el}}$, $N^{\mathrm{mut}}$ | population size, number of elite chromosomes, number of mutants per generation |
-| $\alpha^{\mathrm{in}}$ | probability that a child takes a key from its elite parent |
+| $\mathrm{pr}^{\mathrm{in}}$ | probability that a child takes a key from its elite parent |
+
+Introduced where they are used and registered in [notation.md](notation.md): $N^{\mathrm{pat}}$ (§3, stagnation stop),
+$f^{\mathrm{exp}}$, $\mathcal{S}^{\mathrm{pl}}$, $N^{\mathrm{sc}}$ (§4a), $\varrho$, $\alpha^{\mathrm{buf}}$, $\Phi$ (§4b).
 
 ## 3. Decoding and the GA
 
@@ -74,7 +81,7 @@ iterations wait a few minutes, few wait long. $D^{\max} = 0$ is the non-delay de
 candidate that can start by $t + D_\zeta$ competes, the smallest priority key wins, and the winner starts at its
 own earliest start. Batch partners join if they are ready by that start ([11](11_dispatching-rules.md) §3), so a
 later lead can collect more partners. With $D_\zeta = 0$ for all $\zeta$ the decoder is the non-delay dispatcher.
-There are at most $\lvert O \rvert$ iterations (each places at least one operation), so $\lvert O \rvert$ delay keys
+There are at most $\lvert \mathcal{O} \rvert$ iterations (each places at least one operation), so $\lvert \mathcal{O} \rvert$ delay keys
 suffice.
 - overtime allowance of $o$ (own):
 
@@ -86,13 +93,13 @@ the allowance of the operation the decoder chose (the one whose join check passe
 $\mathrm{ot}^{\mathrm{al}}_o = 0$ for all $o$ the decoder plans no overtime, as the rules. The allowance only
 permits overtime: an operation uses it only where its earliest start falls there.
 - join key of $o$ (own): $o$ joins another operation's s-batch only if $\upsilon^{\mathrm{join}}_o < 1/2$. A
-  declining $o$ stays ready and may lead a batch of its own later, which others may join; the lead's own key is not
-  asked. Key 0 joins, as the rules do, so encoded rule plans keep their batches. The key exists because a partner
+  declining $o$ stays ready and may lead an s-batch of its own later, which others may join; the lead's own key is not
+  asked. Key 0 joins, as the rules do, so encoded rule plans keep their s-batches. The key exists because a partner
   costs: every member of an s-batch ends at the batch end, so a partner lengthens the batch and delays the lead's
   successors (hand example 3, §5). p-batches (oven) are not affected: a p-batch partner adds no length (same
   duration, [03](03_carriers.md) C10), only a slot.
 
-**Feasibility.** Every vector in $[0,1)^{5|O|}$ decodes to a feasible plan: the decoder chooses only among
+**Feasibility.** Every vector in $[0,1)^{5|\mathcal{O}|}$ decodes to a feasible plan: the decoder chooses only among
 candidates it can place, at times where machine and workers are free (C1–C15 as for the rules). Overtime stays
 within C13: a share ends by $h^{\mathrm{E}} + \mathrm{ot}^{\mathrm{al}}_o \le h^{\mathrm{E}} + \overline{\mathrm{ot}}$.
 No repair.
@@ -103,13 +110,14 @@ No repair.
 2. copy the $N^{\mathrm{el}}$ best (elite) unchanged;
 3. add $N^{\mathrm{mut}}$ random vectors (mutants);
 4. fill up to $N^{\mathrm{pop}}$ with children: an elite parent $a$ and a non-elite parent $b$; key $i$ of the
-   child is $a_i$ with probability $\alpha^{\mathrm{in}}$, else $b_i$ (parametrized uniform crossover). The
+   child is $a_i$ with probability $\mathrm{pr}^{\mathrm{in}}$, else $b_i$ (parametrized uniform crossover). The
    parents are drawn uniformly from their sets (own choice; how the source draws them was not checked in the
    text **[uncertain]**).
 
 Defaults: $N^{\mathrm{el}} = 0.1\,N^{\mathrm{pop}}$, $N^{\mathrm{mut}} = 0.2\,N^{\mathrm{pop}}$,
-$\alpha^{\mathrm{in}} = 0.7$: the configuration Gonçalves et al. (2011, p. 478) chose for their RCPSP after a pilot
-over TOP 0.10–0.20, BOT 0.15–0.30, CProb 0.70–0.80; not tuned here. $N^{\mathrm{pop}} = 100$ (own choice; the
+$\mathrm{pr}^{\mathrm{in}} = 0.7$: the configuration Gonçalves et al. (2011, p. 478) chose for their RCPSP after a pilot
+over TOP 0.10–0.20, BOT 0.15–0.30, CProb 0.70–0.80; not tuned here. `GaParams` also defaults to `generations=None` and `time_limit=10.0` s (`patience` and `target`
+off). $N^{\mathrm{pop}} = 100$ (own choice; the
 source uses 10 times the number of activities, p. 478, which would be 1890 on the Fidentis case with 10 orders).
 
 **Initial population and incumbent.** All rule plans of [11](11_dispatching-rules.md) (5 sequencing × 3
@@ -127,7 +135,7 @@ reproducible results.
 
 **Stagnation stop (2026-11-24).** Optionally also after $N^{\mathrm{pat}}$ completed generations without a better
 incumbent (`GaParams.patience`, `PolicyConfig.patience`; None: off). Measured on dental workers ($\sigma = 0.45$, GA
-rescheduling with 30 generations, the first 30 calls of seed 1, script `scripts/ga_gain_generations.py`): the last
+rescheduling with 30 generations, the first 30 calls of seed 1, protocol (111); the script `scripts/ga_gain_generations.py` stops at 60 calls per seed, the analysis used 30): the last
 improvement fell in generation 25 or later in 22 of 30 calls (7 in generation 30), the longest stretch without
 improvement was 10 generations. Generations per call and calls that would lose a later improvement:
 
@@ -159,7 +167,7 @@ One generation (Deb et al., 2002, pp. 183–186):
 3. $N^{\mathrm{pop}}$ children: two binary tournaments by the crowded-comparison operator (lower front first, then
    larger crowding distance) pick the parents; with probability 0.9 uniform crossover (each key from either parent
    with probability 0.5), else a copy of the first parent; then each key is replaced by a random key with
-   probability $1 / (5\lvert O \rvert)$ (own choice for random keys: the source runs a real-coded and a
+   probability $1 / (5\lvert \mathcal{O} \rvert)$ (own choice for random keys: the source runs a real-coded and a
    binary-coded variant, 30 bits per variable, on continuous test functions SCH, FON, POL, KUR and ZDT, pp. 187–189;
    its crossover and mutation operators are not legible in the extracted text **[uncertain]**);
 4. parents and children together ($2N^{\mathrm{pop}}$) are sorted into fronts, and the next population is filled
@@ -170,7 +178,7 @@ per distinct objective vector.
 
 **Stability as an objective.** `start_deviation(reference)` evaluates a plan by its total absolute start deviation
 from a reference plan, $\sum_{o} \lvert S_o - S^{\mathrm{ref}}_o \rvert$ over the reference's operations
-($\lvert O \rvert \cdot D_S$ of [23](23_metrics.md) when the reference is the start plan). Wu et al. (1993, pp. 4–5)
+($\lvert \mathcal{O} \rvert \cdot D_S$ of [23](23_metrics.md) when the reference is the start plan). Wu et al. (1993, pp. 4–5)
 define this deviation and the "efficient frontier" of makespan against it for one-machine rescheduling, and report
 that stability "can be increased significantly with little or no sacrifice in makespan" (abstract). With
 (makespan, start deviation) NSGA-II gives that frontier for our case. The objective has no CP-SAT model (analysis
@@ -179,20 +187,21 @@ only).
 ### 3b. Rescheduling planner
 
 `ga_planner(objective, params)` has the planner interface of the DES ([05](05_rescheduling-frozen-part.md)
-§3): `planner(ci, snapshot, current) -> Plan`.
+§5): `planner(ci, snapshot, current) -> Plan`.
 
 - **Frozen part:** the decoder starts from the snapshot as the rules do ([11](11_dispatching-rules.md)): frozen
   operations unchanged, machines busy until their (expected) end, nothing new before $t$.
 - **Warm start:** the current (repaired) plan is encoded (priority keys by start, its machines, delay, overtime and
-  join keys 0) and decoded first. A partner the current plan kept out of a batch may join again in that decode (the
+  join keys 0) and decoded first. A partner the current plan kept out of an s-batch may join again in that decode (the
   encoding does not record declines; own simplification, see §6). Operations it lacks (arrived since) rank after all others. The last population is not
   kept between reschedulings (own choice; the instance and the frozen part change between them).
 - **Change budget $\kappa$ (historical: the change budget $\kappa$ was removed on 2026-11-28, protocol (139)):** a plan ranked first by its machine changes beyond $\kappa$
   (constraint domination, Deb et al., 2002, p. 192). Stability is now the frozen horizon and the promises of
   [05](05_rescheduling-frozen-part.md) §3, outside the GA.
-- **In the experiments** ([07](07_order-arrivals.md) §6): planner `"ga"`, a generation limit decides the result and
-  the wall clock is a safety net; `planner.last["wall_limited"]` is true if the wall clock ended the search before the
-  generation limit (as for CP-SAT).
+- **In the experiments** ([07](07_order-arrivals.md) §5), until 2026-11-30: planner `"ga"`, a generation limit decides
+  the result and the wall clock is a safety net; `planner.last["wall_limited"]` is true if the wall clock ended the
+  search before the generation limit (as for CP-SAT). Since 2026-11-30 the time limit and the patience decide (next
+  items).
 - **Parallel ranking, master-slave** (2026-11-30, user): with `GaParams.workers` $> 1$ the chromosomes of one
   generation (and the random part of the initial population) are decoded and ranked in that many worker processes
   (`joblib`, loky backend; it serializes the objective's closures with cloudpickle). Only the objective values travel
@@ -215,16 +224,22 @@ only).
   guess); `PolicyConfig.generations` is optional when `patience` is set. With the generation limit of 15 the GA
   ended long before the wall clock CP-SAT gets, so the two did not compete on the same time.
   Main experiments (user 2026-12-02, protocol (164)): 60 s per full call for the GA (`time_limit`) and for CP-SAT
-  (`call_time_limit`, split over its levels, [12](12_cp-sat.md) §7c); the triggered calls 30 s for both.
+  (`call_time_limit`, split over its levels with unused level time passed on (`call_budget`), [12](12_cp-sat.md)
+  §7c); the triggered calls 30 s for both.
   `planner.last["wall_limited"]` is now true only if the time limit ended the search (`GaResult.timed_out`), not
   when the patience did.
 - **Triggered reschedulings** (2026-11-30, user): with `PolicyConfig.triggered = "ga"` a CP-SAT policy hands each
   rescheduling after a disturbance (triggers, none of them an arrival, `Snapshot.triggers`) to the GA, with
-  `trigger_time_limit` per call and only the tardiness levels; the counterpart with CP-SAT is in
+  `trigger_time_limit` per call; the counterpart with CP-SAT is in
   [12](12_cp-sat.md) §7c. Both get the same wall clock; CP-SAT uses its 8 threads, the GA 8 worker processes.
-  These calls also stop as soon as the incumbent has value 0 (`GaParams.target = 0`, a lower bound of both
-  tardiness levels); CP-SAT stops there by itself, since it proves the bound. Other GA calls have no target: some
-  objectives can be negative.
+  Which objective a triggered call minimizes (`experiment.run_one`, as of 2026-12-08): by default the short
+  objective, the real tardiness and, with the stability rule, the promise tardiness (the tardiness levels only); with
+  `PolicyConfig.kappa` ([06](06_due-dates.md) (O9)) that short objective plus the weighted last level; with
+  `PolicyConfig.objective` `"flow"` or `"buffer_first"` ((O10), (O11)) the full objective of the other calls. These
+  calls also stop as soon as the incumbent has value 0 (`GaParams.target = 0`): this is a lower bound only of the
+  tardiness levels, so with the short default objective the stop can fire, while under (O9)–(O11) the value includes
+  $\sum_k C_k$ or the weighted tail and is not 0 in general (a weighted tail with $\kappa_C = 0$ could be), so the target does not fire there. CP-SAT stops at
+  the bound by itself, since it proves it. Other GA calls have no target: some objectives can be negative.
 - **Population size** (2026-11-24, script `scripts/ga_population.py`): the first 10 rescheduling calls of one
   episode (dental workers, $\sigma = 0.45$, seed 1), each solved again with $(N^{\mathrm{pop}}, \text{generations})$
   and one GA seed. The GA scores all five levels in one search (the combined value of `lexicographic`); CP-SAT solves
@@ -256,7 +271,8 @@ only).
   Against CP-SAT with deterministic time 5, GA 100, 30 is better in 3 of 10 calls (lexicographic order) at a
   quarter of the time; CP-SAT keeps break penalty 0 to 357 where every GA plan has 0. On this instance the GA is the
   fast planner: within about a minute it is the only one with a plan. In the `robust-start` episodes (arrivals, a
-  small free part) CP-SAT was ten times faster than the GA (§4c): the GA's cost per call is fixed by its evaluations,
+  small free part) CP-SAT was about ten times faster than the GA (protocol (110), measured 2026-11-23: 312 s against
+  3496 s for one episode): the GA's cost per call is fixed by its evaluations,
   CP-SAT's depends on how hard the free part is. Limits: one episode, one seed, one laptop (one CP-SAT call with
   deterministic time 1 ran across a suspend and is left out).
 - **Evaluation cost** (2026-11-22): a lexicographic objective now computes its level weights once per instance
@@ -282,7 +298,7 @@ $$f^{\mathrm{exp}} = \Big\lfloor \frac{1}{N^{\mathrm{sc}}} \sum_{s \in \mathcal{
 
 rounded half up, since objective values are integers. $\mathcal{S}^{\mathrm{pl}}$ belongs to the planner. Its seeds
 must be disjoint from the seeds of the evaluation scenarios, or the planner sees the disturbances it is judged on
-(no information leakage, `CLAUDE.md`). With $\sigma = 0$ in every scenario, $f^{\mathrm{exp}} = f$
+(no information leakage, `CLAUDE.md`). The planner scenarios have mean 1 also when the evaluation scenarios have the mean $\bar\varepsilon$ of a `load_target` ([22](22_scenarios.md) §4): by design (user 2026-12-08), the planners meet an overload they do not know. With $\sigma = 0$ in every scenario, $f^{\mathrm{exp}} = f$
 (zero-disturbance). The objective changes, the model does not: format, checker, DES and CP-SAT are unchanged, so the
 Definition of Done does not apply. There is no CP-SAT model: one copy of the schedule per scenario would not scale.
 
@@ -320,13 +336,13 @@ instance, three seeds, no test of significance.
 The cheapest robust pro-active plan: inflate every processing time by a factor $\varrho \ge 1$, plan with any planner on
 the inflated instance, then give each operation its nominal duration back at the same start. The gaps left behind
 are time buffers; the DES executes the plan unchanged (no operation starts before its planned start), so a delay up
-to the buffer does not reach the successors. Temporal slack as a robustness device: Davenport et al. (2001,
+to the buffer does not reach the successors. Temporal slack as a robustness device: Davenport et al. (2001, **[uncertain: venue]**,
 `T67B96FW`, p. 1); Lambrechts et al. (2011, `LQFDQ743`). The factor from the duration distribution
 ([22](22_scenarios.md)): the $\alpha^{\mathrm{buf}}$-quantile of the mean-one log-normal,
 
-$$\varrho = \exp\!\big(-\tfrac{\sigma^2}{2} + z_{\alpha^{\mathrm{buf}}}\,\sigma\big)$$
+$$\varrho = \exp\!\big(-\tfrac{\sigma^2}{2} + \Phi^{-1}(\alpha^{\mathrm{buf}})\,\sigma\big)$$
 
-($z_{\alpha^{\mathrm{buf}}}$ the standard normal quantile), e.g. $\varrho = 1.32$ for $\sigma = 0.45$, $\alpha^{\mathrm{buf}} = 0.8$. $\varrho \ge 1$ needs
+($\Phi^{-1}$ the quantile function of the standard normal distribution $\Phi$), e.g. $\varrho = 1.32$ for $\sigma = 0.45$, $\alpha^{\mathrm{buf}} = 0.8$. $\varrho \ge 1$ needs
 $\alpha^{\mathrm{buf}} \ge \Phi(\sigma/2)$ (0.59 at $\sigma = 0.45$): the median of a mean-one factor lies below 1. Own choices: p-batch
 steps keep their duration (a fixed program does not deviate); worker share lengths stay, so the buffer lies in the
 unattended part of an operation or after it; rounding half up. Shortening moves a removal (suffix) share earlier,
@@ -372,7 +388,7 @@ order ends about half an hour after its planned completion instead of two hours.
 since the buffered plan already promises later completions and the planner minimizes the makespan, not the
 tardiness. So a buffer trades due-date performance for a plan the shop floor can keep. A fair test against the due
 dates needs the tardiness objective in all planners; the expected GA was not given enough generations here.
-; tests `tests/test_buffer.py` (10): factor
+Tests `tests/test_buffer.py` (10): factor
 values and the quantile range, inflation by hand (3 · 1.5 = 4.5 → 5), p-batch steps kept, $\varrho < 1$ rejected, the
 shortened rule plans of five small instances pass the checker, keep their starts and replay unchanged without
 disturbance, an infeasible shortened plan is rejected.
@@ -426,19 +442,19 @@ $p \approx 0.11$). One instance each, one GA seed, a rule as rescheduler; each r
 
 ## 5. Implementation in code
 
-- `planners/dispatching.py`, `dispatch_plan(..., delay=None, overtime=None, join=None)`: the delay window, the
+- `planners/dispatching.py`, `dispatch_plan(..., delay=None, overtime=None, join=None)` (besides the options of [11](11_dispatching-rules.md) §5,
+  e.g. `choose`, `resume`, `overtime_option`): the delay window, the
   overtime allowance per operation (`free_from` with the extended shift end, `part_fits`, the s-batch join check) and
   the join flags (a declining partner is left out of the s-batch candidates); `None` keeps the rule plans unchanged (tests `test_zero_delay_is_the_non_delay_plan`, `overtime=[0]` in
   `test_overtime_allowance_by_hand`); an allowance above $\overline{\mathrm{ot}}$ is rejected.
 - `planners/ga.py`:
-  - `solve_ga(ci, objective, params, snapshot, current)`, `ga_planner` (§3b; `planner.last`: generations,
-    evaluations, value);
-  - `GaParams`: $N^{\mathrm{pop}}$, elite and mutant shares, $\alpha^{\mathrm{in}}$, $D^{\max}$ (`delay_max`),
+  - `solve_ga(ci, objective, params, snapshot, current) -> GaResult` (plan, value, generations, evaluations, best
+    value per generation, `timed_out`), `ga_planner` (§3b; `planner.last`: generations, evaluations, value,
+    `wall_limited`);
+  - `GaParams`: $N^{\mathrm{pop}}$, elite and mutant shares, $\mathrm{pr}^{\mathrm{in}}$, $D^{\max}$ (`delay_max`),
     generation and time limits, seed (validated: at least one elite and one child), `join` (False ignores the join
     keys: the greedy join of the rules, for comparisons);
-  - `N_KEYS = 5`, `delay` (the map above), `decode`, `encode`, `rule_plans`;
-  - `solve_ga(ci, objective, params) -> GaResult` (plan, value, generations, evaluations, best value per
-    generation).
+  - `N_KEYS = 5`, `delay` (the map above), `decode`, `encode`, `rule_plans`.
 - `objectives.py`, `start_deviation(reference)` (§3a; test `test_start_deviation_by_hand`).
 - `objectives.py`, `expected(objective, scenarios_for)` (§4a): an `Objective` whose `evaluate` replays the plan
   under each of the planner's scenarios for the instance (`scenarios_for(ci)`, e.g. `planner_scenarios(sigma,
@@ -456,12 +472,14 @@ $p \approx 0.11$). One instance each, one GA seed, a rule as rescheduler; each r
   is exactly $\{(600, 30), (1530, 0)\}$ in (makespan, overtime); front plans feasible and mutually non-dominated on the
   s-batch instance.
 - Plain Python lists and `random.Random(seed)`: the decoder dominates the run time (about 20 ms per decode on the
-  Fidentis case with 10 orders, 150 ms on the dental workers example), so vectorizing the keys would not help.
+  Fidentis case with 10 orders, 150 ms on the dental workers example, as measured on 2026-11-19; 15 ms and 37 ms
+  after the dispatcher speed-up of 2026-11-20 and the faster replay of 2026-11-22, §4a), so vectorizing the keys
+  would not help.
 
 **Hand example** (`tests/test_ga.py::wait_for_batch`): two orders, each prep on M1 (1 min), then polish on M2 (5
 min, setup 2 inside), polish an s-batch step ([08](08_serial-batches.md)). Every rule gives makespan 11: the first
-polish starts alone at 1, the second at 6. Waiting until 2 gives one batch $[2, 2 + 2 + 3 + 3) = [2, 10)$, makespan
-10, optimal (second prep ends at 2 at the earliest; a batch of both lasts 8; apart, the second polish ends at 11).
+polish starts alone at 1, the second at 6. Waiting until 2 gives one s-batch $[2, 2 + 2 + 3 + 3) = [2, 10)$, makespan
+10, optimal (second prep ends at 2 at the earliest; an s-batch of both lasts 8; apart, the second polish ends at 11).
 CP-SAT proves 10; the GA finds 10; a hand chromosome reproduces the batch at $[2, 10)$, and the same chromosome with
 delay keys 0 gives 11.
 
@@ -473,16 +491,16 @@ the Tuesday plan (overtime 0).
 
 The overtime keys are also tested together with s-batches: random chromosomes on a small instance with polish and
 pack as s-batch steps, one worker and the default calendar plan overtime next to batches, and the checker accepts
-every plan. Booking a batch with its first member's allowance instead of the chosen operation's fails these tests
+every plan. Booking an s-batch with its first member's allowance instead of the chosen operation's fails these tests
 (mutation check).
 
 **Hand example 3** (`tests/test_ga.py::join_hurts`): two orders, polish on M2 (5 min, setup 2 inside, an s-batch
-step), J1 then ships on M3 (10 min). Both polishes are ready at 0, so every rule batches them:
+step), J1 then ships on M3 (10 min). Both polishes are ready at 0, so every rule puts them in one s-batch:
 $[0, 2 + 3 + 3) = [0, 8)$, J1 ships $[8, 18)$, makespan 18. If J2 declines, J1 polishes alone $[0, 5)$ and ships
 $[5, 15)$ while J2 polishes $[5, 10)$: makespan 15, optimal (J1 ships after a polish of at least 5). CP-SAT proves
 15; the GA finds 15, with the join keys ignored 18; a hand chromosome with J2 declining gives exactly the plan
 above, and a declining lead changes nothing. Further tests: all partners joining is the greedy plan; all declining
-gives no batch of two, and the DES realizes such a plan unchanged; random join keys change the plan, pass the
+gives no s-batch of two, and the DES realizes such a plan unchanged; random join keys change the plan, pass the
 checker and replay unchanged (zero disturbance). Without the filter in the join loop four of these five tests fail
 (mutation check).
 
@@ -490,7 +508,7 @@ checker and replay unchanged (zero disturbance). Without the filter in the join 
 rescheduling by the GA from the snapshot is feasible (the DES checks it). Zero disturbance: the DES realizes GA
 plans exactly (toy, toy-workers, s-batch instance; Definition of Done).
 
-## 5a. First comparison on the Fidentis case (2026-11-19)
+## 5a. First comparison on the Fidentis case (2026-11-19; outdated, see the note below)
 
 **Outdated data (2026-11-26).** §5a–§5e and notebooks 08 and 09 were computed with blank milling 62 and flipped
 milling 60 minutes per part; the Fidentis case now has 45 and 30 (user, protocol (119)). The numbers are not rerun.
@@ -518,8 +536,8 @@ Findings:
 
 - **With s-batches the GA beats CP-SAT** at equal wall time: 23100 to 23460 (no-delay, all 6 seeds) against 24500,
   on one core against 12 threads. Without s-batches the best GA run (23100) is about level with CP-SAT (23080), the
-  mean is worse. The s-batch slots make the CP-SAT model larger ([08](08_serial-batches.md) §7a); for the GA the
-  decoder forms the batches and the chromosome does not grow.
+  mean is worse. The s-batch slots make the CP-SAT model larger ([08](08_serial-batches.md) §6a); for the GA the
+  decoder forms the s-batches and the chromosome does not grow.
 - **The delay window as scaled hurts.** With a window of up to 2853 minutes the GA is worse than
   without delay in both variants (means 24580 against 23527, 23952 against 23210). A random delay key looks up to
   two days ahead, so most decodes wait far too long. This confirms the open point on the delay scale (§6); waiting
@@ -539,7 +557,7 @@ earlier run; with one thread CP-SAT gave 22055 without and 26020 with s-batches 
 "one core against one thread" without s-batches favours CP-SAT. Makespan is not the thesis objective; the
 comparison under the lexicographic objective and in the DES is part of the experiments.
 
-## 5b. Notebook 09: two instances, the join key, fronts (2026-11-20)
+## 5b. Notebook 09: two instances, the join key, fronts (2026-11-20; outdated, see §5a)
 
 `notebooks/09_ga.ipynb` (built by `notebooks/build_09_ga.py`, runs in `notebooks/ga_runs.py`, results in
 `notebooks/results/09/`). Instances: **fidentis** (two workers: workers 12.2 calendar days of work, mill 9.5) and
@@ -579,7 +597,7 @@ Findings (details in the notebook):
 
 Limits: 6 seeds, wall-clock limits, makespan only, static instances, one NSGA-II run per front.
 
-## 5c. Does the join key hurt NSGA-II? (2026-11-20)
+## 5c. Does the join key hurt NSGA-II? (2026-11-20; outdated, see §5a)
 
 `notebooks/nsga_join_check.py`, results in `notebooks/results/nsga_join_check.json`. Fidentis with s-batches,
 (makespan, overtime), 120 s per run, seeds 1 to 4, join keys used or ignored (`NsgaParams(join=False)`); every front
@@ -595,10 +613,10 @@ reaches the faster working day (the 23200 of the earlier run was seed 1); with t
 fronts with join keys need less overtime (24570 at 0 against 24620 at 0 for the same seed). One of four against none
 is no evidence that the join key hurts; it shows that NSGA-II at 120 s mostly misses the day the BRKGA reaches in
 60 s (23060 to 23110, §5b). Plausible reason (own reading, not tested): NSGA-II keeps no elite bias and mutates one
-key in $5\lvert O \rvert$, so it explores less than the BRKGA's 20 % random mutants. Seeding NSGA-II with the
+key in $5\lvert \mathcal{O} \rvert$, so it explores less than the BRKGA's 20 % random mutants. Seeding NSGA-II with the
 BRKGA's best plan would be a cheap fix if the fronts are used in the thesis.
 
-## 5d. Rescheduling with arrivals in the DES (2026-11-22)
+## 5d. Rescheduling with arrivals in the DES (2026-11-22; outdated, see §5a)
 
 Notebook 09 §6 (`resched_run` in `notebooks/ga_runs.py`, results in `notebooks/results/09/rescheduling.json`).
 Fidentis case with arrivals: orders accepted over 10 working days (0.6 or 1.0 a working day; the mill manages about
@@ -637,7 +655,7 @@ computed once per instance object: a lexicographic `evaluate` asked it about 25 
 time (69 ms per plan on 216 operations, now about 6 ms). `ga_planner.last` reports `wall_limited` like CP-SAT.
 Test `test_ga_reschedules_arrivals_with_nesting` (dental example, three arrivals, every rescheduling accepted).
 
-## 5e. The plan over time (2026-11-22)
+## 5e. The plan over time (2026-11-22; outdated, see §5a)
 
 Notebook 09 §7: the plan history of the DES (`execute(..., keep_history=True)`, plan metrics (M10) of
 [23](23_metrics.md)) for rate 1.0, seeds 1 and 4, both releases and all three planners (results in
@@ -649,8 +667,8 @@ operations as realized), and step plots show the planned tardy days and makespan
 
 - **Seed 1, bind all:** the GA's plan reaches 1 planned tardy day at day 2 and keeps it to the end. The rule's
   climbs with every binding to 22 by day 10.4. CP-SAT's reschedulings lower it (to 3 at days 9.2 and 10.2), but the
-  repairs right after push it up again (9 at day 10.2, 14 at day 15.4, 18 at day 17.4): disturbances trigger no
-  rescheduling here (§6), so a tight plan drifts and nothing re-sequences it. The GA's plan absorbs the same
+  repairs right after push it up again (9 at day 10.2, 14 at day 15.4, 18 at day 17.4): in that run disturbances
+  triggered no rescheduling (triggered reschedulings exist since 2026-11-30, §3b), so a tight plan drifts and nothing re-sequences it. The GA's plan absorbs the same
   disturbances.
 - **Under the norm the planners stay close until the late bindings** (planned tardy days at most 3 up to day 14 to
   15), when the held-back orders arrive together; from then on the GA's plan has the fewest (seed 1 day 16.2: rule 15,
@@ -662,7 +680,7 @@ Own reading of 4 episodes per planner; the history is the plan in force, not the
 
 ## 6. Assumptions and open points
 
-- **Budget scaled to the free part** (todo, user 2026-11-25): the GA's generations and population are fixed per
+- **Budget scaled to the free part** (open, user 2026-11-25; not in code, `GaParams` stay fixed per call): the GA's generations and population are fixed per
   call, so a small free part costs as much as a large one (§3b); they should grow with the size of the free part.
 - **Delay scale.** Now logarithmic up to $D^{\max} = 100$ minutes (§3), chosen by judgement (user: median about
   10, maximum about 100), not tuned. A scale per step or per machine remains an alternative.
@@ -672,29 +690,31 @@ Own reading of 4 episodes per planner; the history is the plan in force, not the
 - **Random vectors decline half the partners.** With the threshold 1/2 a random key vector (every mutant) keeps
   about half of all partners out of s-batches. The BRKGA copes (§5b); for NSGA-II four seeds show no harm (§5c), so
   the threshold stays.
-- **Join key: one flag per partner, not per pair.** An operation declines every batch or none; which lead it joins
+- **Join key: one flag per partner, not per pair.** An operation declines every s-batch or none; which lead it joins
   follows from the order of the decoder. The threshold 1/2 is own. The warm start encodes no declines, so a
-  current plan with a partner kept out of a batch does not decode back to itself (it remains a starting point).
+  current plan with a partner kept out of an s-batch does not decode back to itself (it remains a starting point).
 - **Not a model change.** The join key only widens which plans the decoder can reach; instance format, checker, DES
-  and CP-SAT are unchanged (CP-SAT may already leave a batch slot empty), so the Definition of Done for a model
+  and CP-SAT are unchanged (CP-SAT may already leave an s-batch slot empty), so the Definition of Done for a model
   feature does not apply.
 - **Overtime per operation, not per worker and day.** The key allows overtime for an operation's shares; a
   worker's overtime on a day follows from the shares placed there. A key per worker and day would be closer to
   CP-SAT's $\mathrm{ot}_{z,\nu}$ ([12](12_cp-sat.md)) but needs the planning horizon in days before decoding (own
   choice, revisit if the experiments show the GA buys overtime inefficiently).
-- **Parameters** ($N^{\mathrm{pop}}$, elite, mutants, $\alpha^{\mathrm{in}}$) are taken from the source, not tuned.
+- **Parameters** ($N^{\mathrm{pop}}$, elite, mutants, $\mathrm{pr}^{\mathrm{in}}$) are taken from the source, not tuned.
 - **Run time** (note for the experiments, user 2026-11-19): about 2 s per generation of 100 on one core for the
-  Fidentis case. The time limit is checked between generations only: the 15 rule plans and the initial population
-  are decoded first (about 2.5 s on the Fidentis case, 17 s on the dental workers example), so a budget of 1 s per
-  rescheduling cannot even finish the seeding. Step 3 needs a time check inside the seeding, and a profile of
-  `dispatch_plan` (the dental example decodes 7 times slower than the Fidentis case for 1.5 times the
-  operations). Inside the DES the GA needs a time limit, not a generation count; parallel evaluation needs a
-  process pool that lives for the whole DES run (starting one per rescheduling costs seconds on Windows).
+  Fidentis case (2026-11-19, before the dispatcher speed-up of 2026-11-20, §5). The 15 rule plans and the initial population are
+  decoded first (then about 2.5 s on the Fidentis case, 17 s on the dental workers example; the dental example
+  decoded 7 times slower than the Fidentis case for 1.5 times the operations, profiled and sped up since, [11](11_dispatching-rules.md)
+  §5 "Speed"). Resolved in step 3: the time limit is checked after every
+  decode, also in the seeding (§3, Stop; `ga.py`: `out_of_time()`), so a budget of 1 s ends the seeding early
+  instead of being overrun; in the parallel mode it is checked after every generation (§3b). The process pool that
+  lives for the whole DES run exists (`warm_workers`, §3b; starting one per rescheduling costs seconds on
+  Windows). Inside the DES the GA runs with a time limit or patience (§3b), not only a generation count.
 - **Single objective.** The DES needs one plan per rescheduling, so the GA minimizes the lexicographic objective.
   NSGA-II (Deb et al., 2002) with the same chromosome and decoder is the offline trade-off analysis (§3a).
-  Stability is not yet one of its objectives: it needs a reference plan as an `Objective` (machine changes or start
-  deviation against it); to add for the analysis when needed.
-- **NSGA-II operators and parameters** (crossover 0.9, key mutation $1/(5|O|)$, $N^{\mathrm{pop}}$ 100) are own
+  Stability is one of its objectives: `start_deviation(reference)` (§3a, test `test_start_deviation_by_hand`); the
+  other candidate, machine changes against the reference, is not built.
+- **NSGA-II operators and parameters** (crossover 0.9, key mutation $1/(5|\mathcal{O}|)$, $N^{\mathrm{pop}}$ 100) are own
   choices, not tuned; no change budget (an offline analysis).
 - **No population carried across reschedulings.** Each rescheduling starts from the current plan, the rule plans and
   random keys.
@@ -718,7 +738,7 @@ Own reading of 4 episodes per planner; the history is the plan in force, not the
   478).
 - Deb et al. (2002): NSGA-II (fast non-dominated sorting, crowding distance, crowded comparison, elitist
   selection from parents and children, pp. 183–186); constraint domination (p. 192), transferred to the change
-  budget.
+  budget (removed 2026-11-28, §3b).
 - Lunardi et al. (2021): two real arrays (assignment, sequencing) with a decoder (p. 420).
 - Defersha & Rooyani (2020): an alternative without machine keys, the machine that finishes soonest (p. 2);
   seeding with the ECT rule plans covers that choice.
@@ -739,24 +759,28 @@ Own reading of 4 episodes per planner; the history is the plan in force, not the
 
 | Date | Commit | Change |
 |---|---|---|
-| 2026-11-26 | uncommitted | Note: §5a–§5e computed with the old blank milling times (62 and 60 per part). |
-| 2026-11-25 | 6bc0434 | GA against CP-SAT on the same rescheduling calls (§3b); script `scripts/ga_vs_cpsat.py`. |
+| 2026-11-19 | 6a204ee | Step 1: delay window in `dispatch_plan`, `planners/ga.py` (BRKGA with priority, machine and delay keys), `tests/test_ga.py`. |
+| 2026-11-19 | 6a204ee | Step 2: overtime key (allowance per operation) in `dispatch_plan` and the chromosome ($4\lvert \mathcal{O} \rvert$ keys); hand example 2; s-batches with overtime tested. |
+| 2026-11-19 | 6a204ee | Step 3: `solve_ga` from a snapshot with warm start, change budget (rank by excess) and a time check after every decode; `ga_planner`; tests in the DES, budget mutation-checked, zero disturbance. |
+| 2026-11-19 | 6a204ee | Step 4: `planners/nsga2.py` over the same keys and decoder; `tests/test_nsga2.py`. |
+| 2026-11-19 | 043ee7f | §5a: first comparison with rule and CP-SAT on the Fidentis case (`notebooks/ga_compare.py`). |
+| 2026-11-20 | 043ee7f | Logarithmic delay map ($D^{\max} = 100$) instead of the linear one; `start_deviation` objective for NSGA-II; §5b notebook 09. |
+| 2026-11-20 | 2031859 | Join key ($5\lvert \mathcal{O} \rvert$ keys): a partner may decline an s-batch; `dispatch_plan(..., join)`, `GaParams.join`; hand example 3. |
+| 2026-11-20 | 2031859 | `NsgaParams.join`; §5c: the join key does not hurt NSGA-II (4 seeds). |
+| 2026-11-22 | cda44bd | §3b: planner `"ga"` in the experiments, `wall_limited`; lexicographic weights cached per instance (evaluation ~0.35 s → ~8 ms on dental workers). |
+| 2026-11-22 | ee64f17 | §4a from a snapshot: `with_snapshot`, `replay_from`, `planner_scenarios`; `expected` takes the scenarios per instance. |
+| 2026-11-22 | 02aa20b | §4b time-buffer baseline, `planners/buffer.py`; first comparison. |
+| 2026-11-22 | 02aa20b | §4a expected objective over the planner's own scenarios, `objectives.expected`. |
+| 2026-11-22 | 4c1f3cd | §5d: GA, CP-SAT and rule rescheduling with arrivals in the DES; `horizon_bound` cached per instance; `ga_planner.last["wall_limited"]`. |
+| 2026-11-22 | 220bec2 | §5e: plan history of the rescheduling runs, animation and metrics over time (`viz.plan_at`, `viz.plot_plan_state`). |
 | 2026-11-24 | 0cf636e | Population size measured in rescheduling (§3b); script `scripts/ga_population.py`. |
 | 2026-11-24 | 30a01c2 | Stagnation stop `GaParams.patience` ($N^{\mathrm{pat}}$), `PolicyConfig.patience`; measurement of the improvement generations in rescheduling (§3). |
-| 2026-11-19 | uncommitted | Step 1: delay window in `dispatch_plan`, `planners/ga.py` (BRKGA with priority, machine and delay keys), `tests/test_ga.py`. |
-| 2026-11-19 | uncommitted | Step 2: overtime key (allowance per operation) in `dispatch_plan` and the chromosome ($4\lvert O \rvert$ keys); hand example 2; s-batches with overtime tested. |
-| 2026-11-19 | uncommitted | Step 3: `solve_ga` from a snapshot with warm start, change budget (rank by excess) and a time check after every decode; `ga_planner`; tests in the DES, budget mutation-checked, zero disturbance. |
-| 2026-11-19 | uncommitted | Step 4: `planners/nsga2.py` over the same keys and decoder; `tests/test_nsga2.py`. |
-| 2026-11-19 | uncommitted | §5a: first comparison with rule and CP-SAT on the Fidentis case (`notebooks/ga_compare.py`). |
-| 2026-11-20 | uncommitted | Logarithmic delay map ($D^{\max} = 100$) instead of the linear one; `start_deviation` objective for NSGA-II; §5b notebook 09. |
-| 2026-11-20 | uncommitted | Join key ($5\lvert O \rvert$ keys): a partner may decline an s-batch; `dispatch_plan(..., join)`, `GaParams.join`; hand example 3. |
-| 2026-11-20 | uncommitted | `NsgaParams.join`; §5c: the join key does not hurt NSGA-II (4 seeds). |
-| 2026-11-22 | uncommitted | §3b: planner `"ga"` in the experiments, `wall_limited`; lexicographic weights cached per instance (evaluation ~0.35 s → ~8 ms on dental workers). |
-| 2026-11-22 | uncommitted | §4a from a snapshot: `with_snapshot`, `replay_from`, `planner_scenarios`; `expected` takes the scenarios per instance. |
-| 2026-11-22 | uncommitted | §4b time-buffer baseline, `planners/buffer.py`; first comparison. |
-| 2026-11-22 | uncommitted | §4a expected objective over the planner's own scenarios, `objectives.expected`. |
-| 2026-11-22 | uncommitted | §5d: GA, CP-SAT and rule rescheduling with arrivals in the DES; `horizon_bound` cached per instance; `ga_planner.last["wall_limited"]`. |
-| 2026-11-22 | uncommitted | §5e: plan history of the rescheduling runs, animation and metrics over time (`viz.plan_at`, `viz.plot_plan_state`). |
-| 2026-11-27 | uncommitted | Inner planner of the phantom wrapper ([33](33_order-release-interface.md) (N6)): no change to the GA; the hint is the warm start. |
+| 2026-11-25 | 6bc0434 | GA against CP-SAT on the same rescheduling calls (§3b); script `scripts/ga_vs_cpsat.py`. |
+| 2026-11-26 | f46302a | Note: §5a–§5e computed with the old blank milling times (62 and 60 per part). |
+| 2026-11-27 | 2c57ef2 | Inner planner of the phantom wrapper ([33](33_order-release-interface.md) (N6)): no change to the GA; the hint is the warm start. |
 | 2026-11-28 | 5298a3a | Change budget removed (`solve_ga`, `ga_planner`, `budget_excess`, `over_budget`; user); the rank is the objective value. |
-| 2026-11-30 | uncommitted | §3b: master-slave ranking (`GaParams.workers`, `warm_workers`, joblib), `GaResult.timed_out`; GA without generation limit (time limit and patience 20) in the sw experiments; GA as the planner of triggered reschedulings (`PolicyConfig.triggered`), stop at value 0 there (`GaParams.target`). |
+| 2026-11-30 | 55c41e2 | §3b: master-slave ranking (`GaParams.workers`, `warm_workers`, joblib), `GaResult.timed_out`; GA without generation limit (time limit and patience 20) in the sw experiments; GA as the planner of triggered reschedulings (`PolicyConfig.triggered`), stop at value 0 there (`GaParams.target`). |
+| 2026-12-02 | d4018be | §3b: main experiments with 60 s per full call for the GA and CP-SAT (`call_budget`), 30 s for triggered calls (user, protocol (164)). |
+| 2026-12-08 | uncommitted | Consistency pass (review/math-2026-12-07): status line (join key, parallel ranking, runs on Fidentis in §5a–§5e), five keys, §6 run-time and single-objective notes updated (time check after every decode, process pool, `start_deviation`), triggered-call objective stated as in `experiment.run_one` (target 0 only with the short objective), section references (05 §5, 07 §5), Davenport year, `GaParams` defaults, duplicated `solve_ga` entry merged, "outdated" marks on §5a–§5e, s-batch wording, change-log hashes and order. |
+| 2026-12-08 | uncommitted | Symbol and term decisions (user 2026-12-08): $\alpha^{\mathrm{in}}$ → $\mathrm{pr}^{\mathrm{in}}$; $z_\alpha$ → $\Phi^{-1}(\alpha^{\mathrm{buf}})$; §4a states that the planner scenarios keep mean 1 against the evaluation's $\bar\varepsilon$ (design). $q$ (number of objectives) and $s$ (scenario index) stay (clash list, [notation.md](notation.md)). |
+| 2026-12-08 | uncommitted | (O11) buffer first fixed as the objective of the Fidentis experiments (user 2026-12-08); stale "objective open" passages replaced (protocol (176)). |

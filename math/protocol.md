@@ -8,6 +8,113 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-12-08 (176) — (O11) buffer first fixed as the objective of the Fidentis experiments — uncommitted
+
+- **Decided (user 2026-12-08):** "lege das auch in der Doku fest, dass das für die Fidentis experimente verwendet
+  wird": (O11) buffer first ([06](06_due-dates.md) §4) is the objective of every CP-SAT and GA policy in the Fidentis
+  experiments; the rule plans without an objective. Follows the accepted short test of (174).
+- **Done:** checked `scripts/make_main_experiments.py` (`OBJECTIVE = {"objective": "buffer_first"}`, line 37) and the
+  five generated `experiments/main-*.json`: every non-rule policy carries `"objective": "buffer_first"` (6 of 7 per
+  load-95 configuration, 4 of 5 per undisturbed one). Replaced the "objective still open" passages in
+  [01](01_basic-fjsp.md) §4 and §6, [12](12_cp-sat.md) §4 and §8, [14](14_genetic-algorithm.md) (status paragraph) and
+  added the decision to the (O11) status in [06](06_due-dates.md); change-log rows in all four.
+- **Found:** the module docstring of `scripts/make_main_experiments.py` still calls `OBJECTIVE` and `NORM` placeholders
+  holding the lexicographic default; stale, owned by the session "Experimente Slurm" (told).
+- **Open:** thesis sections on the objective (Kap. 4.2.7) and the experiment design have to name (O11) as the
+  objective of the experiments; buffer-shortfall anomaly of (174) (1932 vs 851 min at load 95) to be checked in the
+  main-run evaluation.
+
+---
+
+## 2026-12-08 (175) — Consistency review and fix pass of `math/` — uncommitted
+
+Decided (user, 2026-12-07/08): review every file of `math/` for stale notes and inconsistencies (formulas, code, cross-references) with one agent per file, read-only first; then fix the mechanical patterns (B) of the review, and leave the decisions (A) to the user.
+Done:
+- Review 2026-12-07: 24 files (all but `protocol.md`), 57 High / 230 Medium / 207 Low findings. Fact sheets, findings and cross-file lines are in `review/math-2026-12-07/` (`SUMMARY.md`, `findings/`, `facts/`, `crossref.md`; untracked).
+- Fix pass 2026-12-08: all 24 files edited by one agent each (brief `review/math-2026-12-07/FIX_BRIEF.md`). Requests between files went through `needs.md`, and the orchestrator applied the leftover ones. Main fixes:
+  - Status lines and "planned / not yet / todo" notes brought to the code state (01, 03, 04, 05, 07, 08, 11, 12, 14, 15, 16, 21, 22, 23, 31, 32, README).
+  - The removed change budget and acceptance step are no longer described as live (05, 12, 15, 23, notation).
+  - Checker range C0–C15, and V22 added to 02 (V3/V6 for carrier steps, `WorkerShare.rest` in V4/V5).
+  - Oven factor: p-batch programs are undisturbed (03, 13, 22).
+  - 15 dispatching combinations (old tables marked as computed with 12).
+  - Schema 0.8; 13 event table with all 8 events.
+  - 08 §7a moved to §6a.
+  - Broken section references and terminology fixed (JPC, loose "job"/"batch", terminology pointer).
+  - Change logs: "uncommitted" replaced by commit hashes found with `git log -S` (not checked row by row in 12), rows sorted by date, one row per file for this pass.
+  - Unregistered symbols added to `notation.md`, with a list "Known clashes (open, user decision 2026-12-08)". `references.md` got Brucker 2007, Flores-Gómez 2023, Usman 2026 and Xu 2011, all from Zotero, plus missing keys; Davenport is 2001 (Zotero `T67B96FW`).
+  - 06 (O11) status updated to (174).
+Found:
+- No code bug that changes results.
+- Code points to check (not changed):
+  - `cpsat.solve` may re-solve with the full horizon after UNKNOWN, beyond `call_budget` **[uncertain]**.
+  - `json_loader.write_csv` takes its columns from the first row (`DictWriter` raises on extra keys).
+  - Triggered GA calls with (O10)/(O11) use the full objective (`target=0` cannot fire).
+  - `PolicyConfig.objective` is ignored without scripted days.
+  - Stale docstrings: `stability.py:1`, `snapshot.py:118`, `rescheduling.py:103`, `des.py:132`, `phantoms.py:178`, `release.py:3`, `arrival_generator.py:1`, `experiment.py:1,13,111`, `carrier_generator.py`, `cpsat._horizon`.
+- 21: with the corrected 1080 mill minutes per order the "about one order per working day" volume argument holds only for a mill running nearly 24 h (1080/570 ≈ 1.9 working days per order); left open.
+Decided (user, 2026-12-08, after the review):
+- A3: intended. The load_target experiments test the planners on an overloaded floor with an unknown overload: planners plan with nominal durations, and the robust GA's own scenarios have mean 1 (22 §4, 14 §4a).
+- A4: "package" for the orders bound at one nesting time (terminology.md; 07, 21, 23, 33; ids still say batch).
+- A5:
+  - Renamed: $U^{\mathrm{tgt}}, U^0 \to \mathrm{util}^{\mathrm{tgt}}, \mathrm{util}^0$; buffer $B \to \mathrm{buf}$ (also $\Delta\mathrm{buf}$, $\delta_{\mathrm{buf}}$); predecessor/blocker index $q \to o'$ (03, 05, 06, 11, 13); time-scale factor $f \to \mathrm{sf}$ (21); overtime allowance $L \to \mathrm{ot}^{\mathrm{al}}$ (11); $z_\alpha \to \Phi^{-1}(\alpha^{\mathrm{buf}})$ and $\alpha^{\mathrm{in}} \to \mathrm{pr}^{\mathrm{in}}$ (14); time arguments $t_1, t_2$ in $\operatorname{free}$ (04), $\operatorname{wk}$ (05) and (33); $N_R, N_C, N_M \to N^{\mathrm{rep}}, N^{\mathrm{res}}, N^{\mathrm{mc}}$ (05, 07, 23); $\hat\psi \to \psi^{\mathrm{def}}$ (33).
+  - Change budget $\kappa$ (with $\chi$, $N_A$) moved to "Historical symbols" in notation.md.
+  - $\operatorname{sc}$ (RL) ignored, since RL is not used in the thesis. $\beta$ kept and marked, since MCTS is probably not used.
+- A6: (N4) follows the code: load in telescopes, minute budget converted at $\psi^{\mathrm{def}}/n^{\mathrm{def}}$ minutes per telescope (linear approximation). Telescopes were chosen in step A (protocol (61)). Why step B converts instead of using mill minutes is not recorded.
+- "Gegenbetten" stays (case name, not used in the thesis).
+Open (user):
+- A1: order of slack and overtime (04 (O7) vs `experiment.py` default branch and `phantom_objective`).
+- Decided later the same day (user):
+  - The plan is written as its operation set $\mathcal{O}^{\mathrm{pl}}$, with $\mathcal{K}^{\mathrm{pl}}$ (23 (M10), notation).
+  - The weekday is indexed by the day $\nu$, period 7 (07, 33, 06, notation); $w$ is free, and $w_j$ stays reserved.
+  - The cutoff element: $\Gamma \cap [d_k, C_k)$ without a bound letter, and $\gamma^{\mathrm{c}}$ for a single cutoff (04, 06, notation).
+- Predecessor notation (user, decided): $o'$ is a second operation with no fixed role, and precedence is written with the sets $\operatorname{pred}(o)$, $\operatorname{succ}(o)$, as $PJ_i$, $SJ_i$ in Kasapidis et al. 2021 (`P4RB4AU8`, PDF p. 3). Dauzère-Pérès et al. 2024 (`ZSNHKWD6`, PDF p. 2) have $pr(i)$, $fr(i)$ only for linear routes. Applied in notation (rule and row), 05 $\operatorname{bl}$, 06 $\varphi_o$, 11 $\ell_o$, 13 $R_o$. Thesis `kapitel4.tex` L252–259 still uses $q$.
+- Remaining clashes listed in notation.md: $L_\nu$, $q$ and $s$ in 14, $R$/$R_o$, $N$/$\mathcal{N}$, $B$ in the MES formula of 21.
+- Unverified numbers kept and marked: 08 §6a 420 vs 380, 21 "287 operations".
+- Thesis:
+  - README now has the rows C14$^b$ = C6$^b$ and C15$^b$ = C7$^b$. The labels are derived from the existing C15$^h$/C15$^o$ pattern, are not yet in `seipl27/Text/anhang-constraints.tex`, and need confirmation.
+  - `Text/kapitel4.tex` L252–259 still writes the route-edge predecessor as $q$ (`(q, o) \in \Prec`); align it with $o'$.
+  - The `math/Claude outputs/` folder is listed in README; whether to keep it is open.
+
+---
+
+## 2026-12-08 (174) — (O11) short test evaluated: accepted; main configurations use (O11) — uncommitted
+
+Done: job 244128 (Abaki, 1 node, 2 lanes, commit e372a92, worktree `~/simulation/.worktrees/o11`) ran from 2026-12-08 06:00 for 2 h 39 min; all 23 runs finished, the log has no error, no checker abort. Rows and plan logs fetched to `results-abaki/o11/` (git-ignored). `OBJECTIVE = {"objective": "buffer_first"}` set in `scripts/make_main_experiments.py` (by the rule of (171), decided before any result) and the five `experiments/main-*.json` regenerated: 145 runs, every CP-SAT and GA policy with (O11), the rule without.
+Found (means over seeds 1–3, 3 measured days):
+- Rule (a), normal load (`o11-constant-undisturbed`): overtime cpsat-o11 0 vs cpsat 0 min, so 0 ≤ 0 + 60: holds. No order late in any policy; mean measured lead time cpsat-o11 4234, cpsat 5805, rule 4972 min.
+- Rule (b), load 95 (`o11-daily-load95`): measured_tardy_days cpsat-o11 15.3 vs cpsat 25.0 (rule 20.7): holds. Also tardy orders 9.0 vs 12.0, overtime 1005 vs 1612 min (rule 304), lead time 9424 vs 10667 min. Measured buffer shortfall is higher with (O11): 1932 vs 851 min (rule 1493), although (O11) ranks the buffer above overtime and completion; analysed below on the user's request.
+- Runtime: (O11) has six levels and seldom proves a level optimal in time. Normal load: all 8 full calls per run hit the 60 s budget (cpsat: 6 s per call, none limited); start plan FEASIBLE in 2 of 3 seeds. Load 95: wall time per run 2522 s vs 1180 s for cpsat (×2.1); 209 of 229 reschedulings wall-limited (cpsat: 75 of 168). The estimate of (156) (120–140 run-hours for the main runs) was made with the lexicographic objective and is now too low **[estimate, not measured on the main configurations]**.
+- GA smoke test (seed 1, all with (O11)): all 5 runs finished with full rows (every non-rule row has the same columns; rule rows lack `wall_limited_reschedulings`, as before). GA calls hit the wall limit in 5 of 62 (ga) and 10 of 54 (ga-phantoms) reschedulings at load 95 and 0 at normal load; the others ended before it, by patience (the plan logs record no stop reason). Load 95: ga 13 tardy days, ga-phantoms 11, cpsat-ga 18; not a comparison (one seed, no tuning).
+- Planned vs realized shortfall (user 2026-12-08 "Mach das"; `scripts/o11_planned_shortfall.py`, no rerun: it rebuilds the plans from the plan histories and reproduces `measured_orders`, `measured_buffer_shortfall` and `measured_tardy_days` of all 23 rows exactly; output `results-abaki/o11/experiments/results/planned_shortfall.csv`). Load 95, means over seeds 1–3, sum over the 12 measured orders of a run, in the plan that took the order in / the plan of the last call before its completion / realized: shortfall cpsat 1633 / 385 / 851, cpsat-o11 0 / 2375 / 1932, rule 743 / 1412 / 1493 min; tardy days cpsat 0 / 25 / 25, cpsat-o11 2 / 14 / 15, rule 4 / 21 / 21. So (i) when an order is taken in, (O11) plans it with no shortfall, the lexicographic objective with 1633 min; (ii) the realized shortfall is close to that of the last plan for both, so it is planned, not caused by the execution; (iii) by the last call the plans differ in tardiness first: (O11) keeps 11 more missed cutoffs off, and its orders then end shortly before the cutoff they ship with. Realized shortfall of the orders that ship on time: cpsat 0, cpsat-o11 854 min; all the rest falls on late orders. Both objectives rank tardiness above the buffer, so the shortfall is compared at different tardiness and the higher value is consistent with the ranking. Not tested: whether the (O11) plans are optimal on the buffer level within the 60 s (most calls are wall-limited).
+- `math/06_due-dates.md` (O11): the sentence "In the lexicographic version overtime buys any buffer at any price" made unambiguous; it means (O11), not the lexicographic objective (there overtime stands above the buffer). The model is unchanged. Earlier in this pass I reported it to the user as wrong; it was ambiguous, not wrong.
+Open: commit, second-model review and submission of the main runs need the user's OK (rule of (171)). `NORM` is still a placeholder (job 239007). New runtime estimate for the main runs before submitting (time limits of the array script).
+
+---
+
+## 2026-12-07 (173) — [thesis] Operation set calligraphic — uncommitted
+
+Decided (user, 2026-12-07): the operation set is $\mathcal{O}$ (as Dauzère-Pérès et al. 2024, p. 410), not $O$; the operation index stays $o$, not $i$, and the reason is recorded in `notation.md` (section "Correspondence to the sources").
+Done: $O$ → $\mathcal{O}$ in all component files and `notation.md` (with $\mathcal{O}_k$, $\mathcal{O}_j$, $\mathcal{O}^{\emptyset}$, $\mathcal{O}^{\mathrm{fr}}_t$, $\mathcal{O}^{\mathrm{rm}}_t$, $\mathcal{O}^{\mathrm{pl}}$, $\mathcal{O}^{\mathrm{ph}}_{>\gamma}$, $\lvert\mathcal{O}\rvert$); the [DP] cell of the correspondence table corrected to $\mathcal{O}$. Kept: earlier protocol entries, old renamed symbols ($\bar O$, $O_{w,d}$ in the change log of `04_workers.md`), Kasapidis' $O_u$, weight subscripts ($\theta_O$, $\kappa_O$), objective labels (O1)–(O9). Thesis: macros `\Ops`, `\OpsNoMach`, `\FrozenH` in `notation.tex`; raw `O_k`, `O_j` in `Text/kapitel4.tex` replaced by `\Ops_k`, `\Ops_j`.
+Open: code docstrings and comments still write `O`.
+
+---
+
+## 2026-12-07 (172) — [thesis] Chapter 4: user decisions applied — uncommitted
+
+Decisions (user, 2026-12-07):
+- Workers alone are not a contribution; they count only as a component of the whole model, together with the work calendar. Thesis 4.2.4 now says so and cites the dual-resource-constrained class (Xu et al. 2011, page to verify).
+- QM is a group name; the single operations are "quality check" and "rework". Thesis uses these terms (ch. 2 changed from "quality control").
+- Clearance: all case facts in chapter 4 are cleared for publication except the operation name "Gegenbetten".
+- `math/` (terminology.md included) is not authoritative: check uncertain claims against sources in a separate session. The p-/s-batch attribution is being checked in session batch-attribution.
+- SRS material is in `../srs` (checklist, unfinished); it unblocks thesis section 4.1.
+- Constraint numbering: the thesis numbers constraints in reading order (C6 = old C8 ... C15 = old C7, C15$^h$ = C7$^h$); `math/` and the checker keep their labels. Mapping tables: `README.md` (section "Constraint labels in the thesis") and thesis appendix `Text/anhang-constraints.tex`.
+- Break window: stated as the case's rule (set by Fidentis); no comparison with the statutory rule (ArbZG), so no legal source needed.
+- p-/s-batch labels: attributed to Brucker 2007 and Fowler & Mönch 2022 (session batch-attribution); Potts & Kovalyov keep the concepts only.
+- D4 (flow shop vs. FJSP) was already decided 2026-11-30 (Timeplan.md); thesis 4.2.2 aligned with D4, D5, D6.
+- Thesis 4.1 drafted from the SRS draft (no further SRS work, user): requirements R1–R10, scope, assumptions. 4.2.2: partial-eligibility reason dropped; experiments use 2 mills with equal eligibility (Schöne Welt).
+- Found: route mill_flipped has no attended removal (parts leave the blank in separate, without machine); the SRS says the mill stays blocked until the blank is removed. Open, user.
+Still open: C7^o/C14^f placement, D2.
+
 ## 2026-12-03 (171) — (O11) buffer first built; short test prepared, acceptance rule fixed before any result — f49b12f (GA smoke: uncommitted)
 
 - **Decided (user 2026-12-03, "Ja", relayed by the session "Timo Vision Experimente"):**
@@ -46,6 +153,15 @@ the commits and the change logs of the component files and are therefore shorter
   - Second-model review of commit f49b12f and the commands (sonnet): CLEAN. Notes taken: check `git cat-file -t
     967dcf8` on the cluster before fetching the bundle (else bundle from 62abc4d); `df -h ~` before the second
     `.venv`; the weekly reservation (Sun 06:00 - Tue 06:00) may hold the job pending until Tuesday.
+  - Submitted 2026-12-07 with the user's OK ("Commit + Slurm"): bundle 62abc4d..e372a92 fetched into
+    `~/simulation` as branch `o11-test`, worktree `~/simulation/.worktrees/o11` at e372a92 (main checkout and
+    `norm-crit` untouched), `uv sync --frozen`; job **244128**, `sbatch --array=0 --time=08:00:00
+    --time-min=08:00:00` (the review's margin note taken: no shortening). Pending at submission: the weekly
+    reservation. Run list and digests on the login node equal the laptop's (23 runs). Found: a non-interactive
+    `ssh` shell has no `~/.local/bin` on PATH, so `uv` is missing there and, since `sbatch` exports the submitting
+    environment, in the job too; every cluster command therefore starts with `export PATH=$HOME/.local/bin:$PATH`.
+    The script's DRY mode fails on the login node (12 CPUs, `cpus()` needs 16 cores); the run list was checked
+    with `tasks()` instead.
 - **Found (runtime estimate, own):** the 6 load-95 CP-SAT runs about 1 h each (sweep: about 57 min at 9 days), the
   6 normal-load ones about 5-10 min, the rule minutes: one node, 2 lanes, about 3.5-4 h.
 - **Open:** commit, second-model review and the user's OK before `sbatch` (CLAUDE.md); the cluster checkout is at
