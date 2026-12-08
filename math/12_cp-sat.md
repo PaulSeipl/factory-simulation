@@ -15,7 +15,7 @@ No new symbols in [notation.md](notation.md). Solver-internal objects:
 - $S_o, C_o \in \{0, \dots, H\}$: start and completion of $o$ (integer variables)
 - $x_{o,m} \in \{0, 1\}$: presence literal, $o$ runs on $m$
 - $a_{o,m}$: optional interval of fixed size $p_{o,m}$ starting at $S_o$, present iff $x_{o,m} = 1$
-- $H = \max_k r_k + \sum_{o} \max_{m \in M_o} p_{o,m}$: horizon (every operation in sequence on its slowest machine after the last release; always feasible)
+- $H = \max_k r_k + \sum_{o} \max_{m \in M_o} p_{o,m}$: horizon of the static model without calendar (every operation in sequence on its slowest machine after the last release; always feasible; an operation without machine counts with $p_o$). From a snapshot it starts after $t$ and the frozen part (§7), with a calendar it is a serial plan inside the shifts (§7b), and with the makespan and a hint it is capped at the hint's end (§3); `_horizon` computes all cases
 
 ## 3. Constraints
 
@@ -31,21 +31,40 @@ All optional intervals of an operation share its start variable $S_o$. The offic
 
 **Runs** ([03](03_carriers.md)): C8 as $x_{o,m} = x_{\operatorname{first}(G_R),m}$ for all operations of a run; C9 as one optional interval per run and machine, $[S_{\operatorname{first}(G_R)}, C_{\operatorname{last}(G_R)})$ with variable size and presence $x_{\operatorname{first}(G_R),m}$ (`new_optional_interval_var`), which replaces the intervals of the run's operations in `add_no_overlap`. Frozen operations of a run enter only through this span.
 
-**Batches** ([03](03_carriers.md)): batch slots per family of operations (same machines, durations and capacity): slot presence $u_j$, start $S^{\mathrm{slot}}_j$, machine $g_{j,m}$, assignment $y_{o,j}$ (`only_enforce_if` for equal start and machine), capacity $\sum_o y_{o,j} \le c\,u_j$, one optional interval per slot and machine in `add_no_overlap` instead of the operations' intervals; symmetry breaking by slot order.
+**Batches** ([03](03_carriers.md)): batch slots per family of operations (same step, machines, durations, capacity and worker shares; operations of one step with different shares never share a run in the model, which C10 would allow; in the instances all carriers of a step have the same shares, `_p_batch_families`): slot presence $u_j$, start $S^{\mathrm{slot}}_j$, machine $g_{j,m}$, assignment $y_{o,j}$ (`only_enforce_if` for equal start and machine), capacity $\sum_o y_{o,j} \le c\,u_j$, one optional interval per slot and machine in `add_no_overlap` instead of the operations' intervals; symmetry breaking by slot order.
 
 **s-batches** ([08](08_serial-batches.md) C15, 2026-11-18, `_s_batch_slots`): slots per family (one s-batch step, the same shares, all with or all without machine), operation $i$ of a family in exactly one slot $j \le i$. Per slot: used $u_j$ ($u_j \ge u_{j+1}$), start $S^{\mathrm{slot}}_j$, end $C^{\mathrm{slot}}_j$, machine $g_{j,m}$ with $\sum_m g_{j,m} = u_j$ if the step has machines. $y_{o,j} \Rightarrow S_o = S^{\mathrm{slot}}_j \wedge C_o = C^{\mathrm{slot}}_j \wedge g_{j,m} = x_{o,m}$ (`only_enforce_if`); the length
 $$C^{\mathrm{slot}}_j = S^{\mathrm{slot}}_j + p^{\mathrm{su}}_s\,u_j + \sum_o c_{o,j},\qquad c_{o,j} = \begin{cases}\sum_m (p_{o,m} - p^{\mathrm{su}}_s)\,x_{o,m} & y_{o,j}\\ 0 & \neg y_{o,j}\end{cases}$$
-with $c_{o,j}$ an integer variable fixed by two reified equalities (the product $y \cdot x$ avoided); $\sum_o y_{o,j} \ge u_j$ and $\sum_o n_o\,y_{o,j} \le c_s\,u_j$ (without capacity: the family's total units). The members have no C2 and no machine interval of their own; the slot has one optional interval per machine $[S^{\mathrm{slot}}_j, C^{\mathrm{slot}}_j)$ with $g_{j,m}$ in the machine's no-overlap and one share set over the slot with presence $u_j$ (C11–C14 as for any share). Size per family of $n$ operations: $n$ slots, $n(n+1)/2$ literals $y$ and as many $c$, $n\,|W|$ optional worker intervals. A slot with two or more members gets the batch id of its member with the smallest index. **Hint of batches** (2026-11-19): each batch of the hint goes to the slot of its member with the smallest index (that member's last slot, open to every later member of the family), an operation without batch id to its own last slot: $y_{o,j}$ hinted 1 there and 0 elsewhere.
+with $c_{o,j}$ an integer variable fixed by two reified equalities (the product $y \cdot x$ avoided); $\sum_o y_{o,j} \ge u_j$ and $\sum_o n_o\,y_{o,j} \le c_s\,u_j$ (without capacity: the family's total units). The members have no C2 and no machine interval of their own; the slot has one optional interval per machine $[S^{\mathrm{slot}}_j, C^{\mathrm{slot}}_j)$ with $g_{j,m}$ in the machine's no-overlap and one share set over the slot with presence $u_j$ (C11–C14 as for any share). Size per family of $n$ operations: $n$ slots, $n(n+1)/2$ literals $y$ and as many $c$, $n\,|W|$ optional worker intervals. A slot with two or more members gets the batch id of its member with the smallest index. **Hint of batches**: per family the batches of the hint (an operation without batch id is one of its own) are ranked by their member with the smallest index, and batch $r$ takes slot $r$: $y_{o,j}$ hinted 1 there and 0 elsewhere (§6; until 2026-11-26 the slot of that member's position, which left gaps in the used slots).
 
 **Horizon from the hint** (2026-11-19): with the makespan objective and a hint, every time variable is bounded by the hint's end instead of the serial bound (`serial_end`: all free operations one after another, inside the shifts; 60640 minutes = 42 days for 10 Fidentis orders): the optimal makespan is at most the hint's, and the calendar variables (a break and an overtime variable per worker and working day) shrink with the horizon. If the capped model has no solution (an infeasible hint), `solve` solves again with the full horizon. Other objectives keep the serial bound: their optimum may end after the hint.
 
 ## 4. Objective function
 
-The objective is a parameter (`simulation.objectives.Objective`): a pair of an evaluator on a finished schedule and a builder of the CP-SAT expression. A test checks that both agree on the CP-SAT solution. Implemented: the makespan $C_{\max}$ = `add_max_equality`$(C_{\max}, \{C_o\})$, `minimize`$(C_{\max})$ (default; validation on the Brandimarte instances), and with due dates total tardiness and the number of tardy orders, also combined lexicographically as one weighted sum ([06](06_due-dates.md) §4, mapping and weights there). The choice of the thesis objective is still open ([01](01_basic-fjsp.md), §4).
+The objective is a parameter (`simulation.objectives.Objective`): a pair of an evaluator on a finished schedule and a builder of the CP-SAT expression. A test checks that both agree on the CP-SAT solution. Implemented: the makespan $C_{\max}$ = `add_max_equality`$(C_{\max}, \{C_o\})$, `minimize`$(C_{\max})$ (default; validation on the Brandimarte instances), and with due dates total tardiness and the number of tardy orders, also combined lexicographically ([06](06_due-dates.md) §4): `solve` minimizes the levels one after another, each bounded by its value and hinted with the previous solution (`_solve_levels`); the weights of (O3) only combine the level values into the reported objective and bound (`_value_and_bound`). The choice of the thesis objective is still open ([01](01_basic-fjsp.md), §4).
 
 ## 5. Implementation in code
 
 `simulation.planners.cpsat.solve(ci, objective=MAKESPAN, time_limit=10.0, workers=8, seed=0) -> CpSatResult` with `status` (CP-SAT status name), `schedule` (list of `Assignment`, empty without solution), `objective`, `bound` (best proven lower bound) and `wall_time`.
+
+**Code structure** (2026-12-01, protocol (154)). `solve` builds the model with one function per constraint group, then solves it level by level, then reads the plan from the solution. The builders run in a fixed order, because the order of the variables and constraints in the model steers CP-SAT's search: reordering them changes results under a time limit, even though no constraint changes. `_Frozen` holds the snapshot's fixed part (frozen operations, pending removals, their ends, $t$). `_Build` holds the model and its variables: $S_o$, $C_o$, $x_{o,m}$, the worker literals, the batch slots, and the intervals per machine and per worker.
+
+| Constraints | Function |
+|---|---|
+| horizon $H$ | `_horizon` |
+| C1, C2, C1', C4, C6 (free operations); C7 (frozen operations) | `_add_operations` (`_add_free_operation`, `_add_frozen_operation`) |
+| C3 | `_add_precedences` |
+| C8, C9 | `_add_runs` |
+| C11 (one worker per share) | `_add_shares`; for operations outside a batch `_add_operation_shares` |
+| C10 (p-batch slots) | `_p_batch_families`, `_add_p_batch_slots` |
+| C15 (s-batch slots) | `_s_batch_slots` |
+| C5, C12 | `add_no_overlap` in `solve` |
+| C7$^o$ (frozen worker time, pending removals) | `_add_frozen_worker_time` |
+| symmetry pairs (§6) | `_add_symmetry` |
+| C13, C14, C14$^f$ (§7b) | `_calendar` |
+| hint (§6) | `_add_hints`, `_hint_s_batch_slots`, `_hinted_worker_time` |
+| levels of (O3), hint completion (§6) | `_solve_levels` (`_complete_hint`, `_solve_level`, `_keep_previous_level`) |
+| output | `_extract_schedule`, `_extract_breaks`, `_value_and_bound` |
 
 Verification (`tests/test_cpsat.py`):
 
@@ -85,13 +104,32 @@ Observations:
 
 **What it does not do.**
 
-- A hint is **not a hard constraint**: the solver tries to stay close to it for a while and then gradually returns to its default search; partial and infeasible hints are allowed (Google OR-Tools, CP-SAT model documentation, section "Solution hinting"). "Never worse than the rule" is therefore observed, not guaranteed. A guarantee would need either an upper bound on the objective ($C_{\max} \le$ value of the hint; valid because the hint is feasible) or returning the hint if CP-SAT ends worse. Neither is implemented.
+- A hint is **not a hard constraint**: the solver tries to stay close to it for a while and then gradually returns to its default search; partial and infeasible hints are allowed (Google OR-Tools, CP-SAT model documentation, section "Solution hinting"). "Never worse than the rule" is therefore not guaranteed by the hint. For the makespan it is guaranteed by the horizon cap (§3, since 2026-11-19): every time variable is at most the hint's end, so every solution has $C_{\max} \le$ the hint's makespan (an infeasible hint makes the capped model infeasible, and `solve` falls back to the full horizon). For the other objectives it is only observed; a guarantee would need a bound on the objective or returning the hint if CP-SAT ends worse, and neither is implemented.
 - It does **not improve the lower bound**: the bound comes from the solver's reasoning about the constraints, not from known solutions (table: bounds are the same or within ±2 of the cold run). Proving optimality is not easier with a hint.
 - It can **bias** the search towards the hinted region: in the run above the warm start ended worse than the cold start on mk02 (27 vs. 26) and mk05 (176 vs. 175). Because of the run-to-run variance (section 5) one run per instance does not show whether this is systematic.
 
 **Result (one run each, 10 s):** large improvement on the largest instance (mk10: 251 → 215, now better than the rule), small improvements on mk06 and mk07, no change where cold already proves optimality, slightly worse on mk02 and mk05.
 
 **Use in the thesis.** For the GA and the DES the relevant setting will be rescheduling under a time limit, where a previous plan exists. That plan is a natural hint; the warm start is a first step towards that.
+
+**Hint of the s-batch slots and completion of the hint** (2026-11-26, own; found on the schöne Welt, [21](21_instance-generator.md) §6). The hint covers starts, ends, machines, workers and the s-batch slots $y_{o,j}$; the slots of a family are used from the front ($u_j \le u_{j-1}$). Until 2026-11-26 a hinted s-batch went into the slot of its first member's position, which leaves gaps in the used slots as soon as a family has two batches: the hint was infeasible (fixed, the model is INFEASIBLE from one day of orders on), and from about three days of orders (258 operations) CP-SAT found no plan within 30 s, also in the rolling rescheduling. Now the batches of a family (an operation without batch id is one of its own) are ranked by their member with the smallest index and batch $r$ takes slot $r$; since every earlier batch has a smaller first member, $r$ is at most that member's position, so the symmetry $j \le i$ holds. Even a feasible partial hint was not completed within 30 s at five days (430 operations); `solve` therefore first solves the model with the hinted variables fixed (the rest follows at once) and then hints every variable with that solution (a complete hint; the previous level's solution is passed on the same way, §5). An infeasible hint is left as it is. Hint of the breaks and the overtime per worker and day: from the hint's worker time (break at the earliest clear start in its window, overtime from the last share of the day). Result (schöne Welt, total tardiness, 30 s, all threads): 3 days OPTIMAL in 7 s, 5 days OPTIMAL in 25 s, 10 days (860 operations, about 8800 slot literals $y$) still UNKNOWN: the slot model grows quadratically ([08](08_serial-batches.md) §7). Test: `test_hint_with_several_s_batches_per_family_gives_a_solution_at_once` (fails on the code before the fix).
+
+**A lexicographic level without solution** (2026-11-26, own). The levels are solved one after another, each with the previous level's solution as a complete hint (math/06 (O3)). In the rolling run of the schöne Welt (20 s per level) the third level (`active_makespan`) once found no solution within the limit, and `solve` raised. Now it keeps the previous level's solution (it satisfies every constraint of the later model): the model with every variable fixed to that solution is solved for the output, the status is FEASIBLE, `levels` holds the values of the levels solved, and the bound counts nothing for the unsolved level and the ones below. Test: `test_a_lexicographic_level_without_solution_keeps_the_previous_one` (one day, work limit 0.05: the third level gets nothing; fails on the code before).
+
+**Completion with the first level and the rule fallback** (2026-11-26, own; found in the rolling runs with
+phantoms, [33](33_order-release-interface.md) (N6)). The completion of a partial hint (above) had no objective: it
+placed the new orders anywhere, often late. Without phantoms CP-SAT repaired that within the limit, with phantoms
+(about 2.5 times the free operations) it did not, and the planned real tardiness grew from call to call (proof of
+concept, 15 s per level: 0, 0, 11, 26, 49, 71 missed cutoffs). Now the completion minimizes the first level over the
+free variables (the hinted ones fixed), within the same time limit; afterwards the same week gives 0 missed cutoffs
+in the first five calls, and the run without phantoms is OPTIMAL in every call (before: FEASIBLE and two fallbacks
+at 5 s). Its status is reported (`CpSatResult.hint_completion`, `planner.last["hint_completion"]`). If the first
+level still finds no solution, `cpsat_planner` returns the rule plan (SPT + ECT) from the snapshot with status
+FALLBACK instead of raising (with workers and a calendar the interface has no current breaks to fall back on); the
+rolling runs had stopped at that point. Test: `test_cpsat_without_solution_falls_back_to_the_rule_plan` (fails on
+the code before).
+
+**Symmetry pairs** (2026-11-26, for phantoms, [33](33_order-release-interface.md) (N6) lever 4). `solve(symmetry=[(a, b), ...])` adds $S_a \le S_b$ for every pair of free operations (pairs with a frozen operation are skipped); `cpsat_planner(symmetry=f)` computes the pairs from each instance with `f(ci)`. The caller must ensure that every plan has a mirror image meeting the pairs; then the optimum is unchanged. Test: `tests/test_phantoms.py`. A pair the hint breaks ($S_a > S_b$ in the hint) is left out for that call (2026-11-27, own): with it the fixed model of the hint completion is INFEASIBLE although the hint is a feasible plan. This occurred in 1–4 calls of every rolling run with phantoms: the truncation cut two phantoms of one day to different lengths in one call (different signatures, no pair, CP-SAT ordered them freely) and to equal lengths in the next (equal signatures, the pair added, the previous phantoms hinted against it). Leaving pairs out keeps the optimum: a plan meeting all pairs meets every subset, so only the symmetry breaking of that call gets weaker. Test: `test_a_hint_breaking_a_symmetry_pair_is_completed` (fails on the code before the fix: INFEASIBLE).
 
 ## 7. Complete rescheduling from a snapshot
 
@@ -102,15 +140,14 @@ For a complete rescheduling at time $t$ ([05](05_rescheduling-frozen-part.md)) t
 | C7 frozen operations | start and end are constants (realized or expected times of the snapshot); a fixed interval $[\hat S_o, E_o)$ on their machine enters `add_no_overlap`; no assignment variables, no C2 |
 | C6 not before $t$ | lower bound of the start variable: $S_o \ge \max(r_{k(o)}, t)$ |
 | C3 with frozen predecessors | $S_{o'} \ge E_o$ with the constant end of the frozen predecessor |
-| change budget $\kappa$ | with a reference plan $\bar m(o)$ (the repaired plan): $\sum_{o \text{ free}} (1 - x_{o,\bar m(o)}) \le \kappa$ |
 
-The horizon becomes $\max(r_{\max}, t, \max E_o) + \sum_{o \text{ free}} \max_m p_{o,m}$. The budget turns stability into a constraint (ε-constraint in the sense of Dauzère-Pérès et al., 2024, p. 416): the solver finds the best plan with at most $\kappa$ changed machine assignments instead of a plan that is accepted or rejected as a whole. The repaired plan is also the hint.
+The horizon becomes $\max(r_{\max}, t, \max E_o) + \sum_{o \text{ free}} \max_m p_{o,m}$. The repaired plan is the hint.
 
-`simulation.planners.cpsat.solve(..., snapshot, reference, change_budget)` and `cpsat_planner(time_limit, workers=1, seed, change_budget, objective)` with the planner interface `(ci, snapshot, current_plan) -> plan`. One worker by default, so that a run with the same seed is reproducible. Without a solution within the time limit the planner returns the current plan (**shortcut**; raise the limit if this occurs).
+`simulation.planners.cpsat.solve(..., snapshot)` and `cpsat_planner(time_limit, workers=1, seed, objective)` with the planner interface `(ci, snapshot, current_plan) -> plan`. One worker by default, so that a run with the same seed is reproducible. Without a solution within the time limit the planner returns the current plan (**shortcut**; raise the limit if this occurs); with workers and a calendar it returns the rule plan (SPT + ECT) from the snapshot instead, with status FALLBACK (§6), since the interface has no current breaks to fall back on.
 
 **Hand-checked optimum** (test `test_optimum_from_a_snapshot`): toy plan, snapshot at $t = 5$ with a1 finished [0, 3), a2 running on M3 and b1 overrunning on M1 (both expected to end at 6). b2 and b3 cannot start before 6; for b4 to end at 11, b3 must run on M4 in [6, 9) and b4 on M4 in [9, 11), but a3 (only M4, from 6) then ends at 13 or later; with b3 on M1, b4 ends at 12 at the earliest. CP-SAT returns 12 with status OPTIMAL.
 
-**Change budget** (tests in `tests/test_rescheduling.py`): weak plan SPT + least load (makespan 15), b1 takes 6 instead of 4, repair at every time point, complete rescheduling with CP-SAT whenever the projected makespan changes ($\delta_C = 0$):
+**Change budget** (historical: the change budget $\kappa$ was removed on 2026-11-28, protocol (139)) (tests then in `tests/test_rescheduling.py`): weak plan SPT + least load (makespan 15), b1 takes 6 instead of 4, repair at every time point, complete rescheduling with CP-SAT whenever the projected makespan changes ($\delta_C = 0$):
 
 | $\kappa$ | realized makespan |
 |---|---|
@@ -135,7 +172,7 @@ Phase 4, Task 3 of `docs/superpowers/plans/2026-11-09-workers-phase4-repair-cpsa
 | C7 frozen shares | started shares: fixed intervals of their worker with the snapshot's times and share lengths (a batch once) |
 | C7$^o$ pending removal | the end of the running operation is the constant forced end (computed with `planners.repair.forced_removals`, as the checker computes it, not taken from it); only the qualified workers free of the frozen part then get a literal, exactly one of them; with more than one pending run (2026-11-11) only the worker `forced_removals` booked, since each forced time assumes the workers of the removals before it ([04](04_workers.md) C7$^o$; choosing the order is not modeled); a frozen batch blocks its machine until that end |
 
-The solver parameter `workers` (number of threads) is unrelated to the factory's workers, which come from the instance. Output: `Assignment.workers` per share; machine `None` for operations without machine. Hints: start, end, machine and worker of the hint plan. Instances with workers and a calendar raise `NotImplementedError` until Task 4.
+The solver parameter `workers` (number of threads) is unrelated to the factory's workers, which come from the instance. Output: `Assignment.workers` per share; machine `None` for operations without machine. Hints: start, end, machine and worker of the hint plan. With a calendar see §7b.
 
 **Hand-checked optima** (tests `tests/test_cpsat_workers.py`): two machine-less operations of 10 and 20 minutes with a whole share each: makespan 30 with one worker, 20 with two (C12); toy-workers without calendar: 170, the chain print 60 → Gegenbetten 90 → packaging 20 (a lower bound, reached; Gegenbetten by A, the only qualified worker); carrier instance: 19 (the first mill run starts at 7 at the earliest, two runs of 6 each on M; reached with L1's oven $[2, 7)$ and L2's $[7, 12)$, L1's setup and L2's loading at 7 by the two workers). Each optimum passes the checker, replays unchanged (zero disturbance) and its realized makespan equals the CP-SAT value. From snapshots: the forced overstay of `tests/test_forced_overstay.py` (one worker, slow polishing: oven batch ends at 10) and the pending removal at $t = 8$ of `tests/test_repair_workers.py` (end 9 with W1 or W2, 11 if both are busy); sweeps: DES snapshots of disturbed rule runs on toy-workers, the carrier instance and the carrier instance with packaging (78 snapshots, 13 with a pending removal, all OPTIMAL and accepted), and targeted one-worker cases at every minute (12 plans with a forced overstay); `execute` with `cpsat_planner` on these instances (realized up to C2, at least one accepted rescheduling each). Solve times of the hand cases below 1 s; symmetry among identical workers (W1, W2) not broken (not needed at this size, to measure on larger instances).
 
@@ -152,9 +189,54 @@ Phase 4, Task 4 of the plan; constraints C13, C14, C6$^b$, C7$^b$, C14$^f$ of [0
 | C14$^f$ forced postponement | if no break fits in the window next to the frozen part ($\operatorname{free}^{\mathrm{br}}_z(\max(h^{\mathrm{B}-}, t)) > h^{\mathrm{B}+}$): the constant $\operatorname{free}^{\mathrm{br}}_z(\ldots)$ if a break is owed ($t \le h^{\mathrm{B}+}$, or a frozen share of $z$ started that day before $h^{\mathrm{B}+}$), else none |
 | C7$^o$ near a break | a pending removal with several free workers whose interval lies near a break window keeps only the first of them, so that the frozen part of each worker (and with it C14$^f$) is known |
 
-Every interval that would hit frozen work (an overrun past the window) starts after it. Horizon: the end of a serial plan from the next working morning after the fixed part on, every free operation on its slowest machine, its shares inside the window and outside 12:00–13:00; it is feasible, hence an upper bound (`_serial_end`, `ValueError` if a share never fits). `CpSatResult.breaks` holds the breaks; `cpsat_planner` returns them in the `Plan` and, with workers and a calendar, raises `RuntimeError` without a solution (the planner interface has no current breaks to fall back on). The frozen operations carry the snapshot's share lengths where they differ from the planned ones (the checker reads them, as with the repair).
+Every interval that would hit frozen work (an overrun past the window) starts after it. Horizon: the end of a serial plan from the next working morning after the fixed part on, every free operation on its slowest machine, its shares inside the window and outside 12:00–13:00; it is feasible, hence an upper bound (`_serial_end`, `ValueError` if a share never fits). `CpSatResult.breaks` holds the breaks; `cpsat_planner` returns them in the `Plan` and, with workers and a calendar, returns the rule plan from the snapshot without a solution (status FALLBACK, §6; until 2026-11-26 it raised `RuntimeError`: the planner interface has no current breaks to fall back on). The frozen operations carry the snapshot's share lengths where they differ from the planned ones (the checker reads them, as with the repair).
 
 **Hand-checked optima** (tests `tests/test_cpsat_calendar.py`), machine-less jobs with whole shares and the default calendar: two jobs of 90 minutes from 10:30, one worker: $[150, 240)$, break 12:00, $[300, 390)$, makespan 390 (two workers: 240); a 240-minute job from 15:00 ends at 19:00 (660) with 90 minutes of overtime; a 300-minute job from 15:00 does not fit before 19:30 and runs Tuesday 08:00–13:00 with the break at 13:00 (1740; the latest start is allowed). Zero disturbance: the optima on toy-workers with its calendar and on the five sweep instances replay unchanged with their breaks, and `execute` with repair only records no repair (the repair keeps the plan's overtime per worker and day, [05](05_rescheduling-frozen-part.md) §3). From snapshots: the pending removal at 13:09 with the worker free from 12:50 gives the break at 13:10 (C14$^f$); DES snapshots of disturbed rule runs on the seven instances of `tests/test_repair_calendar.py` (152 plans, all OPTIMAL and accepted, 23 new shares in overtime, 2 forced overstays); targeted around noon (A's 120-minute packaging at factor 1.6, snapshots every minute 11:50–13:20: forced postponements planned and accepted); `execute` with `cpsat_planner` on the seven instances (realized up to C2 and C14 for breaks realized after 13:00). **Objective terms** (Task 5, [04](04_workers.md) (O4)–(O6)): `solve` passes `objectives.CalendarVars` to `Objective.cpsat`: the $\mathrm{ot}_{z,\nu}$ of the model's days (variables; a constant for a frozen overrun past $\overline{\mathrm{ot}}$), the overtime of earlier days (a constant from the frozen shares), and every break with its day (variables, forced and taken ones as constants). Level 1: $\mathrm{den}\cdot\sum T + \mathrm{num}\cdot(\sum \mathrm{ot} + \text{past})$; level 2: per break $\mathrm{br} - (\operatorname{start}(\nu) + h^{\mathrm{B}-})$ (a constant one with $\max(0, \cdot)$), per day with two or more breaks `add_max_equality` / `add_min_equality` (exact in both directions); level 3: $C^{\mathrm{act}}_{\max}$ (O6), exact in both directions: per regular shift window `add_min_equality` / `add_max_equality` for $\max(0, \min(C_{\max}, \text{end}) - \text{start})$; per gap $\iota$ and operation that can start before $\overline{\mathrm{gap}}_\iota$ (domain of $S_o$) a literal $[S_o < \overline{\mathrm{gap}}_\iota]$ (both directions) and the term $\min(C_o, \overline{\mathrm{gap}}_\iota)$ if it holds, else $\underline{\mathrm{gap}}_\iota$; the gap's part is the maximum of these minus $\underline{\mathrm{gap}}_\iota$ (operations times gaps literals). The levels are solved one after another ([06](06_due-dates.md) §4). **Deviation from (O4):** $\mathrm{ot}_{z,\nu}$ is only bounded from below by the shares (the overtime interval), not equal to the last end; on a solution that is only FEASIBLE the solver's value may exceed the evaluated one, at the optimum with $\theta_O > 0$ they are equal (with $\theta_O = 0$ the term has no weight), and the reported bound remains a lower bound of the true optimum (every schedule admits the exact $\mathrm{ot}$). Exact equality would need a day assignment per share; not needed for the optimum. Tests `tests/test_worker_objective.py`: the trade-off (A 240 minutes from Monday 15:00, then B 240, due Tuesday 12:00: with $\theta_O = 1/60$ one day late without overtime, with $1/120$ on time with 90 minutes of overtime; the threshold is $1/90$); level 1 scaled ($\theta_O = 1/120$: value 90); breaks before the makespan (a 100-minute job from 10:30: break 12:00, job 13:00–14:40, while the makespan alone gives 10:30–12:10 and the break at 12:10); break penalty and overtime by hand; on the trade-off instance the weighted value orders the 15 rule plans and the optimum exactly as the level tuples ($\theta_O \in \{1/60, 1/120, 0\}$); toy-workers with its calendar (170, on time) and plans from disturbed snapshots (all OPTIMAL, value = evaluated value, accepted).
+
+## 7c. Short calls after a disturbance (2026-11-30)
+
+User decision: a complete rescheduling that a disturbance triggered (triggers of [05](05_rescheduling-frozen-part.md)
+§3, none of them an arrival; read from `Snapshot.triggers`) may take `ExperimentConfig.trigger_time_limit` seconds
+of wall clock in total, for CP-SAT and the GA alike: 30 s in the schöne-Welt experiments (the user allowed 60 s
+unless the runs got too long; under 95 % load every triggered call used its whole budget, protocol (143)). The start plan,
+nesting and arrival calls keep `time_limit` per level and every level. The short call minimizes only
+
+$$\operatorname{lex}(T,\ T^{\mathrm{pr}}),$$
+
+the total tardiness $T$ of the real orders, then the promise tardiness $T^{\mathrm{pr}}$ (with the stability rule
+only; both as in [05](05_rescheduling-frozen-part.md) §6);
+phantom tardiness, overtime and cutoff buffer are left out. CP-SAT splits the budget evenly over these levels
+(`cpsat_planner(trigger_time_limit / levels, ...)`, its limit is per level). `PolicyConfig.triggered` chooses the
+planner of these calls (`"cpsat"`, or `"ga"`: [14](14_genetic-algorithm.md) §3b); `planners/by_trigger.py` picks it
+per call. With `PolicyConfig.kappa` (2026-12-01) the weighted last level $f^{\mathrm{w}}$ of
+[06](06_due-dates.md) (O9) follows: $\operatorname{lex}(T,\ T^{\mathrm{pr}},\ f^{\mathrm{w}})$, and the budget is
+split over these 2 or 3 levels. Assumption: the plan of a short call stays in force until the next trigger or arrival; the levels left
+out are optimized again at the next nesting or arrival call.
+With (O10) `objective = "flow"` the short call uses the full objective $\operatorname{lex}(\sum_k C_k,\ \sum \mathrm{ot})$ instead.
+
+**Equal wall clock per full call** (user 2026-12-02): with `ExperimentConfig.call_time_limit` the start plan and the
+full (nesting, arrival) calls of CP-SAT get that many seconds in total, split evenly over the levels of the policy's
+objective (`call_time_limit / levels` per level), as the short calls split `trigger_time_limit`. So objectives with
+fewer levels (weighted (O9): 3, flow (O10): 2) get the same wall clock as the lexicographic one (4, with phantoms 5)
+instead of fewer seconds. The main experiments use 60 s, and the GA gets the same 60 s per full call through
+`time_limit` (user 2026-12-02, protocol (164)). It excludes a policy's `time_limit` (the per-policy equalization of
+the κ sweep).
+
+**Unused level time passes on** (user 2026-12-03, protocol (167)): with `solve(call_budget=True)` (and
+`cpsat_planner(call_budget=True)`) `time_limit` is the wall clock of the whole call, not of one level. Level $i$ of
+$n$ (counted from 0) gets the rest of the budget split evenly over the levels still to solve:
+`max(0, time_limit - spent) / (n - i)`, with `spent` the wall time of the levels before it (their presolve-off
+retries included). A level proven optimal early, such as a tardiness level at zero, leaves its time to the levels
+below; without early proofs every level gets `time_limit / n` as before. The order of the levels and the bound
+$f_i \le f_i^*$ are unchanged, so the result is the lexicographic optimum whenever every level is proven; only the
+time per level differs. The hint completion keeps the even share `time_limit / n` and stays outside the budget
+(user 2026-12-01). Engineering, no model change, so no new symbol in [notation](notation.md). Tests:
+`test_call_budget_passes_unused_level_time_on` (fake wall times 1, 4, 2 s of 9 s: limits 3, 4, 4 s; without the
+budget 9, 9, 9), `test_call_budget_keeps_the_lexicographic_optimum` (both toys, same levels). In `experiment.py` through
+`ExperimentConfig.call_budget` (2026-12-03, needs `call_time_limit`; left out of the digest when false): the start plan
+and the full calls get `call_time_limit`, the triggered CP-SAT calls `trigger_time_limit`, each as the budget of the
+whole call; the main experiments set it. Tests `test_call_budget_passes_the_whole_call`,
+`test_call_budget_needs_call_time_limit_and_keeps_old_hashes` (`tests/test_experiment_schoene_welt.py`).
 
 ## 8. Assumptions and open points
 
@@ -193,3 +275,17 @@ Every interval that would hit frozen work (an overrun past the window) starts af
 | 2026-11-19 | uncommitted | Horizon capped at the hint's end for makespan (fallback to the full horizon); hint of the plan's s-batches into the slots. |
 | 2026-11-18 | uncommitted | s-batch slots with variable length, one share set per slot, units capacity ([08](08_serial-batches.md) step 6); frozen s-batches once (step 4). |
 | 2026-11-12 | uncommitted | Change budget counts only operations of the reference plan: arrived operations (not in the reference) are free ([07](07_order-arrivals.md)). |
+| 2026-11-26 | uncommitted | s-batch hint ranked from the front (was infeasible), hint completed by a fixed solve, breaks and overtime hinted (§6). |
+| 2026-11-26 | uncommitted | A lexicographic level without solution keeps the previous level's solution (FEASIBLE) instead of raising (§6). |
+| 2026-11-26 | uncommitted | Symmetry pairs $S_a \le S_b$ as an argument of `solve` and `cpsat_planner` (§6, phantoms). |
+| 2026-11-26 | uncommitted | Hint completion minimizes the first level; its status reported; no solution: the rule plan from the snapshot (FALLBACK) instead of an error (§6). |
+| 2026-11-27 | uncommitted | Symmetry pairs that the hint breaks are left out, so the hint completion is no longer INFEASIBLE with phantoms (§6). |
+| 2026-11-28 | 5298a3a | Change budget removed from `solve` and `cpsat_planner` (user); the planner without a solution also reports `solver_status`. |
+| 2026-11-30 | uncommitted | §7c: short calls after a disturbance (`trigger_time_limit`, tardiness levels only, `PolicyConfig.triggered`, `planners/by_trigger.py`). |
+| 2026-12-02 | uncommitted | §7c: `ExperimentConfig.call_time_limit`, equal CP-SAT wall clock per full call over objectives with different level counts (user). |
+| 2026-12-03 | uncommitted | §7c: `call_budget`, unused level time passes on to the levels below (user). |
+| 2026-12-03 | uncommitted | §7c: `ExperimentConfig.call_budget` wires the call budget into the experiments (full and triggered calls). |
+| 2026-12-01 | uncommitted | §7c: with `PolicyConfig.kappa` the short calls end with the weighted level (O9) of math/06; budget split by the number of levels. |
+| 2026-12-01 | `af74219` | Bug fix: the hint for the next lexicographic level covers only the solved model's variables; a level without variables had added a constant variable whose hint value was read past the end of the response (random, protocol (154)). |
+| 2026-12-01 | `8499870`, `5d9c908`, `ae56ab4`, `a936811` | Refactor without a model change: `solve` (390 lines) split into named builders, the level loop and the output (§5 code structure); the models and every `CpSatResult` on the 205 CP-SAT tests are unchanged (protocol (154)). |
+| 2026-12-02 | `c43b283` | Text brought in line with the code (protocol (155), (156)): horizon cases (§2), p-batch families need equal shares and the rank rule for the s-batch hint (§3), levels solved one after another (§4), the makespan cap guarantees "not worse than the hint" (§6), FALLBACK instead of keeping the plan or raising (§7, §7b), the obsolete `NotImplementedError` (§7a). No model change. |

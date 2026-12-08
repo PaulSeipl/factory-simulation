@@ -1,0 +1,148 @@
+"""Plan stability in the rolling plan (math/05 §6, user 2026-11-28): the same rule for every planner.
+
+Two parts, both outside the planner, so CP-SAT, the GA and the rules see the same rule:
+
+- **Frozen horizon:** every operation of the current plan that has not started and starts before the same time of
+  day `days` working days later keeps its machine, times and workers (`sim.snapshot.with_frozen_horizon`).
+  Operations of p-batch steps (the oven) stay free, so further carriers may join a run, and so does what follows a
+  free operation (`frozen_keys`: the dispatcher, and with it the GA, plans forward and cannot keep a fixed successor);
+  an s-batch is fixed only with all its members, and gets none, since a further member would lengthen it.
+- **Promises:** the first plan that holds an order promises it the shipping cutoff it ends before,
+  d^pr_k = next_cutoff(C_k); later plans keep that promise fixed. Missing it is a level of the objective
+  (`objectives.promise_tardiness`) below the real tardiness; ending earlier costs nothing.
+"""
+
+from collections.abc import Callable, Sequence
+
+from simulation.calendar import day_index, day_start, is_working_day, minute_of_day, next_cutoff
+from simulation.check.feasibility import _frozen_worker_time
+from simulation.model.compiled import CompiledInstance, share_interval
+from simulation.model.schedule import Assignment, Plan
+from simulation.sim.snapshot import Snapshot, with_frozen_horizon
+
+
+def same_time_working_days_later(cal, t: int, days: int) -> int:
+    """The same minute of the day as t on the `days`-th working day after the day of t."""
+    d = day_index(cal, t)
+    while days:
+        d += 1
+        days -= is_working_day(cal, d)
+    return day_start(cal, d) + minute_of_day(cal, t)
+
+
+def order_ends(ci: CompiledInstance, plan: Sequence[Assignment]) -> dict[str, int]:
+    """C_k: the end of the last operation serving order k (carrier and run operations included)."""
+    ends: dict[str, int] = {}
+    for a in plan:
+        for k in ci.op_orders[ci.op_index[a.order_id, a.op_id]]:
+            ends[ci.order_ids[k]] = max(ends.get(ci.order_ids[k], 0), a.end)
+    return ends
+
+
+def frozen_keys(ci: CompiledInstance, snapshot: Snapshot, current: Sequence[Assignment], until: int,
+                blocked: frozenset = frozenset()) -> set:
+    """The operations the horizon fixes: not started, planned to start before `until`, not of a p-batch step, every
+    predecessor started or fixed as well (a forward planner, the dispatcher and so the GA, cannot keep a fixed
+    successor of an operation it still plans), and an s-batch only with all its members. And only what still fits
+    the snapshot: at an arrival the current plan is not repaired, so under disturbances an operation may start before
+    t, before the expected end of a started predecessor or inside a started operation's time on its machine, of its
+    workers or in a taken break; those stay free (`_fits`). Per machine only the start of its sequence is fixed: an
+    operation after a free one on its machine stays free (a run blocks its machine up to its removal, C9)."""
+    started = {(f.order_id, f.op_id) for f in snapshot.frozen}
+    fits = _fits(ci, snapshot)
+    by_key = {(a.order_id, a.op_id): a for a in current}
+    members: dict[str, set] = {}
+    for k, a in by_key.items():
+        if a.batch is not None:
+            members.setdefault(a.batch, set()).add(k)
+    on_machine: dict[str, list] = {}
+    for k, a in sorted(by_key.items(), key=lambda x: (x[1].start, x[0])):
+        if a.machine is not None and k not in started:
+            on_machine.setdefault(a.machine, []).append(k)
+    blocked = set(blocked)  # free from the start (and what follows them)
+    while True:
+        keep: set = set()
+        for o in ci.topo_order:
+            k = ci.op_keys[o]
+            a = by_key.get(k)
+            if (k in started or k in blocked or a is None or a.start >= until or ci.batch_capacity[o] > 1
+                    or not all(ci.op_keys[q] in started or ci.op_keys[q] in keep for q in ci.predecessors[o])
+                    or not fits(o, a)):
+                continue
+            keep.add(k)
+        partial = {k for k in keep if (b := by_key[k].batch) is not None and not members[b] <= keep | started}
+        for ops in on_machine.values():  # per machine only a prefix of its sequence (a run blocks it, C9)
+            first_free = next((i for i, k in enumerate(ops) if k not in keep), len(ops))
+            partial |= set(ops[first_free:]) & keep
+        if not partial:
+            return keep
+        blocked |= partial  # and, at the next pass, what follows them
+
+
+def _fits(ci: CompiledInstance, snapshot: Snapshot) -> Callable[[int, Assignment], bool]:
+    """Does an assignment of the current plan still fit the started part of the snapshot?"""
+    started = {ci.op_index[f.order_id, f.op_id]: f for f in snapshot.frozen}
+    machine_busy: dict[str, list[tuple[int, int]]] = {}
+    for f in snapshot.frozen:
+        if f.machine is not None:
+            machine_busy.setdefault(f.machine, []).append((f.start, f.end))
+    worker_busy = _frozen_worker_time(ci, snapshot, with_breaks=True)
+
+    def overlaps(intervals, a: int, b: int) -> bool:
+        return any(s < b and a < e for s, e in intervals)
+
+    def fits(o: int, a: Assignment) -> bool:
+        if a.start < snapshot.t or any(a.start < started[q].end for q in ci.predecessors[o] if q in started):
+            return False
+        if a.machine is not None and overlaps(machine_busy.get(a.machine, ()), a.start, a.end):
+            return False
+        return not any(overlaps(worker_busy.get(w, ()), *share_interval(sh, a.start, a.end))
+                       for sh, w in zip(ci.shares[o], a.workers, strict=False))
+
+    return fits
+
+
+def _overlaps_window(cal, day: int, a: int, b: int) -> bool:
+    """Does [a, b) meet the break window of the day starting at `day` (earliest start to latest end)?"""
+    return a < day + cal.break_latest + cal.break_length and day + cal.break_earliest < b
+
+
+def stable_planner(inner: Callable, promises: dict[str, int], days: int = 1):
+    """planner(ci, snapshot, current) -> plan with the frozen horizon of `days` working days (0: none) around
+    `inner`, which plans with an objective over `promises` (`promise_tardiness`); afterwards every order of the
+    plan without a promise gets one. `planner.frozen` counts the operations the horizon fixed in the last call,
+    `planner.broken` the orders of the plan ending after their promised cutoff."""
+
+    def planner(ci: CompiledInstance, snapshot: Snapshot, current: Sequence[Assignment]) -> Plan:
+        cal = ci.calendar
+        if days:
+            until = same_time_working_days_later(cal, snapshot.t, days)
+            # a planned break only if it still fits the started part (it may clash with an overrunning share); for
+            # one that does not, the worker's shares in that day's break window stay free, so a break fits there
+            busy, n = _frozen_worker_time(ci, snapshot), cal.break_length
+            fitting, unfit = [], []
+            for b in snapshot.planned_breaks:
+                clash = any(s < b.start + n and b.start < e for s, e in busy.get(b.worker, ()))
+                (fitting if b.start >= snapshot.t and not clash else unfit).append(b)
+            windows = {(b.worker, day_start(cal, day_index(cal, b.start))) for b in unfit if b.start < until}
+            near = frozenset((a.order_id, a.op_id) for a in current for sh, w in zip(
+                ci.shares[ci.op_index[a.order_id, a.op_id]], a.workers, strict=False)
+                for z, ds in windows if w == z and _overlaps_window(cal, ds, *share_interval(sh, a.start, a.end)))
+            fitting = tuple(fitting)
+            keep = frozen_keys(ci, snapshot, current, until, near)
+            free = frozenset((a.order_id, a.op_id) for a in current) - keep
+            frozen = with_frozen_horizon(snapshot.model_copy(update={"planned_breaks": fitting}), current, until,
+                                         free)
+        else:
+            frozen = snapshot
+        plan = inner(ci, frozen, current)
+        planner.last = getattr(inner, "last", None)
+        planner.phantoms = getattr(inner, "phantoms", [])
+        planner.frozen = len(frozen.frozen) - len(snapshot.frozen)
+        ends = order_ends(ci, plan.assignments)
+        planner.broken = sum(next_cutoff(cal, e) > promises[k] for k, e in ends.items() if k in promises)
+        for k, e in ends.items():
+            promises.setdefault(k, next_cutoff(cal, e))
+        return plan
+
+    return planner

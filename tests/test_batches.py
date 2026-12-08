@@ -182,16 +182,18 @@ def test_disturbed_execution_with_repair_keeps_batches(seed):
 # --- step 3: CP-SAT ------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize(("capacity", "optimum"), [(None, 36), (3, 18)])
-def test_cpsat_batching_by_hand(capacity, optimum):
+@pytest.mark.parametrize(("capacity", "optimum", "oven_starts"),
+                         [(None, 36, [5, 15, 25]), (3, 18, [5, 5, 5]), (2, 26, [5, 5, 15])])
+def test_cpsat_batching_by_hand(capacity, optimum, oven_starts):
     # all prints end at 5. Without batching the ovens run one after another: the last ends at 35, its saw at 36.
     # With capacity 3 one oven run [5,15) takes all three carriers; the single saw then needs 3 minutes: 18.
+    # With capacity 2 (C10 binds): two carriers [5,15), saws [15,17), the third [15,25), saw [25,26): 26; one carrier
+    # first and two after it gives 27
     ci = three_carriers(capacity)
     result = solve(ci, time_limit=10, workers=1)
     assert (result.status, result.objective, result.bound) == ("OPTIMAL", optimum, optimum)
     assert check_schedule(ci, result.schedule) == []
-    if capacity:
-        assert {a.start for a in result.schedule if a.op_id == "oven"} == {5}
+    assert sorted(a.start for a in result.schedule if a.op_id == "oven") == oven_starts
 
 
 def test_zero_disturbance_of_a_batched_cpsat_plan():

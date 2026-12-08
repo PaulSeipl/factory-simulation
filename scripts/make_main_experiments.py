@@ -1,0 +1,59 @@
+"""Writes the main experiments experiments/main-<scenario>-<disturbance>.json (user 2026-12-02, via the session
+"Timo Vision Experimente": "GA mit Phantome, 3 Configs mit 5 Seeds, 10 Tage").
+
+    uv run python scripts/make_main_experiments.py
+
+Base: the schöne-Welt configurations of scripts/make_schoene_welt_experiments.py (daily/load95, peak/load95,
+daily/undisturbed, peak/undisturbed, constant/undisturbed; user 2026-12-02), with seeds 101 to 105 and 10 measured days
+(warm-up and run-out 5 days each, as there), the peak from measured day 3 and the same wall clock per full call for
+every objective, CP-SAT and the GA alike. Policies as there: rule, CP-SAT and the GA, each plain and with phantoms, and
+under disturbance CP-SAT with triggered CP-SAT or GA calls (7 policies; 5 undisturbed, where nothing triggers). New
+names, so the rows of the sw-* configurations stay.
+
+PLACEHOLDERS: `OBJECTIVE` and `NORM` are decided by rules fixed before the results (protocol (153), (151)); until
+then they hold the current defaults (lexicographic objective, bind all). Do not submit before they are filled and the
+user agreed (protocol (160)). Rerun this script after changing it; it overwrites the files."""
+
+import json
+from pathlib import Path
+
+from make_schoene_welt_experiments import config
+
+ROOT = Path(__file__).parents[1]
+CONFIGS = (("daily", "load95"), ("daily", "undisturbed"), ("peak", "load95"), ("peak", "undisturbed"),
+           ("constant", "undisturbed"))
+SEEDS = [101, 102, 103, 104, 105]  # not the seeds 1-5 the tuning used (user 2026-12-03)
+MEASURE = 10  # measured days (user)
+# the peak on measured days 3 to 7 (0-based), so that the two days after it are measured too (user 2026-12-02)
+PEAK_START = 3
+# seconds per full call (start plan, nesting/arrival), the same for every objective and for CP-SAT and the GA (user
+# 2026-12-02, math/14 2026-11-30 "the same wall clock"): CP-SAT splits it over the objective's levels
+# (call_time_limit), the GA takes it per call (time_limit); triggered calls keep trigger_time_limit 30 s for both
+CALL_TIME_LIMIT = 60.0  # with call_budget: time a CP-SAT level leaves passes on to the levels below (user 2026-12-03)
+# PLACEHOLDER (1), rule of protocol (153): the winner of the kappa sweep, {"kappa": [k_O, k_S, k_C]}, or, if it is not
+# clearly ahead of the flow run of (149), {"objective": "flow"}; {} is the lexicographic objective. Every CP-SAT and
+# GA policy gets it (CALL_TIME_LIMIT gives every objective the same wall clock per call)
+OBJECTIVE: dict = {}
+# PLACEHOLDER (2), criterion of protocol (151) on job 239007: the norm "3 days + reserve" (an arrivals `norm`) or
+# None, bind all. A norm first needs `experiment.measured` to select by acceptance, not release (protocol (153))
+NORM: dict | None = None
+OVERTIME_TOLERANCE = 15  # minutes, every policy: the repair keeps planned overtime (user 2026-12-02, protocol (159))
+
+
+def main_config(scenario: str, disturbance: str) -> dict:
+    c = config(scenario, disturbance)
+    policies = {k: p | {"overtime_tolerance": OVERTIME_TOLERANCE} | (OBJECTIVE if p["planner"] != "rule" else {})
+                for k, p in c["policies"].items()}
+    arrivals = c["arrivals"] | ({"norm": NORM} if NORM is not None else {})
+    days = c["days"] | {"measure": MEASURE} | ({"peak_start": PEAK_START} if scenario == "peak" else {})
+    return c | {"name": f"main-{scenario}-{disturbance}", "seeds": SEEDS, "days": days, "arrivals": arrivals,
+                "time_limit": CALL_TIME_LIMIT, "call_time_limit": CALL_TIME_LIMIT, "call_budget": True,
+                "policies": policies}
+
+
+if __name__ == "__main__":
+    for scenario, disturbance in CONFIGS:
+        c = main_config(scenario, disturbance)
+        assert len(c["policies"]) == (5 if disturbance == "undisturbed" else 7)
+        (ROOT / "experiments" / f"{c['name']}.json").write_text(json.dumps(c, indent=2) + "\n", encoding="utf-8")
+        print(c["name"])  # noqa: T201

@@ -1,7 +1,7 @@
 # 14 Genetic algorithm (BRKGA)
 
 Status: steps 1–4 of the GA plan done (protocol (77), (78), (80)): random keys for priority, machine, delay and
-overtime, the BRKGA loop (step 1, 2), the rescheduling planner with snapshot, warm start, change budget and time
+overtime, the BRKGA loop (step 1, 2), the rescheduling planner with snapshot, warm start and time
 limit (step 3, §3b), NSGA-II as an offline trade-off analysis over the same keys (step 4, §3a). Not yet run on the
 Fidentis case (experiments).
 
@@ -178,7 +178,7 @@ only).
 
 ### 3b. Rescheduling planner
 
-`ga_planner(objective, params, change_budget)` has the planner interface of the DES ([05](05_rescheduling-frozen-part.md)
+`ga_planner(objective, params)` has the planner interface of the DES ([05](05_rescheduling-frozen-part.md)
 §3): `planner(ci, snapshot, current) -> Plan`.
 
 - **Frozen part:** the decoder starts from the snapshot as the rules do ([11](11_dispatching-rules.md)): frozen
@@ -187,15 +187,44 @@ only).
   join keys 0) and decoded first. A partner the current plan kept out of a batch may join again in that decode (the
   encoding does not record declines; own simplification, see §6). Operations it lacks (arrived since) rank after all others. The last population is not
   kept between reschedulings (own choice; the instance and the frozen part change between them).
-- **Change budget $\kappa$:** a plan ranks first by its machine changes beyond $\kappa$ against the current plan
-  (operations planned there and not frozen; arrived operations do not count, as in [05](05_rescheduling-frozen-part.md)),
-  then by the objective. The encoded current plan keeps every machine (its machine keys point at them), so a plan
-  within the budget is always in the population and the result stays within it. This is the constraint-domination
-  idea of Deb et al. (2002, p. 192: a feasible solution beats an infeasible one, two infeasible ones compare by
-  violation) applied to one objective (own transfer).
+- **Change budget $\kappa$ (historical: the change budget $\kappa$ was removed on 2026-11-28, protocol (139)):** a plan ranked first by its machine changes beyond $\kappa$
+  (constraint domination, Deb et al., 2002, p. 192). Stability is now the frozen horizon and the promises of
+  [05](05_rescheduling-frozen-part.md) §3, outside the GA.
 - **In the experiments** ([07](07_order-arrivals.md) §6): planner `"ga"`, a generation limit decides the result and
   the wall clock is a safety net; `planner.last["wall_limited"]` is true if the wall clock ended the search before the
   generation limit (as for CP-SAT).
+- **Parallel ranking, master-slave** (2026-11-30, user): with `GaParams.workers` $> 1$ the chromosomes of one
+  generation (and the random part of the initial population) are decoded and ranked in that many worker processes
+  (`joblib`, loky backend; it serializes the objective's closures with cloudpickle). Only the objective values travel
+  back; the parent decodes a chromosome again only when it becomes the incumbent. The parent draws every chromosome
+  of a generation before ranking any, which uses the random numbers in the same order as the serial loop: with a
+  generation limit and no time limit the result equals the serial one (`test_parallel_ranking_gives_the_serial_result`).
+  The time limit is then checked after every generation instead of after every decode, so a call can overrun it by
+  one generation. The algorithm is unchanged; the parallel version only evaluates more chromosomes per second. An
+  island model (several populations that exchange individuals) would change the algorithm; Defersha & Rooyani
+  (2020, Zotero `3YCCVJP7`, PDF p. 13) use one for their FJSP GA on 48 CPUs and report a gain from it. A source for
+  the master-slave scheme itself is not in the library **[uncertain]**.
+  Measured on the laptop (sw-peak-load95, a real call with 358 operations): one decode and evaluation takes 6 to
+  18 ms, sending instance, snapshot and objective (30 to 90 kB) to 8 workers and back 35 to 60 ms (2.2 s on the
+  first call: the workers import the package; `warm_workers` starts them when the planner is built). In 10 s,
+  8 workers ranked 1375 chromosomes (14 generations) against 413 (3 generations) serially, a factor of 3.3, below
+  the 5 to 6 the times above suggest (the seeding with the rule plans stays serial; 12 logical cores under other
+  load). Not measured on the cluster.
+- **Time limit and patience instead of a generation limit** (2026-11-30, user): in the schöne-Welt experiments the
+  GA stops at its time limit or after $N^{\mathrm{pat}} = 20$ generations without a better incumbent (own first
+  guess); `PolicyConfig.generations` is optional when `patience` is set. With the generation limit of 15 the GA
+  ended long before the wall clock CP-SAT gets, so the two did not compete on the same time.
+  Main experiments (user 2026-12-02, protocol (164)): 60 s per full call for the GA (`time_limit`) and for CP-SAT
+  (`call_time_limit`, split over its levels, [12](12_cp-sat.md) §7c); the triggered calls 30 s for both.
+  `planner.last["wall_limited"]` is now true only if the time limit ended the search (`GaResult.timed_out`), not
+  when the patience did.
+- **Triggered reschedulings** (2026-11-30, user): with `PolicyConfig.triggered = "ga"` a CP-SAT policy hands each
+  rescheduling after a disturbance (triggers, none of them an arrival, `Snapshot.triggers`) to the GA, with
+  `trigger_time_limit` per call and only the tardiness levels; the counterpart with CP-SAT is in
+  [12](12_cp-sat.md) §7c. Both get the same wall clock; CP-SAT uses its 8 threads, the GA 8 worker processes.
+  These calls also stop as soon as the incumbent has value 0 (`GaParams.target = 0`, a lower bound of both
+  tardiness levels); CP-SAT stops there by itself, since it proves the bound. Other GA calls have no target: some
+  objectives can be negative.
 - **Population size** (2026-11-24, script `scripts/ga_population.py`): the first 10 rescheduling calls of one
   episode (dental workers, $\sigma = 0.45$, seed 1), each solved again with $(N^{\mathrm{pop}}, \text{generations})$
   and one GA seed. The GA scores all five levels in one search (the combined value of `lexicographic`); CP-SAT solves
@@ -402,8 +431,8 @@ $p \approx 0.11$). One instance each, one GA seed, a rule as rescheduler; each r
   the join flags (a declining partner is left out of the s-batch candidates); `None` keeps the rule plans unchanged (tests `test_zero_delay_is_the_non_delay_plan`, `overtime=[0]` in
   `test_overtime_allowance_by_hand`); an allowance above $\overline{\mathrm{ot}}$ is rejected.
 - `planners/ga.py`:
-  - `solve_ga(ci, objective, params, snapshot, current, change_budget)`, `ga_planner` (§3b; `planner.last`: generations,
-    evaluations, value, machine changes over the budget);
+  - `solve_ga(ci, objective, params, snapshot, current)`, `ga_planner` (§3b; `planner.last`: generations,
+    evaluations, value);
   - `GaParams`: $N^{\mathrm{pop}}$, elite and mutant shares, $\alpha^{\mathrm{in}}$, $D^{\max}$ (`delay_max`),
     generation and time limits, seed (validated: at least one elite and one child), `join` (False ignores the join
     keys: the greedy join of the rules, for comparisons);
@@ -458,13 +487,13 @@ checker and replay unchanged (zero disturbance). Without the filter in the join 
 (mutation check).
 
 **Rescheduling** (`tests/test_ga.py`, toy-dag-3x4 with its hand plan): with b1 twice as long, every complete
-rescheduling by the GA from the snapshot is feasible (the DES checks it) and accepted. With b1 three times as long,
-the GA without a budget moves two machines in its third rescheduling; with $\kappa = 0$ it keeps every machine and
-every plan is accepted, while the rule plans are rejected in the same setting ([05](05_rescheduling-frozen-part.md)
-tests). Ignoring the budget in the ranking fails that test (mutation check). Zero disturbance: the DES realizes GA
+rescheduling by the GA from the snapshot is feasible (the DES checks it). Zero disturbance: the DES realizes GA
 plans exactly (toy, toy-workers, s-batch instance; Definition of Done).
 
 ## 5a. First comparison on the Fidentis case (2026-11-19)
+
+**Outdated data (2026-11-26).** §5a–§5e and notebooks 08 and 09 were computed with blank milling 62 and flipped
+milling 60 minutes per part; the Fidentis case now has 45 and 30 (user, protocol (119)). The numbers are not rerun.
 
 `notebooks/ga_compare.py`, results in `notebooks/results/ga_compare.json`. Fidentis case with 10 orders (189
 operations), static, makespan, 60 s per GA run, 6 seeds, default parameters with the linear delay of that day
@@ -701,6 +730,8 @@ Own reading of 4 episodes per planner; the history is the plan in force, not the
   evaluate each other (PDF pp. 3, 9); average and pessimistic fitness criteria (abstract, PDF p. 1) (§4a).
 - Sankary & Ostfeld (2018, Zotero `8M4VZ6UA`): resampling a small suite of scenarios in each generation of an EA
   (PDF p. 4) (§6).
+- Defersha & Rooyani (2020, Zotero `3YCCVJP7`): parallel island model with migration for an FJSP GA on 48 CPUs
+  (PDF p. 13) (§3b, the alternative not chosen).
 - Own modeling: the decoder is the project's dispatcher; the delay window applied to runs, p- and s-batches and
   workers; the overtime key; the join key; the initial population from the rule plans.
 
@@ -708,6 +739,7 @@ Own reading of 4 episodes per planner; the history is the plan in force, not the
 
 | Date | Commit | Change |
 |---|---|---|
+| 2026-11-26 | uncommitted | Note: §5a–§5e computed with the old blank milling times (62 and 60 per part). |
 | 2026-11-25 | 6bc0434 | GA against CP-SAT on the same rescheduling calls (§3b); script `scripts/ga_vs_cpsat.py`. |
 | 2026-11-24 | 0cf636e | Population size measured in rescheduling (§3b); script `scripts/ga_population.py`. |
 | 2026-11-24 | 30a01c2 | Stagnation stop `GaParams.patience` ($N^{\mathrm{pat}}$), `PolicyConfig.patience`; measurement of the improvement generations in rescheduling (§3). |
@@ -725,3 +757,6 @@ Own reading of 4 episodes per planner; the history is the plan in force, not the
 | 2026-11-22 | uncommitted | §4a expected objective over the planner's own scenarios, `objectives.expected`. |
 | 2026-11-22 | uncommitted | §5d: GA, CP-SAT and rule rescheduling with arrivals in the DES; `horizon_bound` cached per instance; `ga_planner.last["wall_limited"]`. |
 | 2026-11-22 | uncommitted | §5e: plan history of the rescheduling runs, animation and metrics over time (`viz.plan_at`, `viz.plot_plan_state`). |
+| 2026-11-27 | uncommitted | Inner planner of the phantom wrapper ([33](33_order-release-interface.md) (N6)): no change to the GA; the hint is the warm start. |
+| 2026-11-28 | 5298a3a | Change budget removed (`solve_ga`, `ga_planner`, `budget_excess`, `over_budget`; user); the rank is the objective value. |
+| 2026-11-30 | uncommitted | §3b: master-slave ranking (`GaParams.workers`, `warm_workers`, joblib), `GaResult.timed_out`; GA without generation limit (time limit and patience 20) in the sw experiments; GA as the planner of triggered reschedulings (`PolicyConfig.triggered`), stop at value 0 there (`GaParams.target`). |

@@ -9,7 +9,7 @@ t = 0; its due dates are spread as if it had been accepted over the n working da
 
 import math
 import random
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import (
     BaseModel,
@@ -41,6 +41,30 @@ class ReleaseNorm(BaseModel):
     window_days: PositiveInt  # n^win: the norm is window_days * capacity_per_day (no default: user 2026-11-18)
     default_load: PositiveFloat  # minutes of a default order on the gated machines (default_order_load)
     forecast: dict[int, NonNegativeFloat] = {}  # weekday of the next nesting -> orders expected (Fidentis)
+    # "wip": the norm (N5). "plan": the capacity signal (N1, user 2026-12-01): the free minutes of the current plan on
+    # the gated machines in the window of window_days working days from today's shift start, minus the phantoms of
+    # the later nesting days (or, without phantoms, the forecast of every nesting day in the window), and binding only
+    # by the timing rule if no print run of print_run minutes fits on a printer before the next nesting
+    source: Literal["wip", "plan"] = "wip"
+    printers: tuple[str, ...] = ()  # (N1): printer IDs of the gap check
+    print_run: NonNegativeInt = 0  # (N1): minutes of the print run of one default order (default_order_load)
+
+    @model_validator(mode="after")
+    def check_source(self) -> Self:
+        if self.source == "plan" and not (self.printers and self.print_run):
+            raise ValueError("the capacity signal (source 'plan') needs printers and print_run")
+        if self.source == "wip" and (self.printers or self.print_run):
+            raise ValueError("printers and print_run belong to the capacity signal (source 'plan')")
+        return self
+
+    @model_serializer(mode="wrap")
+    def _omit_signal_defaults(self, handler):
+        # left out for the norm (N5) (added 2026-12-01), so the configuration hashes of the norm runs stay valid
+        data = handler(self)
+        if self.source == "wip":
+            for key in ("source", "printers", "print_run"):
+                data.pop(key, None)
+        return data
 
 
 class ArrivalParams(BaseModel):
@@ -68,6 +92,10 @@ class ArrivalParams(BaseModel):
     # release during the run against the work still to be milled (math/33 (N5)); arrivals then come from the run, the
     # instance of generate_arrival_instance is only the bind-all reference
     norm: ReleaseNorm | None = None
+    # scripted arrivals instead of the Poisson rates (math/07 §3b): per working day from t = 0, the sizes of the orders
+    # accepted that day at shift start (so they are in the pool of that day's nesting); a backlog takes the first
+    # orders of the first day
+    days: tuple[tuple[PositiveInt, ...], ...] | None = None
 
     @model_validator(mode="after")
     def check_consistency(self) -> Self:
@@ -103,6 +131,16 @@ class ArrivalParams(BaseModel):
                 raise ValueError("norm needs due_working_days: due dates from the arrival would depend on the run")
             if extra := sorted(set(self.norm.forecast) - set(self.nesting_days)):
                 raise ValueError(f"forecast for weekdays {extra} without nesting")
+        if self.days is not None:
+            if any(self.rates.values()):
+                raise ValueError("days replace the rates: set rates to {}")
+            if self.backlog > len(self.days[0] if self.days else ()):
+                raise ValueError(f"backlog {self.backlog} with days: at most the orders of the first day")
+            if len(self.days) > (n := sum(is_working_day(cal, d) for d in range(self.window_days))):
+                raise ValueError(f"days gives {len(self.days)} working days, the window has {n}")
+            lo, hi = self.base.count_range
+            if outside := sorted({n for day in self.days for n in day if not lo <= n <= hi}):
+                raise ValueError(f"days: sizes {outside} outside count_range {list(self.base.count_range)}")
         if self.due_working_days is not None and self.backlog_earliest_cutoff > self.due_working_days:
             raise ValueError(f"backlog_earliest_cutoff {self.backlog_earliest_cutoff} after due_working_days "
                              f"{self.due_working_days}")
@@ -118,6 +156,8 @@ class ArrivalParams(BaseModel):
             data.pop("quota_size", None)
         if self.norm is None:
             data.pop("norm", None)
+        if self.days is None:
+            data.pop("days", None)
         return data
 
     def default_name(self) -> str:
@@ -151,6 +191,12 @@ def sample_arrivals(params: ArrivalParams) -> list[tuple[int, int]]:
     """(accepted, arrival) per order, backlog first, then by acceptance. Own random stream `arrival-{seed}`."""
     rng, cal = random.Random(f"arrival-{params.seed}"), params.base.calendar
     end = params.window_days * DAY
+    batches = nesting_times(params, end + 8 * DAY)
+    if params.days is not None:
+        work = [d for d in range(day_index(cal, 0), day_index(cal, end - 1) + 1) if is_working_day(cal, d)]
+        accepted = [max(0, day_start(cal, d) + cal.shift_start) for d, day in zip(work, params.days) for _ in day]
+        # the backlog: the first orders of the first day, bound at t = 0 (a run needs orders at the start)
+        return [(0, 0)] * params.backlog + [(a, next(b for b in batches if b >= a)) for a in accepted[params.backlog:]]
     accepted = []
     for d in range(day_index(cal, 0), day_index(cal, end - 1) + 1):
         if not is_working_day(cal, d):
@@ -158,8 +204,35 @@ def sample_arrivals(params: ArrivalParams) -> list[tuple[int, int]]:
         lo, hi = max(0, day_start(cal, d) + cal.shift_start), min(end, day_start(cal, d) + cal.shift_end)
         if lo < hi:
             accepted += sorted(rng.randrange(lo, hi) for _ in range(_poisson(rng, params.rates.get(d % 7, 0.0))))
-    batches = nesting_times(params, end + 8 * DAY)
     return [(0, 0)] * params.backlog + [(a, next(b for b in batches if b >= a)) for a in accepted]
+
+
+def day_variants(seed: int, n_days: int, orders: int, size: int, size_range: tuple[int, int],
+                 size_sigma: float) -> tuple[tuple[int, ...], ...]:
+    """`n_days` day variants (math/07 §3b) whose means are exactly `orders` orders a day and `size` telescopes an order:
+    order counts Poisson(orders), sizes log-normal (median `size`, sigma `size_sigma`) clipped to `size_range`; then
+    the totals are corrected one unit at a time on randomly chosen days (orders) and orders (sizes) within the limits,
+    so the spread and the outliers stay almost as drawn. Own random stream `days-{seed}`."""
+    lo, hi = size_range
+    if not lo <= size <= hi:
+        raise ValueError(f"mean size {size} outside size_range {list(size_range)}")
+    rng = random.Random(f"days-{seed}")
+    counts = [_poisson(rng, orders) for _ in range(n_days)]
+    _fix_total(rng, counts, n_days * orders, 0, None)
+    sizes = [min(max(math.floor(rng.lognormvariate(math.log(size), size_sigma) + 0.5), lo), hi)
+             for _ in range(sum(counts))]
+    _fix_total(rng, sizes, len(sizes) * size, lo, hi)
+    it = iter(sizes)
+    return tuple(tuple(next(it) for _ in range(c)) for c in counts)
+
+
+def _fix_total(rng: random.Random, xs: list[int], total: int, lo: int, hi: int | None) -> None:
+    """Move sum(xs) to `total` by +-1 on random entries within [lo, hi] (in place; reachable since lo <= mean <= hi)."""
+    while (gap := total - sum(xs)) != 0:
+        step = 1 if gap > 0 else -1
+        movable = (lambda x: hi is None or x < hi) if step > 0 else (lambda x: x > lo)
+        i = rng.choice([i for i, x in enumerate(xs) if movable(x)])
+        xs[i] += step
 
 
 def _poisson(rng: random.Random, mean: float) -> int:
@@ -197,7 +270,8 @@ def arrival_orders(params: ArrivalParams) -> tuple[dict, dict[str, int]]:
     quota), as instance data without carriers and runs, and the size (counted parts) of each order."""
     if not (times := sample_arrivals(params)):
         raise ValueError("no order sampled: raise the rates, the window or the backlog")
-    base = params.base.model_copy(update={"n_orders": len(times)})
+    base = params.base.model_copy(update={"n_orders": len(times)} | (
+        {"sizes": tuple(n for day in params.days for n in day)} if params.days is not None else {}))
     inst = generate_carrier_instance(base)
     data = inst.model_dump()
     cal, due_rng = params.base.calendar, random.Random(f"due-{params.seed}")

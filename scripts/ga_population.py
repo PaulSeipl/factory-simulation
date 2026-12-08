@@ -53,5 +53,5 @@ for i, (a, k) in enumerate(calls):
         wall = time.perf_counter() - t0
         levels = [lv.evaluate(c, r.plan.assignments, r.plan.breaks) for lv in objective.levels]
         print(json.dumps({"call": i + 1, "population": pop, "generations": gens, "evaluations": r.evaluations,
-                          "wall": round(wall, 2), "over_budget": r.over_budget,
+                          "wall": round(wall, 2),
                           "levels": levels}), flush=True)

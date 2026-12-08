@@ -100,3 +100,4 @@ Unchanged.
 | 2026-11-18 | uncommitted | Step 6: CP-SAT forms s-batches (slots with variable length). |
 | 2026-11-18 | uncommitted | Step 5: the rule forms s-batches (greedy join). |
 | 2026-11-18 | uncommitted | Step 4: DES, snapshot, repair, frozen part of rule and CP-SAT; batch length reported as C2; sources Fowler & Mönch, Huertas & Van Hentenryck, Allahverdi et al. added. |
+| 2026-12-01 | `a936811` | CP-SAT refactor without a model change: `_s_batch_slots(b, s_ops)` takes the model under construction instead of nine arguments and a callback ([12](12_cp-sat.md) §5). |

@@ -38,7 +38,6 @@ def run_metrics(ci: CompiledInstance, plan: Sequence[Assignment], result: Execut
         "machine_changes": sum(a.machine != planned[a.order_id, a.op_id].machine for a in in_plan),
         "repairs": sum(d["type"] == "REPAIR" for d in result.decisions),
         "reschedulings": len(replans),
-        "accepted_reschedulings": sum(d["accepted"] for d in replans),
         "planner_time": sum(d["planner_time"] for d in replans),
     }
     if any("planner" in d for d in replans):  # CP-SAT reports which limit stopped it

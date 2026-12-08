@@ -148,12 +148,58 @@ def test_robust_settings_rejected(policy):
         config(policies={"p": policy})
 
 
+@pytest.mark.parametrize(("changes", "message"), [
+    ({"policies": {"p": {"planner": "cpsat", "triggered": "ga"}}}, "needs generations, patience or both"),
+    ({"policies": {"p": {"planner": "cpsat", "triggered": "cpsat"}}}, "trigger_time_limit is required"),
+    ({"trigger_time_limit": 10, "policies": {"p": {"planner": "cpsat"}}}, "only allowed there"),
+    ({"trigger_time_limit": 10, "policies": {"p": {"planner": "rule", "triggered": "cpsat"}}}, "needs planner"),
+    ({"trigger_time_limit": 10, "policies": {"p": {"planner": "cpsat", "hindsight": True, "triggered": "cpsat"}}},
+     "not hindsight"),
+])
+def test_triggered_settings_rejected(changes, message):
+    with pytest.raises(ValidationError, match=message):
+        config(**changes)
+
+
+def test_ga_with_patience_and_no_generation_limit_runs(tmp_path):
+    ga = config(time_limit=2.0, policies={"ga": {"planner": "ga", "patience": 2}})
+    assert run_one(ga, "ga", 1, tmp_path)["reschedulings"] >= 1
+
+
+@pytest.mark.parametrize("triggered", ["cpsat", "ga"])
+def test_triggered_planner_runs_after_disturbances_only(tmp_path, triggered):
+    # max_work_shift 0: nearly every disturbance triggers; the GA's info (generations) marks the calls it planned
+    c = config(trigger_time_limit=2.0, policies={"p": {"planner": "cpsat", "triggered": triggered, "max_work_shift": 0,
+                                                       **({"patience": 2} if triggered == "ga" else {})}})
+    run_one(c, "p", 1, tmp_path)
+    history = [json.loads(line) for line in (tmp_path / "tiny" / "plans" / "p-1.jsonl").read_text().splitlines()]
+    replans = [h for h in history if h["type"] == "REPLAN" and h.get("planner")]
+    disturbed = [h for h in replans if h["triggers"] and "arrival" not in h["triggers"]]
+    assert disturbed and len(disturbed) < len(replans)
+    by_ga = lambda h: "generations" in h["planner"]  # noqa: E731
+    assert all(by_ga(h) == (triggered == "ga" and h in disturbed) for h in replans)
+
+
 def test_existing_configurations_keep_their_hash():
     # the new fields are left out of the digest while unset (start "cpsat"): stored result rows stay valid
     plain = config(policies={"p": {"planner": "rule"}})
     explicit = config(policies={"p": {"planner": "rule", "start": "cpsat"}})
     assert plain.digest() == explicit.digest() != config(policies={"p": {"planner": "rule", "start": "ga",
                                                                          "generations": 1}}).digest()
+    assert config(workers=1).digest() == config().digest() != config(workers=8).digest()
+    triggered = config(trigger_time_limit=30, policies={"p": {"planner": "rule"}, "q": {"planner": "cpsat",
+                                                                                        "triggered": "cpsat"}})
+    assert config(policies={"p": {"planner": "rule"}}).digest() != triggered.digest()
+
+
+def test_cpsat_with_several_workers_runs(tmp_path):
+    row = run_one(config(workers=2), "cpsat", 1, tmp_path)
+    assert row["policy"] == "cpsat" and row["config_hash"] == config(workers=2).digest()
+
+
+def test_zero_workers_rejected():
+    with pytest.raises(ValidationError):
+        config(workers=0)
 
 
 def test_expected_ga_start_and_rescheduling_run_and_repeat(tmp_path):

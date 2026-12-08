@@ -65,7 +65,7 @@ A second generator builds instances with carriers ([03](03_carriers.md)), stated
 | An operation scoped to a part type takes $n \cdot p$ for $n$ parts of that type, $p$ drawn per order (s-batch without setup) | milling of $n_k$ primary parts |
 | Part time for the run estimator: $n_k \cdot$ `unit_time` | print time per telescope |
 
-**Nesting emulation.** Nesting is external in the real process (it delivers carriers and print runs). The generator emulates it: orders in due-date order (then release, then index), carriers filled one after another (next fit) up to $Q$, consecutive carriers grouped into runs of $Q_R$. Priority classes (only parts of one class on a plate) are not modeled. Next fit keeps urgent parts together but can leave carriers underfilled; real nesting may fill them better.
+**Nesting emulation.** Nesting is external in the real process (it delivers carriers and print runs). The generator emulates it: orders in due-date order (then release, then index), carriers filled one after another (next fit) up to $Q$, consecutive carriers grouped into runs of $Q_R$. With `carrier_by_due_date` (2026-11-26, user: "bei gleicher Prio greedy füllen, sonst nach Prio separieren") a carrier holds orders of one due date only, the due date standing in for the priority; default off, so earlier instances stay unchanged. Other priority classes are not modeled. Next fit keeps urgent parts together but can leave carriers underfilled; real nesting may fill them better.
 
 **Blanks** (second carrier kind, [03](03_carriers.md) G1): if route operations carry the counted type, the counted parts (dental: primary parts) go on blanks, next fit in the same order up to the blank capacity $Q^B$, one part at a time, so an order may span two blanks. In the real process a worker composes the blank (whether a planner should, is open); the emulation stands in for it. **Steps per carrier** (`per_carrier`): every carrier is its own run (setup, main, removal); the main operation is the sum of the part times, a part's time being its size times `unit_time` (plate: telescopes, blank: one per primary part). **Machine pools** (`machine_pool`): several steps on the same machines (blank and carrier milling on the mills; separation and polishing on the bench, a stand-in for workers until the workers component (04, not written yet)).
 
@@ -108,9 +108,9 @@ amortized share assumes batches across orders that nothing in the model forms; p
 | SAWING | `saw` (plate, separating) | worker, no machine | 15 + 15 per secondary part |
 | SUPPORT_REMOVAL … POLISH | per secondary part | worker | 30, 55, 15, 30 |
 | DATA_PREP_PRIMARY | per primary part | worker | 15 + 15 per part |
-| MILL_PREP_PRIMARY, MILL_JOB_PRIMARY, REMOVE_MOUNT | `mill_blank` per blank (forming) | mill; setup, removal attended | 15 + 62 per part + 10 |
+| MILL_PREP_PRIMARY, MILL_JOB_PRIMARY, REMOVE_MOUNT | `mill_blank` per blank (forming) | mill; setup, removal attended | 15 + 45 per part + 10 |
 | GEGENBETTEN | `gegenbetten` (blank) | worker for $5 + 5n$, then 15 curing (rest), no machine | 5 + 5 per part + 15 |
-| PREP_MILL_FLIPPED | `mill_flipped` per blank | mill; setup attended | 15 + 60 per part |
+| PREP_MILL_FLIPPED | `mill_flipped` per blank | mill; setup attended | 15 + 30 per part |
 | PART_REMOVAL_FROM_BLANK, PRIMARY_POLISHING, FINISHING_PRIMARY | `separate` (blank), per primary part | worker, no machine | 10 + 10 per part; 10 + 20, 10 + 10 per part |
 | INSPECTION, DOCUMENTATION, PACKAGING_SHIPPING | order | worker | 20 each |
 
@@ -120,7 +120,7 @@ MES: QM needs the milled plate and the polished primary parts (cross-lane depend
 parts needs the last recheck, inspection needs both lanes. Parameters: plate 16 telescopes, print at most 4 plates
 and 40 telescopes, blank 20 primary parts, $n_k$ log-normal with median 4 and $\xi = 0.35$ in $[2, 8]$ (user: 2 to 8; $\xi$ own, §6),
 2 workers, 1 printer, 1 mill, 1 oven, default calendar. Hand values for one order of 4 telescopes: mill time of the
-primary lane $273 + 255 = 528$, of the secondary lane $140 + 2 \cdot 300 = 740$.
+primary lane $205 + 135 = 340$ (until 2026-11-26: $273 + 255 = 528$), of the secondary lane $140 + 2 \cdot 300 = 740$.
 
 Corrections against the seed table (user 2026-11-16): the primary milling was split into two passes without
 adjusting the times, so each pass takes 60 per part (seed: 120 each); QM does not occupy the mill; COM is no
@@ -165,7 +165,7 @@ Carriers: `simulation.carrier_generator.CarrierGeneratorParams` (route as `Route
   worker continue after a gap, user: not realistic). Powder removal is the removal of the print run (the printer stays
   blocked until a worker empties it). Print setup $90 + 5$ per plate and powder removal $15 + 5$ per plate (`setup_per_carrier`,
   `removal_per_carrier`, 2026-11-18; before: fixed 95 and 25). Removal of the
-  mount without its 2 per part (folded into the 62 of `mill_blank`). The secondary mill job scales per telescope,
+  mount without its 2 per part (folded into the 45 of `mill_blank`; 62 and 60 until 2026-11-26, user: per part too long). The secondary mill job scales per telescope,
   exact only at 4 telescopes per secondary part; sawing scales per secondary part (`part_base` of a per-carrier
   step: time per part independent of its size).
 - **Order size** (user 2026-11-16: 2 to 8 telescopes, default 4; no data for the spread; "probably a normal
@@ -198,6 +198,30 @@ Carriers: `simulation.carrier_generator.CarrierGeneratorParams` (route as `Route
   at about one order per working day; arrival rates of experiments with this route must follow from it, not from
   the 4–8 per day of the configurations of 2026-11-13. Due rule of the company case: 10 working days after the
   acceptance (user; `due_working_days` of the experiment, not of the generator).
+- **"Schöne Welt" variant** (`data/generator/fidentis-schoene-welt.json`, route `data/routes/fidentis-schoene-welt.json`;
+  2026-11-25, own calibration on the user's assumption, not data): the supervisor's average day of 4 orders of 5
+  telescopes, finished within 5 working days, with 3 workers, 2 mills, 1 printer, and the bottleneck at 75–80 %
+  (assumed, user). With the MES times above this day needs 6000 mill minutes against about $2 \cdot 1543$ (194 %)
+  and 3890 worker minutes against $3 \cdot 510$ (254 %). Every time of the case (durations, setups, removals, unit
+  times, worker shares, estimator) is multiplied by $f$, rounded, at least 1, so the proportions stay about the
+  same (user: "only approximately"). First $f = 0.27$ (2026-11-25), calibrated with `average_daily_capacity`
+  (last start at 19:00 with overtime, the longest operation on every mill every night: 79 %); the rule planner then
+  used the mills only 197 minutes a night and the run was not stationary (protocol (116)). Since 2026-11-26
+  (user): **$f = 0.23$, plates of 10 telescopes, one due date per plate** (`carrier_capacity` 10,
+  `carrier_by_due_date`, §4a), blank milling 45 and flipped milling 30 per part before scaling (protocol (119)).
+  Mills, like workers, have two capacities (user): without overtime a worker sets up a mill until shift end, so a
+  mill works 08:00–17:30 (570) plus one typical overnight run, the mean of a rework run and the blank milling of
+  one day, $(160 + 200)/2 = 180$; with overtime the last start is 19:30 and the longest run (200) follows
+  (`average_daily_capacity(..., overtime=False)` and the default). Target (user): 75–80 % without overtime. One day
+  (4 × 5, plates of 2 orders, no backlog) before the worker minimum: mills $1156 / 1500 = 77\,\%$ without,
+  65 % with overtime; $f = 0.22$ gives 75 %, $0.24$ 80 % (calibration script in the scratchpad, not in the
+  repository). **Minimum worker time 5** (user 2026-11-26): after scaling, every worker share of a default order is
+  at least 5 minutes: fixed whole-worker durations (blast), the base of whole-worker order and part operations
+  ($\max(\text{base}, 5 - p)$: steam, finish, inspect, document, pack), the attended setups and removals of the
+  mill runs, the print removal ($\max(\text{removal}, 5 - \text{removal per plate})$); the s-batch setups equal the
+  new bases, those of cleaning and blasting stay (they must be shorter than an operation, [V23]). Result: no share
+  below 5; mills $1175 / 1500 = 78\,\%$ without, 66 % with overtime (bottleneck); workers 878 of $3 \cdot 510$,
+  57 % (47 % with overtime; upper bound, s-batch setups not merged).
 - The parameter file stores the generator parameters, not the generator version; a change of the generator code changes the instance for the same parameters. The tests pin the current behavior only indirectly.
 
 ## 7. Sources
@@ -219,6 +243,9 @@ Own design. Benchmark generators from the literature (e.g. the generation of the
 | 2026-11-17 | see protocol (64) | Fidentis Gegenbetten with a share `rest: 15` (worker $5 + 5n$, curing 15 unattended). |
 | 2026-11-17 | see protocol (64) | Fidentis worker-only carrier steps without a machine (`hand` removed); `no_machine` also for carrier steps (not the run step or batch steps). |
 | 2026-11-17 | see protocol (63) | `PerCarrierStep.base` (base inside the main operation); Fidentis carrier-bound steps without a separate setup operation. |
+| 2026-11-25 | uncommitted | "Schöne Welt" variant of the Fidentis case: all times × 0.27, 3 workers, 2 mills (§6). |
+| 2026-11-26 | uncommitted | Schöne Welt: $f = 0.23$ (75–80 % of the mills without overtime), worker shares at least 5, plates of 10 by due date (`carrier_by_due_date`, §4a), capacity without overtime (§6). |
+| 2026-11-26 | uncommitted | Blank milling 45 and flipped milling 30 per part (were 62 and 60, user); schöne Welt 12 and 8. |
 | 2026-11-17 | see protocol (62) | `PerCarrierStep.part_base`; Fidentis carrier-bound steps (QM, recheck, sawing, Gegenbetten, separation) with the base once per carrier as run setup, cleaning and blasting with the full base per plate (user). |
 | 2026-11-19 | uncommitted | Option `s_batch_steps` (pass-through, omitted when empty); Fidentis case with 12 s-batch steps ([08](08_serial-batches.md)). |
 | 2026-11-17 | uncommitted | Option `base_durations`; Fidentis order and part operations with the full setup per order. |

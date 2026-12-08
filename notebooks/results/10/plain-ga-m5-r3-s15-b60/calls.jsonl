@@ -1,0 +1,7 @@
+{"t": 1680, "seconds": 60.0, "status": null, "levels": null, "hint": null, "orders": 8, "phantom_ops": 0, "generations": 41, "value": 0}
+{"t": 3120, "seconds": 60.0, "status": null, "levels": null, "hint": null, "orders": 12, "phantom_ops": 0, "generations": 40, "value": 0}
+{"t": 4560, "seconds": 60.0, "status": null, "levels": null, "hint": null, "orders": 16, "phantom_ops": 0, "generations": 31, "value": 0}
+{"t": 6000, "seconds": 60.1, "status": null, "levels": null, "hint": null, "orders": 20, "phantom_ops": 0, "generations": 24, "value": 0}
+{"t": 10320, "seconds": 60.1, "status": null, "levels": null, "hint": null, "orders": 24, "phantom_ops": 0, "generations": 19, "value": 0}
+{"t": 11760, "seconds": 60.1, "status": null, "levels": null, "hint": null, "orders": 28, "phantom_ops": 0, "generations": 17, "value": 0}
+{"t": 13200, "seconds": 60.1, "status": null, "levels": null, "hint": null, "orders": 32, "phantom_ops": 0, "generations": 16, "value": 0}

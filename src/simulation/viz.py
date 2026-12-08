@@ -137,6 +137,7 @@ class Bar(NamedTuple):
     op: str  # operation id: the key of the step colors
     inner: bool = False  # worker time drawn inside the bar of its operation (half height)
     machine: str = ""  # machine of the operation ("" for none): the key of the machine colors
+    owner: str = ""  # order, carrier or run the operation belongs to (a batch: its first member's)
 
 
 def shift_bars(ci: CompiledInstance, schedule: Iterable[Assignment], breaks: Iterable[Break] = (),
@@ -159,9 +160,9 @@ def shift_bars(ci: CompiledInstance, schedule: Iterable[Assignment], breaks: Ite
     lead = {o: ops[0] for ops in members.values() for o in ops}
     orders_of = {ops[0]: "+".join(dict.fromkeys(by_op[q].order_id for q in ops)) for ops in members.values()}
 
-    def attended(row, s, e, label, op, inner=False, machine=""):  # split at the shift end of the share's day
+    def attended(row, s, e, label, op, inner=False, machine="", owner=""):  # split at the shift end of the day
         cut = e if cal is None else max(s, min(e, day_start(cal, day_index(cal, s)) + cal.shift_end))
-        bars.extend(Bar(row, a, b, k, label if k == "attended" else "", op, inner, machine)
+        bars.extend(Bar(row, a, b, k, label if k == "attended" else "", op, inner, machine, owner)
                     for a, b, k in ((s, cut, "attended"), (cut, e, "overtime")) if a < b)
 
     for o, a in by_op.items():
@@ -173,15 +174,18 @@ def shift_bars(ci: CompiledInstance, schedule: Iterable[Assignment], breaks: Ite
         row = a.order_id if rows == "orders" else a.machine or "rest"
         label = f"{a.op_id} {'+'.join(dict.fromkeys(a.workers))}" if rows == "orders" else f"{a.order_id} {a.op_id}"
         if unattended:
-            bars.append(Bar(row, a.start, a.end, "unattended", label, a.op_id, machine=a.machine or ""))
+            bars.append(Bar(row, a.start, a.end, "unattended", label, a.op_id, machine=a.machine or "",
+                            owner=a.order_id))
         for s, e, _ in (iv for w in shares.values() for iv in w if iv[2] == lead.get(o, o)):
-            attended(row, s, e, "" if unattended else label, a.op_id, inner=unattended, machine=a.machine or "")
+            attended(row, s, e, "" if unattended else label, a.op_id, inner=unattended, machine=a.machine or "",
+                     owner=a.order_id)
     if rows in ("resources", "workers"):
         for w, intervals in shares.items():
             for s, e, o in intervals:
                 a = by_op[o]
                 at = f"@{a.machine}" if rows == "workers" and a.machine else ""
-                attended(w, s, e, f"{orders_of.get(o, a.order_id)} {a.op_id}{at}", a.op_id, machine=a.machine or "")
+                attended(w, s, e, f"{orders_of.get(o, a.order_id)} {a.op_id}{at}", a.op_id, machine=a.machine or "",
+                         owner=a.order_id)
         bars += [Bar(b.worker, b.start, b.start + cal.break_length, "break", "", "") for b in breaks]
     present = {b.row for b in bars}
     if rows == "orders":
@@ -272,6 +276,29 @@ def _step_colors(ci: CompiledInstance, bars: list[Bar], color_by: str) -> dict[s
     return out | ({"no machine": NO_MACHINE} if color_by == "machine" and "" in used else {})
 
 
+def _squeezed(cal, t0: int, t1: int, night: int) -> tuple[list[tuple[int, int]], int, int, Callable]:
+    """Working windows meeting [t0, t1), the range widened to whole windows, and the time axis: windows to scale,
+    each gap between them (a night, a weekend) squeezed to `night` minutes."""
+    windows = _windows(cal, t0, t1)
+    t0, t1 = min(t0, windows[0][0]), max(t1, windows[-1][1])
+    points, x = [(t0, 0.0)], float(min(night, windows[0][0] - t0))
+    for a, b in windows:
+        points += [(a, x), (b, x + b - a)]
+        x += b - a + night
+    return windows, t0, t1, _compressed([*points, (t1, x - night + min(night, t1 - windows[-1][1]))])
+
+
+def _hour_ticks(ax: Axes, cal, windows: list[tuple[int, int]], f: Callable, night: int, every: int = 120) -> None:
+    """Hours of every window below, day names (with the day index) above."""
+    ticks = [t for a, b in windows for t in range(a, b, every)]
+    ax.set_xticks([f(t) for t in ticks], [f"{minute_of_day(cal, t) // 60}" for t in ticks], fontsize=7)
+    top = ax.secondary_xaxis("top")
+    top.set_xticks([f((a + b) / 2) for a, b in windows],
+                   [f"{DAYS[day_index(cal, a) % 7]} {day_index(cal, a)}" for a, _ in windows])
+    top.tick_params(length=0)
+    ax.set_xlabel(f"hour of the day (nights and days off squeezed to {night} min)")
+
+
 def plot_shifts(ci: CompiledInstance, schedule: Iterable[Assignment], breaks: Iterable[Break] = (),
                 rows: str = "resources", color_by: str = "state", night: int = 60, ax: Axes | None = None,
                 title: str | None = None) -> Axes:
@@ -286,13 +313,7 @@ def plot_shifts(ci: CompiledInstance, schedule: Iterable[Assignment], breaks: It
     windows: list[tuple[int, int]] = []
     f: Callable[[float], float] = float
     if cal is not None:
-        windows = _windows(cal, t0, t1)
-        t0, t1 = min(t0, windows[0][0]), max(t1, windows[-1][1])
-        points, x = [(t0, 0.0)], float(min(night, windows[0][0] - t0))
-        for a, b in windows:
-            points += [(a, x), (b, x + b - a)]
-            x += b - a + night
-        f = _compressed([*points, (t1, x - night + min(night, t1 - windows[-1][1]))])
+        windows, t0, t1, f = _squeezed(cal, t0, t1, night)
     if ax is None:
         _, ax = plt.subplots(figsize=(14, 0.5 * len(names) + 1.6))
     if cal is not None:
@@ -311,13 +332,8 @@ def plot_shifts(ci: CompiledInstance, schedule: Iterable[Assignment], breaks: It
     ax.set_yticks(range(len(names)), names)
     ax.set_ylim(len(names) - 0.5, -0.5)
     ax.set_xlim(f(t0), f(t1))
-    if cal is not None:  # hours of every window, day names above
-        ticks = [t for a, b in windows for t in range(a, b, 120)]
-        ax.set_xticks([f(t) for t in ticks], [f"{minute_of_day(cal, t) // 60}" for t in ticks])
-        top = ax.secondary_xaxis("top")
-        top.set_xticks([f((a + b) / 2) for a, b in windows], [DAYS[day_index(cal, a) % 7] for a, _ in windows])
-        top.tick_params(length=0)
-        ax.set_xlabel(f"hour of the day (nights and days off squeezed to {night} min)")
+    if cal is not None:
+        _hour_ticks(ax, cal, windows, f, night)
     ax.grid(axis="x", alpha=0.3)
     _legend(ax, color_by, steps, loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=10, fontsize=8, frameon=False)
     if title:
@@ -329,10 +345,12 @@ DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
 
 def plot_days(ci: CompiledInstance, schedule: Iterable[Assignment], breaks: Iterable[Break] = (), days: int = 3,
-              rows: str = "resources", color_by: str = "state", night: int = 30, title: str | None = None) -> Figure:
-    """Calendar view: one column per day from the day of t = 0 (days off included), one lane per row, time of day
+              rows: str = "resources", color_by: str = "state", night: int = 30, title: str | None = None,
+              start: int = 0, working_days_only: bool = False) -> Figure:
+    """Calendar view: one column per day from the day of `start` (days off included unless
+    `working_days_only`), one lane per row, time of day
     downward. The working window is to scale; the time before and after it is squeezed to `night` minutes each.
-    Bars crossing midnight are split."""
+    Bars crossing midnight are split. `working_days_only`: `days` working days, days off left out."""
     cal = ci.calendar
     if cal is None:
         raise ValueError("plot_days needs an instance with a calendar")
@@ -340,9 +358,10 @@ def plot_days(ci: CompiledInstance, schedule: Iterable[Assignment], breaks: Iter
     steps, x = _step_colors(ci, bars, color_by), {n: i for i, n in enumerate(names)}
     a, b = cal.shift_start, cal.shift_end + cal.max_overtime  # minutes of the day
     f = _compressed([(0, 0.0), (a, night), (b, night + b - a), (DAY, 2 * night + b - a)])
+    d0 = day_index(cal, start)
+    shown = [d for d in range(d0, d0 + 7 * days) if not working_days_only or is_working_day(cal, d)][:days]
     fig, axes = plt.subplots(1, days, figsize=(2.2 + 0.75 * len(names) * days, 9), sharey=True, squeeze=False)
-    d0 = day_index(cal, 0)
-    for ax, d in zip(axes[0], range(d0, d0 + days), strict=True):
+    for ax, d in zip(axes[0], shown, strict=True):
         ds = day_start(cal, d)
 
         def fd(t, ds=ds):
@@ -362,7 +381,7 @@ def plot_days(ci: CompiledInstance, schedule: Iterable[Assignment], breaks: Iter
         ax.set_xticks(range(len(names)), names, rotation=90)
         ax.set_xlim(-0.5, len(names) - 0.5)
         ax.set_ylim(f(DAY), 0)
-        ax.set_title(DAYS[d % 7], fontsize=10)
+        ax.set_title(f"{DAYS[d % 7]} {d}", fontsize=10)
         ax.grid(axis="y", alpha=0.3)
     ticks = [0, *range(a, b, 60), b, DAY]
     axes[0][0].set_yticks([f(m) for m in ticks], [f"{m // 60}:{m % 60:02}" for m in ticks])
@@ -417,6 +436,122 @@ def plan_at(history: Sequence[dict], t: int) -> dict[tuple[str, str], tuple[int,
             break
         plan.update({(c["order_id"], c["op_id"]): (c["start"], c["end"]) for c in record["changed"]})
     return plan
+
+
+def assignments_at(history: Sequence[dict], t: int) -> tuple[list[Assignment], list[Break]]:
+    """The plan the factory executed at t as assignments and breaks (for plot_days and plot_carrier_flow): like
+    plan_at, but with machines and workers."""
+    plan: dict[tuple[str, str], dict] = {}
+    breaks: list = []
+    for record in history:
+        if record["t"] > t:
+            break
+        plan.update({(c["order_id"], c["op_id"]): c for c in record["changed"]})
+        breaks = record["breaks"]
+    return ([Assignment(**c | {"workers": tuple(c.get("workers") or ())}) for c in plan.values()],
+            [Break(worker=w, start=s) for w, s in breaks])
+
+
+# --- persistent batches: carriers from the forming to the separating operation (math/03_carriers.md) ---------------
+CARRIER_COLORS = ("#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#6250d6")
+
+
+def carrier_rows(ci: CompiledInstance, schedule: Iterable[Assignment]) -> tuple[list[str], dict, dict]:
+    """Rows of the carrier flow: runs and carriers (by first start), then the orders (by first start). Returns
+    (rows, bars, bound): bars maps a row to its (start, end) intervals; bound maps an order to the carriers and runs
+    serving it, each as (owner, first start, last end) of its operations: the time the order is bound to it."""
+    orders, bars = set(ci.order_ids), {}
+    for a in schedule:
+        if (a.order_id, a.op_id) in ci.op_index:
+            bars.setdefault(a.order_id, []).append((a.start, a.end))
+    served: dict[str, set[str]] = {}  # owner -> orders its operations serve
+    for a in schedule:
+        if a.order_id not in orders and (a.order_id, a.op_id) in ci.op_index:
+            served.setdefault(a.order_id, set()).update(
+                ci.order_ids[k] for k in ci.op_orders[ci.op_index[a.order_id, a.op_id]])
+    bound: dict[str, list] = {}
+    for c, ks in served.items():
+        for k in ks:
+            bound.setdefault(k, []).append((c, min(s for s, _ in bars[c]), max(e for _, e in bars[c])))
+    first = {r: min(s for s, _ in v) for r, v in bars.items()}
+    rows = sorted(served, key=lambda c: (first[c], c)) + sorted((k for k in bars if k in orders),
+                                                                  key=lambda k: (first[k], k))
+    return rows, bars, bound
+
+
+def plot_carrier_flow(ci: CompiledInstance, schedule: Iterable[Assignment], t0: int | None = None,
+                      t1: int | None = None, now: int | None = None, window_end: int | None = None,
+                      phantoms: Iterable[Sequence] = (), night: int = 60, ax: Axes | None = None,
+                      title: str | None = None) -> Axes:
+    """The persistent batches over the calendar, nights and days off squeezed to `night` minutes as in plot_shifts. One row per run and carrier: a light band from its
+    first to its last operation, its operations in its color, the orders it carries in its label. Then one row per
+    order: its own operations dark, the time it is bound to a carrier or run as a hatched band in that one's color,
+    one thin lane per carrier (a part on a plate and one on a blank: two lanes).
+    `now` (solid) and `window_end` (dotted) as lines, e.g. the rolling window (math/33); operations finished by
+    `now` grey. `phantoms`: (owner, op, machine, start, end) of phantom orders (math/33 (N6)), faint, in rows of
+    their own below. Only rows with work in [t0, t1) are shown."""
+    rows, bars, bound = carrier_rows(ci, schedule)
+    phantoms = [tuple(p) for p in phantoms]
+    t0 = min((s for v in bars.values() for s, _ in v), default=0) if t0 is None else t0
+    t1 = max((e for v in bars.values() for _, e in v), default=t0 + DAY) if t1 is None else t1
+    shown = [r for r in rows if any(s < t1 and e > t0 for s, e in bars[r])]
+    ph_rows = list(dict.fromkeys(p[0] for p in sorted(phantoms, key=lambda p: (p[3], p[0])) if p[3] < t1 and p[4] > t0))
+    names = shown + ph_rows
+    y = {n: i for i, n in enumerate(names)}
+    if ax is None:
+        _, ax = plt.subplots(figsize=(14, 0.2 * len(names) + 1.5))
+    cal, f, windows = ci.calendar, (lambda t: t / DAY), []
+    if cal is not None:
+        windows, t0, t1, f = _squeezed(cal, t0, t1, night)
+        _calendar_background(ax, cal, windows, t0, t1, f)
+    orders = set(ci.order_ids)
+    color = {c: CARRIER_COLORS[i % len(CARRIER_COLORS)] for i, c in enumerate(r for r in rows if r not in orders)}
+    carried = {c: sorted({k for k, v in bound.items() for cc, _, _ in v if cc == c}) for c in color}
+    for r in shown:
+        if r in color:  # the carrier's life: from its first to its last operation
+            lo, hi = min(s for s, _ in bars[r]), max(e for _, e in bars[r])
+            ax.barh(y[r], f(hi) - f(lo), left=f(lo), height=0.9, color=color[r], alpha=0.15, linewidth=0, zorder=1)
+        else:
+            lanes = sorted(bound.get(r, []), key=lambda b: (b[1], b[0]))
+            for i, (c, lo, hi) in enumerate(lanes):
+                h = 0.8 / len(lanes)
+                ax.barh(y[r] - 0.4 + h * (i + 0.5), f(hi) - f(lo), left=f(lo), height=h, facecolor="none",
+                        edgecolor=color[c], hatch="////", linewidth=0.6, zorder=1)
+        for s, e in bars[r]:
+            done = now is not None and e <= now
+            ax.barh(y[r], f(e) - f(s), left=f(s), height=0.7, linewidth=0, zorder=2,
+                    color=DONE if done else color.get(r, "0.25"))
+    for p in phantoms:
+        if p[0] in y:
+            ax.barh(y[p[0]], f(p[4]) - f(p[3]), left=f(p[3]), height=0.7, color="0.45", alpha=0.35, linewidth=0,
+                    zorder=2)
+    # label a carrier with its orders (a run serves many: only their number)
+    labels = [r if r not in color else f"{r}: {len(carried[r])} orders" if len(carried[r]) > 4
+              else f"{r}: {'+'.join(carried[r])}" for r in names]
+    ax.set_yticks(range(len(names)), labels, fontsize=6)
+    ax.set_ylim(len(names) - 0.5, -0.5)
+    ax.set_xlim(f(t0), f(t1))
+    for t, style in ((now, "-"), (window_end, ":")):
+        if t is not None and t0 <= t <= t1:
+            ax.axvline(f(t), color="0.2", linestyle=style, linewidth=1.2, zorder=3)
+    if ph_rows:
+        ax.axhline(len(shown) - 0.5, color="0.3", linewidth=0.8)
+    if cal is not None:
+        _hour_ticks(ax, cal, windows, f, night, every=240)
+    else:
+        ax.set_xlabel(f"time [{ci.time_unit}] / {DAY}")
+    ax.grid(axis="x", alpha=0.3)
+    handles = [Patch(color=CARRIER_COLORS[0], alpha=0.15, label="carrier life (first to last operation)"),
+               Patch(facecolor="none", edgecolor="0.3", hatch="////", label="order bound to a carrier"),
+               Patch(color="0.25", label="order operation"), Patch(color=DONE, label="finished"),
+               Patch(color="0.45", alpha=0.35, label="phantom"),
+               Patch(facecolor="0.93", edgecolor="0.75", hatch="///", label="night / day off"),
+               Line2D([], [], color="#d03b3b", linestyle="--", label="cutoff"),
+               Line2D([], [], color="0.2", label="now"), Line2D([], [], color="0.2", linestyle=":", label="window end")]
+    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.06), ncol=9, fontsize=7, frameon=False)
+    if title:
+        ax.set_title(title, loc="left")
+    return ax
 
 
 def plot_plan_state(ci: CompiledInstance, plan: dict[tuple[str, str], tuple[int, int]],

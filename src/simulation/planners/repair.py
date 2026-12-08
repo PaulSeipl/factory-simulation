@@ -167,7 +167,7 @@ def repair(ci: CompiledInstance, snapshot: Snapshot, plan: Sequence[Assignment],
 
 
 def repair_plan(ci: CompiledInstance, snapshot: Snapshot, plan: Sequence[Assignment],
-                breaks: Sequence[Break] = (), overtime: bool = False) -> Plan:
+                breaks: Sequence[Break] = (), overtime: bool = False, tolerance: int = 0) -> Plan:
     """Shift repair with the planner interface: (ci, snapshot, current plan, its breaks) -> repaired plan.
 
     A pending removal of a running operation ends as the checker requires (C7^o, math/04_workers.md): at the
@@ -175,7 +175,8 @@ def repair_plan(ci: CompiledInstance, snapshot: Snapshot, plan: Sequence[Assignm
     one is (forced overstay); its planned worker if free then, otherwise the first free qualified one (forced).
     With a calendar (`breaks`: the current ones, taken with their realized start): a share moved by the repair
     goes to the next time inside its worker's shift (no overtime beyond what the plan has for that worker and day;
-    with `overtime` up to shift end + max overtime, as the factory itself would start it) and outside the worker's
+    with `overtime` up to shift end + max overtime, as the factory itself would start it; with `tolerance` a worker's
+    planned overtime of a day may grow by that many minutes, within the window) and outside the worker's
     break; a pending break stays unless it is overdue or clashes with the frozen part,
     then it starts at the earliest time from max(planned, t) clear of it (C14^f if after the window); a day on
     which a moved share now starts before the latest break start gets a break where the rule would place it.
@@ -220,7 +221,7 @@ def repair_plan(ci: CompiledInstance, snapshot: Snapshot, plan: Sequence[Assignm
         new_start, new_end = shift_repair(*args, batch_id=batch_id)
     else:
         p = planned_durations(ci, machine, planned_batches(ci, machine, planned_start, start, batch_id=batch_id))
-        brk, fit, owe = _calendar(ci, snapshot, plan, breaks, workers, p, busy, overtime)
+        brk, fit, owe = _calendar(ci, snapshot, plan, breaks, workers, p, busy, overtime, tolerance)
         while True:  # a break created on a new day may need another round for shares placed before it
             n_breaks = len(brk)
             new_start, new_end = shift_repair(*args, fit=fit, batch_id=batch_id)
@@ -243,7 +244,7 @@ def repair_plan(ci: CompiledInstance, snapshot: Snapshot, plan: Sequence[Assignm
 
 def _calendar(ci: CompiledInstance, snapshot: Snapshot, plan: Sequence[Assignment], breaks: Sequence[Break],
               workers: Sequence[Sequence[int]], p: Sequence[int],
-              fixed: dict[int, list[tuple[int, int]]], overtime: bool = False,
+              fixed: dict[int, list[tuple[int, int]]], overtime: bool = False, tolerance: int = 0,
               ) -> tuple[dict[tuple[int, int], int | None], Callable[[int, int], int], Callable[..., None]]:
     """Breaks per (worker, day) and the shift fit of an operation for the repair. `p`: planned duration per
     operation (an s-batch member: the batch's); `fixed`: per worker the started shares, taken breaks and pending
@@ -267,6 +268,11 @@ def _calendar(ci: CompiledInstance, snapshot: Snapshot, plan: Sequence[Assignmen
             d = day_index(cal, lo)
             latest_end[w_index[w], d] = max(latest_end.get((w_index[w], d), cal.shift_end),
                                             min(hi - day_start(cal, d), cal.shift_end + cal.max_overtime))
+    # tolerance (user 2026-12-01): a day with planned overtime absorbs a small slip of its last share instead of
+    # sending it to the next morning; a day without planned overtime gets none (the planner decides on overtime)
+    for key, end in latest_end.items():
+        if end > cal.shift_end:
+            latest_end[key] = min(end + tolerance, cal.shift_end + cal.max_overtime)
 
     taken = {(b.worker, b.start) for b in snapshot.breaks}
     brk: dict[tuple[int, int], int | None] = {}

@@ -84,6 +84,16 @@ def shift_window(cal, s: int, n: int, latest: int) -> int:
     raise ValueError(f"a share of {n} minutes fits in no shift ending at minute {latest}")
 
 
+def working_minutes(cal, a: int, b: int) -> int:
+    """Minutes of [a, b) inside the shift [shift_start, shift_end) of working days (overtime and nights not)."""
+    total = 0
+    for d in range(day_index(cal, a), day_index(cal, max(a, b - 1)) + 1):
+        if is_working_day(cal, d):
+            s0 = day_start(cal, d)
+            total += max(0, min(b, s0 + cal.shift_end) - max(a, s0 + cal.shift_start))
+    return total
+
+
 def days_late(cal, due: int, end: int) -> int:
     """Missed shipping cutoffs |{c : due <= c < end}|; `due` is itself a cutoff."""
     return sum(c >= due for c in cutoffs(cal, end - 1)) if end > due else 0

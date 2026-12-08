@@ -22,11 +22,17 @@ from simulation.objectives import (
     ACTIVE_MAKESPAN,
     BREAK_PENALTY,
     MAKESPAN,
+    OVERTIME,
+    TOTAL_COMPLETION,
     TOTAL_TARDINESS,
+    buffer_first,
     cutoff_slack,
     level_weights,
+    lexicographic,
     overtime,
     tardiness_and_overtime,
+    weighted,
+    weighted_tail,
     worker_objective,
     worker_objective_with_slack,
 )
@@ -212,14 +218,25 @@ def test_levels_one_after_another():
     assert result.objective == sum(w * v for w, v in zip(level_weights(ci, objective.levels), values, strict=True))
 
 
-def test_later_level_survives_a_wrong_presolve_infeasible():
+def test_later_level_survives_a_wrong_presolve_infeasible(monkeypatch):
     # toy-workshop, snapshot at 589 from a disturbed run (protocol 2026-11-11 (40)): with OR-Tools 9.15 the bound
     # "level 1 <= 87" at exactly the level-1 optimum is INFEASIBLE with presolve and feasible without; solve retries
-    # that level without presolve
+    # that level without presolve. If an OR-Tools version fixes presolve, the retry no longer runs here and the last
+    # assert fails: then this fixture no longer covers the retry
     import json
+
+    from ortools.sat.python import cp_model
 
     from simulation.io.json_loader import read_model
     from simulation.sim.snapshot import Snapshot
+
+    presolve, solve_once = [], cp_model.CpSolver.solve
+
+    def recording(self, model, *args, **kwargs):
+        presolve.append(self.parameters.cp_model_presolve)
+        return solve_once(self, model, *args, **kwargs)
+
+    monkeypatch.setattr(cp_model.CpSolver, "solve", recording)
 
     root = Path(__file__).parent
     ci = compile_instance(read_model(root.parent / "data" / "instances" / "toy-workshop.json", Instance))
@@ -228,6 +245,7 @@ def test_later_level_survives_a_wrong_presolve_infeasible():
     result = solve(ci, worker_objective(Fraction(1, 60)), time_limit=5, workers=1, snapshot=snap, hint=plan)
     assert result.levels[0] == 87
     assert check_schedule(ci, result.schedule, snap, result.breaks) == []
+    assert False in presolve, "no level was retried without presolve"
 
 
 # --- cutoff slack (math/04_workers.md (O7), user 2026-11-11) ------------------------------------------------------
@@ -280,6 +298,41 @@ def test_cutoff_slack_needs_a_calendar():
         cutoff_slack(60).evaluate(ci, plan)
 
 
+# --- weighted last level (math/06 (O9), user 2026-12-01) -----------------------------------------------------------
+
+TWO_MONDAY = [  # A Monday 16:30-18:00 (30 minutes overtime), B Tuesday 08:00-10:30
+    Assignment(order_id="A", op_id="op", machine=None, start=510, end=600, workers=("W1",)),
+    Assignment(order_id="B", op_id="op", machine=None, start=1440, end=1590, workers=("W1",)),
+]
+
+
+def test_total_completion_and_weighted_by_hand():
+    # C_A + C_B = 600 + 1590; overtime 30; both end over 60 minutes before Tuesday 12:00: no shortfall
+    ci = two_orders()
+    assert TOTAL_COMPLETION.evaluate(ci, TWO_MONDAY) == 2190
+    assert weighted_tail(60).evaluate(ci, TWO_MONDAY) == 5 * 30 + 2 * 0 + 1 * 2190
+    assert weighted((3, TOTAL_COMPLETION), (0, OVERTIME)).evaluate(ci, TWO_MONDAY) == 3 * 2190
+
+
+@pytest.mark.parametrize("terms", [(), ((-1, OVERTIME),), ((0, OVERTIME),), ((Fraction(1, 2), OVERTIME),)])
+def test_weighted_rejects_bad_weights(terms):
+    with pytest.raises(ValueError, match="weights"):
+        weighted(*terms)
+
+
+@pytest.mark.parametrize(("kappa_o", "a_end", "minutes"), [
+    (5, 600, 30),    # Monday with overtime: 5 * 30 + 600 + 1590 = 2340
+    (50, 1530, 0),   # Tuesday A 08:00-09:30, B -12:00: 2 * 60 + 1530 + 1680 = 3330 < 50 * 30 + 2190
+])
+def test_weighted_tail_trades_overtime_for_early_completion(kappa_o, a_end, minutes):
+    ci = two_orders()
+    objective = lexicographic(TOTAL_TARDINESS, weighted_tail(60, kappa=(kappa_o, 2, 1)))
+    result = optimum(ci, objective)
+    ends = {a.order_id: a.end for a in result.schedule}
+    assert TOTAL_TARDINESS.evaluate(ci, result.schedule) == 0
+    assert (ends["A"], overtime(ci, result.schedule)) == (a_end, minutes)
+
+
 def test_worker_objective_with_slack_on_toy_workshop():
     # toy-workshop: the model's horizon ends past a weekend, so the first cutoff after it lies days later (the term
     # variable's domain must reach C_k - c + buffer for C_k = 0); levels: on time, shortfall 20, overtime 30
@@ -292,3 +345,34 @@ def test_worker_objective_with_slack_on_toy_workshop():
     assert result.status == "OPTIMAL" and result.levels[:3] == (0, 20, 30)
     assert result.objective == objective.evaluate(ci, result.schedule, result.breaks)
     assert check_schedule(ci, result.schedule, breaks=result.breaks) == []
+
+
+# --- buffer first (math/06 (O11), user 2026-12-03) ------------------------------------------------------------------
+
+def test_buffer_first_by_hand():
+    # TWO_MONDAY: no tardiness, no shortfall, overtime 30, C_A + C_B = 2190; the levels in order
+    ci = two_orders()
+    objective = buffer_first(60)
+    assert [f.evaluate(ci, TWO_MONDAY) for f in objective.levels] == [0, 0, 30, 2190]
+
+
+def test_buffer_first_buys_overtime_for_the_buffer():
+    # A Monday 16:30-18:00 (30 minutes overtime) keeps both orders 60 minutes before Tuesday's cutoff; without
+    # overtime A and B share Tuesday morning and B ends at 12:00 (shortfall 60)
+    ci = two_orders()
+    result = optimum(ci, buffer_first(60))
+    ends = {a.order_id: a.end for a in result.schedule}
+    assert (ends["A"], overtime(ci, result.schedule)) == (600, 30)
+
+
+def test_buffer_first_buys_no_overtime_for_completion_alone():
+    # A (90) ready Monday 16:30, due Wednesday 12:00: Tuesday morning has buffer enough, so no overtime for an earlier
+    # end (the flow objective (O10) buys it: 30 minutes, A ends Monday 18:00)
+    ci = compile_instance(Instance.model_validate({
+        "schema_version": "0.8", "name": "one-late", "machines": ["M"], "workers": ["W1"], "calendar": {},
+        "orders": [{"id": "A", "release": 510, "due_date": 3120, "operations": [
+            {"id": "op", "step": "s", "duration": 90, "worker": {"whole": True}}]}]}))
+    first = optimum(ci, buffer_first(60))
+    assert overtime(ci, first.schedule) == 0 and first.schedule[0].end == 1530
+    flow = optimum(ci, lexicographic(TOTAL_COMPLETION, OVERTIME))
+    assert overtime(ci, flow.schedule) == 30 and flow.schedule[0].end == 600

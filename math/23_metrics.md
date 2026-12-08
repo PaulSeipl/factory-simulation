@@ -49,7 +49,9 @@ $$N_M = \big\lvert \{ o \in O : \hat m(o) \neq m^0(o) \} \big\rvert$$
 $$\bar F^{\mathrm{acc}} = \frac{1}{|\mathcal{K}|} \sum_{k \in \mathcal{K}} \big(\hat C_k - A^{\mathrm{acc}}_k\big)$$
 and $N_C^{\mathrm{arr}} \le N_C$, the complete reschedulings triggered by an arrival (`mean_lead_time`, `arrival_reschedulings`).
 
-(M8') Pool time (experiment runner, with the release during the run, [33](33_order-release-interface.md) (N5)): mean and largest minutes from acceptance to binding, $A_k - A^{\mathrm{acc}}_k$ (`mean_pool_time`, `max_pool_time`); the part of the lead time (M8) spent waiting for nesting. With an empty start plan (nothing known at 0) the deviations from it (M3) are 0.
+(M8') Pool time (experiment runner, with the release during the run, [33](33_order-release-interface.md) (N5)): mean and largest minutes from acceptance to binding, $A_k - A^{\mathrm{acc}}_k$ (`mean_pool_time`, `max_pool_time`); the part of the lead time (M8) spent waiting for nesting.
+
+(M8'') Cutoff-buffer shortfall of the orders nested on the measured days (scripted days, 2026-12-01): $\sum_k \mathrm{sh}_k$ of [04](04_workers.md) (O7) on the realized schedule, in minutes (`measured_buffer_shortfall`). The realized schedule is written next to the plan history (`plans/<policy>-<seed>-realized.jsonl`), so metrics such as machine hours per day can be computed later without a rerun. With an empty start plan (nothing known at 0) the deviations from it (M3) are 0.
 
 (M9) Bottleneck load (experiment runner): the largest share of the realized makespan that one machine is busy, $\max_m \sum_{o : \hat m(o) = m} (\hat C_o - \hat S_o) / \hat C_{\max}$, around the clock (machines may run at night); a rough load indicator for comparing load levels, not a utilization within the shifts.
 
@@ -61,7 +63,7 @@ Not affected: the metrics evaluate runs; the planners still minimize the makespa
 
 ## 5. Implementation in code
 
-- `simulation.metrics.run_metrics(ci, plan, result) -> dict`: one flat record per run with the keys `planned_makespan`, `makespan` (M1), `mean_flow_time` (M2), `mean_start_deviation` (M3), `machine_changes` (M4), `repairs`, `reschedulings`, `accepted_reschedulings`, `planner_time` (M5), and with due dates `total_tardiness`, `tardy_orders`, `max_lateness` (M6). The M6 keys are left out for instances without due dates, so that all rows of one experiment have the same columns (one CSV per instance set). `plan` is the start plan, `result` the `ExecutionResult` of `simulation.control.rescheduling.execute`.
+- `simulation.metrics.run_metrics(ci, plan, result) -> dict`: one flat record per run with the keys `planned_makespan`, `makespan` (M1), `mean_flow_time` (M2), `mean_start_deviation` (M3), `machine_changes` (M4), `repairs`, `reschedulings`, `planner_time` (M5; `accepted_reschedulings` until 2026-11-28, when the change budget was removed), and with due dates `total_tardiness`, `tardy_orders`, `max_lateness` (M6). The M6 keys are left out for instances without due dates, so that all rows of one experiment have the same columns (one CSV per instance set). `plan` is the start plan, `result` the `ExecutionResult` of `simulation.control.rescheduling.execute`.
 - **M7 worker metrics** (instances with workers, [04](04_workers.md)): `overstay` (sum of the OVERSTAY minutes of the factory log: oven removals delayed by a busy worker), `swaps` (number of SWAP records); with a work calendar in addition, from the realized share intervals (`check.feasibility.worker_intervals`, realized share lengths) and the realized breaks (`ExecutionResult.breaks`): `overtime` $= \sum_{z,\nu} \max(0,\ e_{z,\nu} - h^{\mathrm{E}})$ with $e_{z,\nu}$ the end of worker $z$'s last share on day $\nu$ (minutes after the regular shift end), `overruns` (shares ending after $h^{\mathrm{E}} + \overline{\mathrm{ot}}$), `break_postponement` $= \sum_{\text{breaks}} \max(0, \operatorname{mod}(\mathrm{br}) - h^{\mathrm{B}-})$, `break_spread` $= \sum_\nu (\max_z \mathrm{br}_{z,\nu} - \min_z \mathrm{br}_{z,\nu})$ over the days with breaks. Own definitions; the planned objective terms (spec §5) will use the same quantities. Hand values (`tests/test_worker_snapshot_metrics.py`): packaging 19:00–19:40 → overtime 130, 1 overrun; A's break at 12:20, B's at 12:00 → postponement 20, spread 20; one swap; one-worker oven removal 3 minutes late → overstay 3; without disturbance all 0.
 - The planner time is measured in `_reschedule` around the planner call (`time.perf_counter`) and stored in each `REPLAN` record as `planner_time`. It is the only non-deterministic value of a run.
 - `simulation.io.json_loader.write_csv(rows, path)`: results as CSV, one row per run.
@@ -79,9 +81,9 @@ Not affected: the metrics evaluate runs; the planners still minimize the makespa
 | rule SPT + ECT, $\delta_C = 2$, $\delta_S = 10$ | 55.0 | 37.2 | 5.7 | 5.2 | 5.7 |
 | CP-SAT, $\delta_C = 2$, $\delta_S = 10$ | 51.7 | 40.6 | 8.1 | 8.1 | 6.1 |
 | CP-SAT, $\delta_C = 0$ | 50.0 | 40.6 | 8.6 | 8.9 | 21.0 |
-| CP-SAT $\kappa = 5$, $\delta_C = 0$ | 50.3 | 40.2 | 8.1 | 8.2 | 21.3 |
+| CP-SAT $\kappa = 5$, $\delta_C = 0$ (historical: the change budget $\kappa$ was removed on 2026-11-28, protocol (139)) | 50.3 | 40.2 | 8.1 | 8.2 | 21.3 |
 
-CP-SAT, which minimizes the makespan only, has the lowest makespan but a higher mean flow time and more machine changes than the rule planner. The budget $\kappa$ limits changes per rescheduling, not per run, so $N_M$ over a run is barely lower.
+CP-SAT, which minimizes the makespan only, has the lowest makespan but a higher mean flow time and more machine changes than the rule planner. The budget $\kappa$ limited changes per rescheduling, not per run, so $N_M$ over a run was barely lower.
 
 ## 6. Assumptions and open points
 
@@ -115,3 +117,5 @@ CP-SAT, which minimizes the makespan only, has the lowest makespan but a higher 
 | 2026-10-30 | 17d05a8–28ac70f | Definition of the sequence deviation of Wu et al. (1993) read and recorded. |
 | 2026-10-30 | 17d05a8–28ac70f | M6 due-date metrics (total tardiness, tardy orders, maximum lateness); test with hand values (a3 overrun, due dates 10/11/10: lateness 4, 5, 0). |
 | 2026-10-30 | 17d05a8–28ac70f | Stability measures of Shiau et al. (2026) recorded as candidates (Kendall concordance for sequences). |
+| 2026-11-28 | 5298a3a | `accepted_reschedulings` removed with the change budget (user). |
+| 2026-12-01 | uncommitted | (M8'') cutoff-buffer shortfall of the measured orders; realized schedule written per run. |

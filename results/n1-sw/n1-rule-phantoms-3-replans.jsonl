@@ -1,0 +1,30 @@
+{"t": 5, "type": "REPLAN", "triggers": ["buffer_loss"], "changed_assignments": 2, "inserted": 0, "makespan_before": 4424, "makespan_after": 3312, "planner_time": 0.1812690000006114}
+{"t": 472, "type": "REPLAN", "triggers": ["work_shift", "night_loss"], "changed_assignments": 10, "inserted": 0, "makespan_before": 3427, "makespan_after": 4432, "planner_time": 0.11297090000152821}
+{"t": 1680, "type": "REPLAN", "triggers": ["arrival"], "changed_assignments": 2, "inserted": 86, "makespan_before": 4432, "makespan_after": 10459, "planner_time": 0.20115009999972244}
+{"t": 3120, "type": "REPLAN", "triggers": ["arrival"], "changed_assignments": 6, "inserted": 86, "makespan_before": 10459, "makespan_after": 13072, "planner_time": 0.33258049999858486}
+{"t": 4518, "type": "REPLAN", "triggers": ["work_shift", "night_loss"], "changed_assignments": 4, "inserted": 0, "makespan_before": 13072, "makespan_after": 11952, "planner_time": 0.2097092000003613}
+{"t": 4560, "type": "REPLAN", "triggers": ["arrival"], "changed_assignments": 8, "inserted": 86, "makespan_before": 11952, "makespan_after": 13021, "planner_time": 0.19106279999869002}
+{"t": 4852, "type": "REPLAN", "triggers": ["work_shift", "night_loss", "buffer_loss"], "changed_assignments": 4, "inserted": 0, "makespan_before": 13021, "makespan_after": 13072, "planner_time": 0.16635859999951208}
+{"t": 5775, "type": "REPLAN", "triggers": ["buffer_loss"], "changed_assignments": 6, "inserted": 0, "makespan_before": 13072, "makespan_after": 13072, "planner_time": 0.2761397999984183}
+{"t": 5807, "type": "REPLAN", "triggers": ["work_shift", "night_loss", "buffer_loss"], "changed_assignments": 6, "inserted": 0, "makespan_before": 13372, "makespan_after": 14512, "planner_time": 0.249905900000158}
+{"t": 5931, "type": "REPLAN", "triggers": ["work_shift", "early_finish"], "changed_assignments": 6, "inserted": 0, "makespan_before": 14512, "makespan_after": 13072, "planner_time": 0.2112624000001233}
+{"t": 6000, "type": "REPLAN", "triggers": ["arrival"], "changed_assignments": 8, "inserted": 86, "makespan_before": 13072, "makespan_after": 14852, "planner_time": 0.630949899999905}
+{"t": 6393, "type": "REPLAN", "triggers": ["early_finish"], "changed_assignments": 10, "inserted": 0, "makespan_before": 14852, "makespan_after": 14875, "planner_time": 0.18559240000104182}
+{"t": 10320, "type": "REPLAN", "triggers": ["arrival"], "changed_assignments": 8, "inserted": 100, "makespan_before": 14875, "makespan_after": 16179, "planner_time": 0.5290039000010438}
+{"t": 10621, "type": "REPLAN", "triggers": ["work_shift", "night_loss", "buffer_loss"], "changed_assignments": 20, "inserted": 0, "makespan_before": 20181, "makespan_after": 20193, "planner_time": 0.7506978000001254}
+{"t": 11760, "type": "REPLAN", "triggers": ["arrival"], "changed_assignments": 19, "inserted": 86, "makespan_before": 20193, "makespan_after": 21970, "planner_time": 0.5734075000000303}
+{"t": 11871, "type": "REPLAN", "triggers": ["work_shift", "night_loss", "buffer_loss"], "changed_assignments": 35, "inserted": 0, "makespan_before": 22075, "makespan_after": 20661, "planner_time": 0.4708000999999058}
+{"t": 11880, "type": "REPLAN", "triggers": ["work_shift", "night_loss"], "changed_assignments": 25, "inserted": 0, "makespan_before": 21661, "makespan_after": 21712, "planner_time": 0.5158835000002}
+{"t": 13195, "type": "REPLAN", "triggers": ["work_shift", "night_loss"], "changed_assignments": 10, "inserted": 0, "makespan_before": 22075, "makespan_after": 23515, "planner_time": 0.4794500000007247}
+{"t": 13199, "type": "REPLAN", "triggers": ["work_shift"], "changed_assignments": 6, "inserted": 0, "makespan_before": 23515, "makespan_after": 23079, "planner_time": 0.4858809999986988}
+{"t": 13351, "type": "REPLAN", "triggers": ["night_loss"], "changed_assignments": 2, "inserted": 0, "makespan_before": 23079, "makespan_after": 21939, "planner_time": 0.728599199999735}
+{"t": 13428, "type": "REPLAN", "triggers": ["work_shift", "night_loss"], "changed_assignments": 4, "inserted": 0, "makespan_before": 21939, "makespan_after": 22012, "planner_time": 0.520106100000703}
+{"t": 13435, "type": "REPLAN", "triggers": ["work_shift", "night_loss"], "changed_assignments": 4, "inserted": 0, "makespan_before": 22012, "makespan_after": 21939, "planner_time": 0.46857839999938733}
+{"t": 14550, "type": "REPLAN", "triggers": ["work_shift", "night_loss"], "changed_assignments": 6, "inserted": 0, "makespan_before": 21939, "makespan_after": 23202, "planner_time": 0.4996563000004244}
+{"t": 14898, "type": "REPLAN", "triggers": ["buffer_loss"], "changed_assignments": 4, "inserted": 0, "makespan_before": 23202, "makespan_after": 23482, "planner_time": 0.564587400000164}
+{"t": 16029, "type": "REPLAN", "triggers": ["work_shift"], "changed_assignments": 6, "inserted": 0, "makespan_before": 23482, "makespan_after": 23152, "planner_time": 0.7772678000001179}
+{"t": 16246, "type": "REPLAN", "triggers": ["work_shift"], "changed_assignments": 0, "inserted": 0, "makespan_before": 23152, "makespan_after": 23152, "planner_time": 0.9009046999999555}
+{"t": 16253, "type": "REPLAN", "triggers": ["work_shift", "night_loss"], "changed_assignments": 2, "inserted": 0, "makespan_before": 23152, "makespan_after": 23152, "planner_time": 0.7444704999998066}
+{"t": 16258, "type": "REPLAN", "triggers": ["work_shift", "night_loss"], "changed_assignments": 4, "inserted": 0, "makespan_before": 23379, "makespan_after": 24592, "planner_time": 1.0194113999987167}
+{"t": 16264, "type": "REPLAN", "triggers": ["work_shift"], "changed_assignments": 0, "inserted": 0, "makespan_before": 24592, "makespan_after": 24592, "planner_time": 0.7750169000009919}
+{"t": 20466, "type": "REPLAN", "triggers": ["work_shift"], "changed_assignments": 4, "inserted": 0, "makespan_before": 24592, "makespan_after": 23152, "planner_time": 0.4891955000002781}

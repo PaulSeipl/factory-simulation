@@ -217,6 +217,57 @@ def test_execute_with_the_repair_overtime_option(overtime, o1_start):
     assert {v.constraint for v in check_schedule(ci, result.schedule, breaks=result.breaks)} <= {"C2"}
 
 
+# --- tolerance on planned overtime (user 2026-12-01) ---------------------------------------------------------------
+
+def _late_chain_with_overtime():
+    """As `_late_chain`, but planned 30 minutes later: o0 [16:30, 17:30), o1 [17:30, 18:00), 30 minutes of planned
+    overtime; o0 starts 25 minutes late (16:55, expected end 17:55): o1 would end at 18:25, 25 after the plan's
+    last share that day."""
+    from test_des_workers import scenario
+
+    ci, plan, _ = _late_chain()
+    shifted = [a.model_copy(update={"start": a.start + 30, "end": a.end + 30}) for a in plan.assignments]
+    assert check_schedule(ci, shifted, breaks=plan.breaks) == []
+    return ci, shifted, plan.breaks, scenario(ci, K_o0=(1.0, 25))
+
+
+@pytest.mark.parametrize(("tolerance", "o1_start"), [(0, 1440), (20, 1440), (25, 595), (30, 595)])
+def test_the_tolerance_extends_planned_overtime(tolerance, o1_start):
+    # o1 needs 25 minutes beyond the planned 18:00: a tolerance of 25 or more keeps it at 17:55, less sends it to
+    # Tuesday 08:00 as before
+    ci, plan, breaks, sc = _late_chain_with_overtime()
+    sim = Simulation(ci, plan, sc, breaks)
+    sim.run(until=535)
+    snap = sim.snapshot()
+    new = repair_plan(ci, snap, plan, sim.current_breaks(), tolerance=tolerance)
+    assert check_schedule(ci, new.assignments, snap, new.breaks) == []
+    assert next(a.start for a in new.assignments if a.op_id == "o1") == o1_start
+
+
+def test_the_tolerance_creates_no_overtime_on_a_day_without():
+    # no overtime planned (o1 ends at 17:30): a tolerance of 60 still sends o1 to Tuesday 08:00
+    ci, plan, sc = _late_chain()
+    result = execute(ci, plan.assignments, sc, ReschedulingPolicy(overtime_tolerance=60), breaks=plan.breaks)
+    assert next(a.start for a in result.schedule if a.op_id == "o1") == 1440
+
+
+def test_the_tolerance_stays_inside_the_window():
+    # planned overtime up to 19:00, tolerance 60: the window still ends at 19:30 (shift end + max overtime 120)
+    from simulation.planners.repair import _calendar
+
+    ci, plan, breaks, sc = _late_chain_with_overtime()
+    late = [a.model_copy(update={"start": a.start + 60, "end": a.end + 60}) for a in plan]
+    sim = Simulation(ci, late, sc, breaks)
+    snap = sim.snapshot()
+    _, fit, _ = _calendar(ci, snap, late, breaks, [[0], [0]], [60, 30], {}, tolerance=60)
+    assert fit(1, 690 - 30) == 660 and fit(1, 661) == 1440
+
+
+def test_negative_tolerance_rejected():
+    with pytest.raises(ValueError, match="overtime_tolerance must be non-negative"):
+        ReschedulingPolicy(overtime_tolerance=-1)
+
+
 def _long_share(n, t=310):
     """One worker W1, o0 of n minutes planned Monday 13:00 (overtime when it ends after 17:30), not started at t
     (13:10); W1 took the break at 12:00. Shares up to 390 minutes are valid (longest share: until the latest break

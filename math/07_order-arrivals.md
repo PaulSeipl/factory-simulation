@@ -82,6 +82,46 @@ Used to generate experiment instances; no source in the library for any of the t
   backlog order starts from scratch at 0 (its route begins with design), so it would be late by construction; in
   the end-to-end run of 2026-11-12 (spread from 1) the start plan already had tardiness 2.
 
+## 3b. Scripted arrivals: day variants (2026-11-25)
+
+For the capacity and forecast experiments of the "schöne Welt" ([21](21_instance-generator.md) §6) the arrivals are
+given, not drawn per run (user 2026-11-25): a list of working days from $t = 0$, each with the sizes $n_k$ of the
+orders accepted that day. Every such order is accepted at the day's shift start $h^{\mathrm{S}}$, so it is in the
+pool of that day's nesting, and arrives as in §3a. The first orders of the first day may form the backlog
+(bound at $t = 0$, due dates as in §3a): a run needs orders at its start; the backlog belongs to the warm-up, which is
+not measured. With a list the rates $\mu$ are not used.
+
+**Day variants** (user: the deviating days must average exactly to the schöne Welt, with outliers; own procedure):
+for $n^{\mathrm{var}}$ days with a mean of $\bar N$ orders a day and $\bar n$ telescopes an order, the order counts are drawn
+Poisson($\bar N$) and the sizes log-normal (median $\bar n$, given $\xi$, rounded and clipped to the size range, as
+in [21](21_instance-generator.md) §4a); then the totals are moved to exactly $n^{\mathrm{var}} \bar N$ orders and
+$n^{\mathrm{var}} \bar N \bar n$ telescopes by one unit at a time on uniformly drawn days (never below 0) and orders
+(within the size range). The draws stay almost unchanged, so spread and outliers stay, and the means are exact. Not
+chosen: drawing $n^{\mathrm{var}} - 1$ days
+and fixing the last one, which puts the whole deviation on one day (it can become extreme or negative). Poisson fixes
+the variance of the count at its mean; if the spread to be determined from the MES is smaller, another count
+distribution is needed. Code: `ArrivalParams.days`, `arrival_generator.day_variants` (stream `days-{seed}`),
+`CarrierGeneratorParams.sizes` (given sizes replace the draw after it, so the stream of the durations stays);
+tests in `tests/test_arrival_generator.py` (by hand: days with 2, 0 and 1 orders; weekend; backlog; exact means;
+four negative tests) and `tests/test_carrier_generator.py` (sizes, two negative tests).
+
+**Experiment scenarios** (user 2026-11-28; `ExperimentConfig.days`, `experiment.Days`): every run has a warm-up of
+5 days at the mean ($\bar N = 4$ orders of $\bar n = 5$), 20 measured days and a run-out of 5 at the mean; metrics
+`measured_*` over the orders nested on the measured days. The measured days are
+1. *constant*: the mean every day (the seeds vary only the disturbances);
+2. *one_day*: day 5 is variant $i$ of $n^{\mathrm{var}} = |\text{seeds}|$ variants for the $i$-th seed, so over the
+   seeds the deviating day is exactly the mean;
+3. *daily*: every measured day a variant, 20 per seed, a new set per seed (each exact);
+4. *peak*: days 5 to 9 have 5 orders instead of 4 (a week 25 % above the mean); the phantoms' forecast stays the
+   mean, so it is wrong for that week (own proposal, accepted).
+Each with three disturbance levels: none, and 85 % or 95 % target utilization ([22](22_scenarios.md) §3).
+Configurations `experiments/sw-*.json`, written by `scripts/make_schoene_welt_experiments.py`; policies CP-SAT and
+the GA, each plain and with phantoms from the loaded shop ([33](33_order-release-interface.md) (N6)), and SPT + ECT,
+all with the stability rule ([05](05_rescheduling-frozen-part.md) §3); seeds 1–5 (scenarios 1, 4) and 1–20 (2, 3).
+Tests `tests/test_experiment_schoene_welt.py`: the schedules by hand, the deviating day's exact mean over 20 seeds,
+three negative tests, the mean factor, two validation rules, unchanged hashes of the older configurations, a short
+run per policy kind.
+
 ## 4. Objective function
 
 Not affected.
@@ -112,11 +152,9 @@ arrival at a planned start. Since step 3 these tests run through `execute`.
 
 **Step 3, planning tool** ([05](05_rescheduling-frozen-part.md) §3): `execute(..., visible=compile_visible(inst))`;
 when the visible instance grows, `adapt_plan(..., arrived=True)` skips the repair and reschedules completely (trigger
-`arrival`), accepted regardless of the change budget, new anchor; the budget counts only operations planned before
-(`_reschedule`, CP-SAT `machine_before.get`), arrived ones are recorded as `inserted`. Arrivals without a planner
+`arrival`), new anchor; arrived operations are recorded as `inserted` (`_reschedule`). Arrivals without a planner
 (no policy, or repair only): `ValueError`. Tests in `tests/test_arrivals.py`: CP-SAT (REPLAN at 10, `inserted` =
-the 20 operations of package 2: 8 order, 6 carrier, 6 run operations), dispatching rule SPT + ECT, change budget 0 (no old operation
-changes its machine, the new orders are placed), no planner rejected, four disturbed runs ($\sigma = 0.3$, start
+the 20 operations of package 2: 8 order, 6 carrier, 6 run operations), dispatching rule SPT + ECT, no planner rejected, four disturbed runs ($\sigma = 0.3$, start
 offsets, shift threshold 1, period 20: repairs, threshold reschedulings and the arrival rescheduling mixed; realized
 schedules violate only C2), and a hand-computed mini instance: $a_1$ on $M_1$ (4) known at 0, $b_1$ ($M_1$: 2,
 $M_2$: 5) arriving at 2; at 2 $a_1$ runs on $M_1$ until 4, so $b_1$ on $M_1$ ends at 6, on $M_2$ at 7; CP-SAT puts
@@ -138,7 +176,7 @@ negative tests (incl. the shortest offsets: daily 2, weekly 6).
 thresholds)`), `run_one` (one episode: instance and scenario per seed, start plan, `execute` with the plan history,
 CSV row with configuration hash and commit), `run` (all configurations, policies and seeds in a process pool; one CSV
 per configuration in `experiments/results/`, plan histories in `experiments/results/<config>/plans/`, not in git).
-CP-SAT: worker objective with cutoff slack, one thread, fixed seed, deterministic limit (`cpsat_planner(...,
+CP-SAT: worker objective with cutoff slack, one thread (until 2026-11-28, see below), fixed seed, deterministic limit (`cpsat_planner(...,
 deterministic_time=)`), so runs are reproducible. GA (planner `"ga"`, 2026-11-22): `ga_planner` with the same objective, a
 generation limit per complete rescheduling (`PolicyConfig.generations`, required for the GA and only there) as the
 limit that decides the result, the configuration's `time_limit` as the wall-clock safety net (a run it cuts counts as
@@ -174,6 +212,17 @@ rescheduling took 22 s on average against the 30 s wall limit, which prompted th
 seed 1, commit `ca7081a`) gave $N_C^{\mathrm{wall}} = 22$ of $N_C = 189$; the wall limit is therefore 120 s
 (2026-11-16, user), the deterministic limit stays 5.0. The git commit of a row is
 read at the start of the run (before: at its end, so edits during a run marked it `+dirty`).
+
+**Several CP-SAT threads** (2026-11-28, user): `ExperimentConfig.workers` (default 1) sets the CP-SAT threads of
+every call, the start plan, hindsight and rescheduling alike; all eight configurations set 8. With one thread
+CP-SAT is far from its parallel portfolio, so in a realistic time per call it finds worse plans than the factory
+would use. According to the OR-Tools documentation, 8 workers is the minimum that starts the full parallel portfolio
+(LNS, feasibility jump, several linear relaxations); 16 mainly adds subsolvers for the lower bound (Google OR-Tools,
+`ortools/sat/docs/troubleshooting.md`, branch `stable`, read 2026-11-28 via Context7; software documentation, not in
+the Zotero library). Above one thread a run is not reproducible: thread timing decides, so the machine and its load
+enter the plans. The tables therefore average over more seeds (user: more seeds, not repeats of a seed) and take
+every row from one machine type (Slurm nodes `abakus21/22`, `scripts/README.md` rule 3). The hash leaves `workers`
+out while it is 1, so rows from one thread keep theirs.
 
 **Command line** (2026-11-13, user): `uv run experiment list | run | task | merge [names]` (names of files in
 `experiments/` or paths, no name: all). Every run has an index (configurations sorted by name, then policies, then
@@ -226,6 +275,10 @@ file. The commit is not part of "done": after a code change, rerun with `--resta
 | 2026-11-22 | uncommitted | Planner `"ga"` in `PolicyConfig` with `generations`; hash unchanged for older configurations. |
 | 2026-11-19 | uncommitted | `run` continues the runs this host has not done (`--restart`), `list --missing`, `--policy`/`--seed`. |
 | 2026-11-18 | uncommitted | §3a: with a norm the arrival comes from the run ([33](33_order-release-interface.md) step B3). |
+| 2026-11-28 | 03fd1fa | §5: `ExperimentConfig.workers` (CP-SAT threads per call), 8 in every configuration. |
+| 2026-11-25 | uncommitted | §3b: scripted arrivals (`days`) and day variants with exact means. |
 | 2026-11-17 | uncommitted | §3a: with a release quota the arrival is the first nesting time the rule binds the order ([33](33_order-release-interface.md) (N4)). |
 | 2026-11-12 | c72a018 | Step 4: arrival process (§3a) and `arrival_generator`. |
 | 2026-11-12 | uncommitted | Step 3: arrival trigger in `execute` / `adapt_plan`, budget over old operations, `inserted`; hand-computed mini instance. |
+| 2026-11-28 | 5298a3a | The change budget and its arrival test removed ([05](05_rescheduling-frozen-part.md), user). |
+| 2026-11-28 | 5298a3a | §3b: experiment scenarios of the schöne Welt (constant, one day, daily, peak) with three disturbance levels (user). |

@@ -46,8 +46,14 @@ class Snapshot(BaseModel):
     t: NonNegativeInt
     frozen: tuple[FrozenOperation, ...]  # finished and running operations; all others are free
     # breaks started at or before t, with their realized starts (math/04_workers.md); planned ones not yet started
-    # are not part of the snapshot: the planner decides them anew
+    # are not part of them: the planner decides them anew
     breaks: tuple[Break, ...] = ()
+    # the breaks of the plan in force not started yet, for information (set by the rescheduling; planners ignore
+    # them): the frozen horizon keeps those before its end (math/05 §3, user 2026-11-28)
+    planned_breaks: tuple[Break, ...] = ()
+    # why the rescheduling runs (the REPLAN triggers, e.g. "arrival", "work_shift"), for information (set by the
+    # rescheduling): a planner may spend less time on a triggered call (math/05 §3, user 2026-11-29)
+    triggers: frozenset[str] = frozenset()
 
 
 def snapshot(ci: CompiledInstance, plan: Sequence[Assignment], state: SimState,
@@ -106,3 +112,24 @@ def snapshot(ci: CompiledInstance, plan: Sequence[Assignment], state: SimState,
     taken = tuple(Break(worker=b.worker, start=s) for b, s in zip(breaks, state.break_start, strict=True)
                   if s is not None)
     return Snapshot(instance=ci.name, t=state.t, frozen=tuple(frozen), breaks=taken)
+
+
+def with_frozen_horizon(snapshot: Snapshot, current: Sequence[Assignment], until: int,
+                        open_ops: frozenset[tuple[str, str]] = frozenset()) -> Snapshot:
+    """The snapshot with a frozen horizon (math/05 §6, user 2026-11-28): every operation of the current plan that
+    has not started and is planned to start before `until` is fixed with its planned machine, times and workers, as
+    if it ran (Shiau, Chen & Fan 2026, Zotero F5VQRD7Z: machine and start time kept); the planner plans the rest
+    around them. Operations in `open_ops` stay free (p-batches: further carriers may join a run). The planned breaks
+    (`planned_breaks`) starting before `until` are kept too, as if taken. Moved here from the MES bridge (its
+    decision 19)."""
+    done = {(f.order_id, f.op_id) for f in snapshot.frozen}
+    extra = tuple(
+        FrozenOperation(order_id=a.order_id, op_id=a.op_id, machine=a.machine, start=a.start, end=a.end, running=True,
+                        workers=a.workers, share_lengths=a.share_lengths, batch=a.batch)
+        for a in current
+        if (key := (a.order_id, a.op_id)) not in done and key not in open_ops and a.start < until
+    )
+    breaks = tuple(b for b in snapshot.planned_breaks if b.start < until and b not in snapshot.breaks)
+    if not extra and not breaks:
+        return snapshot
+    return snapshot.model_copy(update={"frozen": snapshot.frozen + extra, "breaks": snapshot.breaks + breaks})

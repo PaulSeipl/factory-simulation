@@ -67,7 +67,7 @@ def test_a_changed_instance_is_rescheduled_completely_through_the_protocol():
     decisions: list[dict] = []
     anchor = adapt_plan(TOY, factory, ReschedulingPolicy(planner=planner), decisions, Anchor(plan, 0), arrived=True)
     assert calls == [0] and len(factory.sent) == 1 and anchor.plan == factory.sent[0]
-    assert decisions[-1]["type"] == "REPLAN" and decisions[-1]["accepted"]
+    assert decisions[-1]["type"] == "REPLAN"
 
 
 def test_zero_disturbance_the_realized_schedule_is_the_plan():

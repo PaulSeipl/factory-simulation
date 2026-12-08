@@ -12,9 +12,12 @@ every child is a valid vector and decodes to a feasible plan. From a snapshot th
 One generation (Gonçalves et al. 2011): the N^el best are copied, N^mut new random vectors are added, the rest are
 children of an elite and a non-elite parent, each key from the elite parent with probability α^in. The population
 starts with the current plan (warm start, rescheduling) and the rule plans encoded as keys; the best rule plan is the
-first incumbent, so the result is never worse than the best rule under the objective. With a change budget a plan
-ranks first by its machine changes beyond the budget, then by the objective; the encoded current plan keeps every
-machine, so a plan within the budget is always in the population.
+first incumbent, so the result is never worse than the best rule under the objective.
+
+With `workers` > 1 the vectors of one generation (and the random part of the seeding) are decoded and ranked in
+worker processes (master-slave, math/14): the parent draws all vectors of a generation first, which uses the random
+numbers in the same order as the serial loop, so with a generation limit and no time limit the result equals the
+serial one. The time limit is then checked after every generation instead of after every decode.
 """
 
 import random
@@ -22,6 +25,8 @@ import time
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
+
+from joblib import Parallel, delayed
 
 from simulation.model.compiled import CompiledInstance
 from simulation.model.schedule import Assignment, Plan
@@ -32,7 +37,7 @@ if TYPE_CHECKING:
     from simulation.sim.snapshot import Snapshot
 
 type Chromosome = list[float]
-type Rank = tuple[int, int]  # (machine changes beyond the budget, objective value), smaller is better
+type Rank = int  # objective value, smaller is better
 N_KEYS = 5  # keys per operation: priority, machine, delay, overtime, join
 
 
@@ -50,10 +55,17 @@ class GaParams:
     # stop after this many completed generations without a better incumbent (stagnation rule, math/14 section 3);
     # None: only the generation and time limits
     patience: int | None = None
+    workers: int = 1  # processes that decode and rank (master-slave); 1: serial in this process
+    # stop as soon as the incumbent reaches this value: a known lower bound of the objective (0 for tardiness);
+    # None: no such stop (an objective can be negative, e.g. a slack bonus)
+    target: Rank | None = None
+
 
     def __post_init__(self):
         if self.generations is None and self.time_limit is None:
             raise ValueError("give a generation limit, a time limit or both")
+        if self.workers < 1:
+            raise ValueError(f"workers {self.workers}: at least one")
         if self.patience is not None and self.patience < 1:
             raise ValueError(f"patience {self.patience}: at least one generation")
         n_el, n_mut = self.n_elite, self.n_mutants
@@ -77,7 +89,7 @@ class GaResult:
     generations: int  # completed generations
     evaluations: int  # decoded plans (rule plans and chromosomes)
     history: tuple[int, ...]  # incumbent's value after the seeding and after every generation
-    over_budget: int = 0  # machine changes beyond the change budget (0 unless no plan within it was decoded)
+    timed_out: bool = False  # the time limit ended the search (not the generation limit or the patience)
 
 
 def delay(key: float, delay_max: int) -> int:
@@ -105,6 +117,22 @@ def decode(ci: CompiledInstance, genes: Sequence[float], delay_max: int, snapsho
                          join=[g < 0.5 for g in genes[4 * n:5 * n]] if join else None)
 
 
+def _ranks(ci: CompiledInstance, objective: Objective, snapshot: Snapshot | None, delay_max: int, join: bool,
+           vectors: Sequence[Chromosome]) -> list[Rank]:
+    """Objective values of decoded vectors; runs in a worker process (only the ranks travel back, not the plans)."""
+    ranks = []
+    for genes in vectors:
+        plan = decode(ci, genes, delay_max, snapshot, join)
+        ranks.append(objective.evaluate(ci, plan.assignments, plan.breaks))
+    return ranks
+
+
+def warm_workers(workers: int) -> None:
+    """Start the worker processes and their imports once, so the first GA call does not pay for it (about 2 s)."""
+    if workers > 1:
+        Parallel(n_jobs=workers)(delayed(_ranks)(None, None, None, 0, True, []) for _ in range(workers))
+
+
 def encode(ci: CompiledInstance, plan: Sequence[Assignment]) -> Chromosome:
     """Keys that rank the plan's operations by start, pick its machines, wait nowhere, plan no overtime and join every
     s-batch (delay, overtime and join keys 0). Operations the plan lacks (arrived since) rank after all others, machine key 0.5. Decoding the
@@ -122,15 +150,6 @@ def encode(ci: CompiledInstance, plan: Sequence[Assignment]) -> Chromosome:
     return [(rank[o] + 0.5) / n for o in range(n)] + mach + [0.0] * (3 * n)
 
 
-def budget_excess(plan: Sequence[Assignment], before: dict, frozen: set, change_budget: int | None) -> int:
-    """Machine changes of `plan` beyond the change budget against `before` ((order, op) -> machine of the current
-    plan); operations not in it (arrived since) and frozen ones do not count (math/05, math/14 §3b)."""
-    if change_budget is None or not before:
-        return 0
-    changed = sum(a.machine != before[k] for a in plan if (k := (a.order_id, a.op_id)) in before and k not in frozen)
-    return max(0, changed - change_budget)
-
-
 def rule_plans(ci: CompiledInstance, snapshot: Snapshot | None = None) -> Iterator[Plan]:
     """All sequencing x (assignment + joint) rule plans, as in best_dispatch; lazily, so a time limit can stop them."""
     return (dispatch_plan(ci, SEQUENCING_RULES[s], ASSIGNMENT_RULES[a] if a else None, snapshot)
@@ -139,17 +158,15 @@ def rule_plans(ci: CompiledInstance, snapshot: Snapshot | None = None) -> Iterat
 
 def solve_ga(
     ci: CompiledInstance, objective: Objective, params: GaParams | None = None, snapshot: Snapshot | None = None,
-    current: Sequence[Assignment] | None = None, change_budget: int | None = None,
+    current: Sequence[Assignment] | None = None,
 ) -> GaResult:
     """The best plan the BRKGA finds within the limits (module docstring). `current`: the plan to start from (warm
-    start) and the reference of `change_budget` (machine changes of operations it plans that are not frozen)."""
+    start)."""
     start, params = time.perf_counter(), params or GaParams()
     if snapshot is not None and objective.with_snapshot is not None:  # e.g. `expected`: replay from the snapshot
         objective = objective.with_snapshot(snapshot)
     rng = random.Random(params.seed)
     unit, n_keys = params.delay_max, N_KEYS * ci.n_ops
-    frozen = {(f.order_id, f.op_id) for f in snapshot.frozen} if snapshot else set()
-    before = {(a.order_id, a.op_id): a.machine for a in current or ()}
     evaluations = 0
 
     def out_of_time() -> bool:
@@ -158,8 +175,7 @@ def solve_ga(
     def rank(plan: Plan) -> Rank:
         nonlocal evaluations
         evaluations += 1
-        return (budget_excess(plan.assignments, before, frozen, change_budget),
-                objective.evaluate(ci, plan.assignments, plan.breaks))
+        return objective.evaluate(ci, plan.assignments, plan.breaks)
 
     def scored(genes: Chromosome) -> tuple[Rank, Chromosome, Plan]:
         plan = decode(ci, genes, unit, snapshot, params.join)
@@ -168,12 +184,31 @@ def solve_ga(
     def random_vector() -> Chromosome:
         return [rng.random() for _ in range(n_keys)]
 
+    pool = Parallel(n_jobs=params.workers) if params.workers > 1 else None
+
+    def scored_all(vectors: list[Chromosome]) -> list[tuple[Rank, Chromosome, Plan | None]]:
+        """Serial: decode one by one, stop at the time limit (the rest is dropped). Parallel: one chunk per worker,
+        plan None (decoded again in the parent only if it becomes the incumbent)."""
+        nonlocal evaluations
+        if pool is None:
+            out = []
+            for genes in vectors:
+                out.append(scored(genes))
+                if out_of_time():
+                    break
+            return out
+        chunks = [vectors[k::params.workers] for k in range(params.workers)]
+        ranks = pool(delayed(_ranks)(ci, objective, snapshot, unit, params.join, c) for c in chunks if c)
+        evaluations += len(vectors)
+        by_chunk = {k: iter(r) for k, r in enumerate(ranks)}
+        return [(next(by_chunk[i % params.workers]), genes, None) for i, genes in enumerate(vectors)]
+
     # seeding, each decode followed by a time check: the current plan first, then the rule plans, then random vectors
     population = [scored(encode(ci, current))] if current is not None else []
     if population:
         best_rank, best_plan = population[0][0], population[0][2]
     else:
-        best_rank, best_plan = (1 << 62, 0), None
+        best_rank, best_plan = 1 << 62, None
     for plan in rule_plans(ci, snapshot):
         if best_plan is not None and out_of_time():
             break
@@ -181,8 +216,8 @@ def solve_ga(
             best_rank, best_plan = r, plan
         if len(population) < params.population and not out_of_time():
             population.append(scored(encode(ci, plan.assignments)))
-    while len(population) < params.population and not out_of_time():
-        population.append(scored(random_vector()))
+    if not out_of_time():
+        population += scored_all([random_vector() for _ in range(params.population - len(population))])
     population.sort(key=lambda s: s[0])  # stable: ties keep their order, so a seed gives one result
     history, generation = [], 0
 
@@ -191,28 +226,28 @@ def solve_ga(
     def improve() -> None:
         nonlocal best_rank, best_plan, last_gain
         if population and population[0][0] < best_rank:
-            best_rank, best_plan, last_gain = population[0][0], population[0][2], generation
-        history.append(best_rank[1])
+            r, genes, plan = population[0]
+            best_rank, best_plan, last_gain = r, plan or decode(ci, genes, unit, snapshot, params.join), generation
+        history.append(best_rank)
 
     improve()
     n_el, n_mut = params.n_elite, params.n_mutants
 
     def stop() -> bool:
         return (len(population) <= n_el or (params.generations is not None and generation >= params.generations)
-                or (params.patience is not None and generation - last_gain >= params.patience) or out_of_time())
+                or (params.patience is not None and generation - last_gain >= params.patience) or out_of_time()
+                or (params.target is not None and best_rank <= params.target))
 
     while not stop():
         elite, rest = population[:n_el], population[n_el:]
-        children = []
+        vectors = []
         for i in range(params.population - n_el):
             if i < n_mut:
-                genes = random_vector()
+                vectors.append(random_vector())
             else:
                 a, b = rng.choice(elite)[1], rng.choice(rest)[1]
-                genes = [x if rng.random() < params.inherit else y for x, y in zip(a, b, strict=True)]
-            children.append(scored(genes))
-            if out_of_time():  # a cut generation: its children compete with the old population
-                break
+                vectors.append([x if rng.random() < params.inherit else y for x, y in zip(a, b, strict=True)])
+        children = scored_all(vectors)  # serial: cut at the time limit; its children compete with the old population
         if len(children) < params.population - n_el:
             population = sorted(population + children, key=lambda s: s[0])[:params.population]
         else:
@@ -220,20 +255,21 @@ def solve_ga(
             generation += 1
         improve()
     assert best_plan is not None  # the first rule plan is always decoded
-    return GaResult(best_plan, best_rank[1], generation, evaluations, tuple(history), best_rank[0])
+    return GaResult(best_plan, best_rank, generation, evaluations, tuple(history), out_of_time())
 
 
-def ga_planner(objective: Objective = MAKESPAN, params: GaParams | None = None, change_budget: int | None = None):
+def ga_planner(objective: Objective = MAKESPAN, params: GaParams | None = None):
     """Planner for the complete rescheduling: planner(ci, snapshot, current_plan) -> new complete plan. The current
-    (repaired) plan is the warm start and the reference of the change budget. Use a time limit in the DES."""
+    (repaired) plan is the warm start. Use a time limit in the DES."""
+    if params is not None:
+        warm_workers(params.workers)
 
     def planner(ci: CompiledInstance, snapshot: Snapshot, current: Sequence[Assignment]) -> Plan:
-        result = solve_ga(ci, objective, params, snapshot, current, change_budget)
+        result = solve_ga(ci, objective, params, snapshot, current)
         planner.last = {"generations": result.generations, "evaluations": result.evaluations,
-                        "value": result.value, "over_budget": result.over_budget,
-                        # the time limit stopped it before the generation limit (as CP-SAT's wall_limited)
-                        "wall_limited": params is None or params.generations is None
-                        or result.generations < params.generations}
+                        "value": result.value,
+                        # the time limit stopped it (as CP-SAT's wall_limited)
+                        "wall_limited": result.timed_out}
         return result.plan
 
     return planner

@@ -10,8 +10,8 @@ left. A node's children are the ω best candidates by the rollout rule, tried in
 own), so the first iteration finishes as the rollout rule does. The rollout rule is the best joint rule plan (the tree
 also picks machines). The incumbent starts with the current plan (decoded as the GA does) and the 15 rule plans, so
 the result is never worse than the best rule; it is the best plan of all rollouts. Values are normalized to [0, 1]
-over the values seen in this search (own). With a change budget a plan ranks first by its changes beyond it, as in
-the GA. No randomness: ties go to the rollout rule's order, so a run without time limit always gives one plan.
+over the values seen in this search (own). No randomness: ties go to the rollout rule's order, so a run without time
+limit always gives one plan.
 
 The root keeps a checkpoint of the dispatcher before its decision (`dispatch_until`): every rollout resumes from
 it instead of replaying the committed decisions, and a commitment advances it by one decision (math/11 §5).
@@ -33,7 +33,7 @@ from simulation.planners.dispatching import (
     dispatch_plan,
     dispatch_until,
 )
-from simulation.planners.ga import budget_excess, decode, encode
+from simulation.planners.ga import decode, encode
 
 if TYPE_CHECKING:
     from simulation.sim.snapshot import Snapshot
@@ -71,7 +71,6 @@ class MctsResult:
     decisions: int  # decisions fixed by root commitment
     rollout_rule: str  # the joint sequencing rule that finishes every rollout
     wall_limited: bool  # the time limit ended the search before every decision was fixed
-    over_budget: int = 0  # machine changes beyond the change budget
 
 
 @dataclass(slots=True)
@@ -85,24 +84,20 @@ class _Node:
 
 def solve_mcts(
     ci: CompiledInstance, objective: Objective, params: MctsParams | None = None, snapshot: Snapshot | None = None,
-    current: Sequence[Assignment] | None = None, change_budget: int | None = None,
+    current: Sequence[Assignment] | None = None,
 ) -> MctsResult:
-    """The best plan the search finds (module docstring). `current`: warm start and reference of `change_budget`."""
+    """The best plan the search finds (module docstring). `current`: warm start."""
     start, params = time.perf_counter(), params or MctsParams()
-    frozen = {(f.order_id, f.op_id) for f in snapshot.frozen} if snapshot else set()
-    before = {(a.order_id, a.op_id): a.machine for a in current or ()}
-    weight = objective.spread(ci) + 1  # one change beyond the budget outweighs any objective difference
     evaluations = 0
-    best: tuple[tuple[int, int], Plan] | None = None
+    best: tuple[int, Plan] | None = None
 
     def evaluate(plan: Plan) -> float:
         nonlocal evaluations, best
         evaluations += 1
-        rank = budget_excess(plan.assignments, before, frozen, change_budget), objective.evaluate(
-            ci, plan.assignments, plan.breaks)
-        if best is None or rank < best[0]:
-            best = rank, plan
-        return float(rank[0] * weight + rank[1])
+        value = objective.evaluate(ci, plan.assignments, plan.breaks)
+        if best is None or value < best[0]:
+            best = value, plan
+        return float(value)
 
     if current is not None:
         evaluate(decode(ci, encode(ci, current), 0, snapshot))
@@ -188,17 +183,17 @@ def solve_mcts(
         at_root = dispatch_until(ci, seq, None, snapshot, to_key, 1, at_root, overtime_option=option)
         root, committed = root.children[key], committed + 1
     assert best is not None  # the rule plans are always evaluated
-    return MctsResult(best[1], best[0][1], evaluations, committed, rollout, wall_limited, best[0][0])
+    return MctsResult(best[1], best[0], evaluations, committed, rollout, wall_limited)
 
 
-def mcts_planner(objective: Objective = MAKESPAN, params: MctsParams | None = None, change_budget: int | None = None):
+def mcts_planner(objective: Objective = MAKESPAN, params: MctsParams | None = None):
     """Planner for the complete rescheduling: planner(ci, snapshot, current_plan) -> new complete plan. The current
-    (repaired) plan is the warm start and the reference of the change budget."""
+    (repaired) plan is the warm start."""
 
     def planner(ci: CompiledInstance, snapshot: Snapshot, current: Sequence[Assignment]) -> Plan:
-        result = solve_mcts(ci, objective, params, snapshot, current, change_budget)
+        result = solve_mcts(ci, objective, params, snapshot, current)
         planner.last = {"evaluations": result.evaluations, "decisions": result.decisions, "value": result.value,
-                        "rollout_rule": result.rollout_rule, "over_budget": result.over_budget,
+                        "rollout_rule": result.rollout_rule,
                         "wall_limited": result.wall_limited}
         return result.plan
 

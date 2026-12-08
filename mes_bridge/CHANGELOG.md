@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+- Merge of the thesis `main` (2026-12-08): `state.with_frozen_horizon` chooses its operations with the thesis's
+  `control.stability.frozen_keys` (not overdue, predecessors started or fixed, a batch whole, a prefix per machine)
+  and keeps a planned break only from t on and clear of started work, as `stable_planner` does; the bridge's own rule
+  of 8.5 is gone. Main's bridge called `sim.snapshot.with_frozen_horizon` alone, which froze yesterday's operations
+  and breaks before t (C6; `test_the_next_day_plans_without_the_phantoms_of_yesterday`). `uv.lock`: the thesis's
+  new dependency `joblib`.
 - Demo scenario, overtime check (2026-12-01, user): after the overrun print (step 7), both variants' attended steps
   must lie inside the day plus overtime, from the problem's calendar as the bridge maps it; the detail counts the
   steps in overtime. The scenario runs on the wall clock, so it cannot force a repair into overtime: 34 / 34 passed
@@ -36,6 +42,10 @@
   operations changed; every other automatic step uses `solver`. The frozen horizon is now the longest solve
   (`max_solve_seconds`), not one time limit. `scheduler.json` (GA reschedules, CP-SAT plans arrivals and proposals)
   is the image's configuration; before, the image planned everything with the rule.
+- Thesis changes (2026-11-28): `policy.change_budget` is removed (the thesis dropped the change budget; a config
+  with it is now rejected as an unknown key). `cpsat_planner` without a solution returns its own rule plan with
+  status `FALLBACK` (and `solver_status`); the solver reads that as no plan and uses its configured rule, as before.
+  `with_frozen_horizon` now calls the thesis's `simulation.sim.snapshot.with_frozen_horizon`.
 
 - Docker image for the MES (2026-11-27): `Dockerfile` (built from the repository root, both packages installed
   non-editable, runs `mes_bridge.runner` as a non-root user, state in the volume `/data`, secrets only from the
@@ -52,12 +62,12 @@
   `next_wake` after `RETRY`); a requested proposal starts even when the automatic step fails (`Runner.tick`); a
   restart with assignments resumes instead of replanning completely (`MesFactory.refresh` takes the pins after a
   restore as the baseline; shortcut: a pin changed while the bridge was down counts only with the next change); a
-  discarded proposal's CP-SAT solve also stops between two objective levels (thesis, protocol (117)).
+  discarded proposal's CP-SAT solve also stops between two objective levels (thesis, protocol (134)).
 - Demo (slice 7, task 7.7): `demo_config.json`'s thorough profile at 30 s per level (was 60), so a proposal takes at
   most 2.5 min (measured 125-148 s); `DEMO.md` step 8 walks the planned nesting flow, and the scenario count is now
   32 checks.
 - A discarded proposal stops its solve (user 2026-11-24): the BOUND runner's `ProposalWorker` and the thorough
-  planner share a `threading.Event`, the thesis CP-SAT stop hook (`cpsat_planner(stop=)`, protocol (116)). While a
+  planner share a `threading.Event`, the thesis CP-SAT stop hook (`cpsat_planner(stop=)`, protocol (133)). While a
   solve runs, each step asks the MES about its proposal; once it is no longer SOLVING (discarded, or replaced by a new
   request) the event is set, CP-SAT ends at once, and nothing is reported (`Stopped`; no rule fallback in
   `SolverConfig.planner`). The GA runs to its limit (shortcut). Tests: `test_proposals.py`, `test_config.py`.

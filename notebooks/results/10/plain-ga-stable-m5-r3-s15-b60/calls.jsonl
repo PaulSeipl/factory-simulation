@@ -1,0 +1,7 @@
+{"t": 1680, "seconds": 75.0, "status": null, "levels": null, "hint": null, "orders": 8, "phantom_ops": 0, "generations": 89, "value": 0, "frozen": 35, "broken": 0}
+{"t": 3120, "seconds": 75.0, "status": null, "levels": null, "hint": null, "orders": 12, "phantom_ops": 0, "generations": 67, "value": 0, "frozen": 19, "broken": 0}
+{"t": 4560, "seconds": 75.0, "status": null, "levels": null, "hint": null, "orders": 16, "phantom_ops": 0, "generations": 49, "value": 0, "frozen": 46, "broken": 0}
+{"t": 6000, "seconds": 75.0, "status": null, "levels": null, "hint": null, "orders": 20, "phantom_ops": 0, "generations": 39, "value": 0, "frozen": 34, "broken": 0}
+{"t": 10320, "seconds": 75.1, "status": null, "levels": null, "hint": null, "orders": 24, "phantom_ops": 0, "generations": 39, "value": 0, "frozen": 90, "broken": 0}
+{"t": 11760, "seconds": 75.1, "status": null, "levels": null, "hint": null, "orders": 28, "phantom_ops": 0, "generations": 30, "value": 0, "frozen": 31, "broken": 0}
+{"t": 13200, "seconds": 75.1, "status": null, "levels": null, "hint": null, "orders": 32, "phantom_ops": 0, "generations": 27, "value": 0, "frozen": 69, "broken": 0}

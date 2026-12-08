@@ -98,7 +98,9 @@ class CarrierGeneratorParams(BaseModel):
     count_range: tuple[PositiveInt, PositiveInt] = (1, 7)  # uniform; (1, 7) has median 4
     # instead of uniform: log-normal with this median and sigma of ln n, rounded and clipped to count_range
     count_lognormal: tuple[PositiveFloat, PositiveFloat] | None = None
+    sizes: tuple[PositiveInt, ...] | None = None  # given size per order (scripted day variants); None: drawn
     carrier_capacity: PositiveInt = 12  # size units per carrier
+    carrier_by_due_date: bool = False  # True: a carrier holds only orders of one due date (user 2026-11-26)
     carriers_per_run: PositiveInt = 4
     run_capacity: PositiveInt | None = None  # size units per run (dental: telescopes per print); None: no limit
     run_step: str = "print"  # carrier step executed in runs
@@ -157,6 +159,11 @@ class CarrierGeneratorParams(BaseModel):
         if self.count_lognormal is not None and not lo <= self.count_lognormal[0] <= hi:
             raise ValueError(f"count_lognormal median {self.count_lognormal[0]} outside count_range "
                              f"{list(self.count_range)}")
+        if self.sizes is not None:
+            if len(self.sizes) != self.n_orders:
+                raise ValueError(f"sizes gives {len(self.sizes)} orders, n_orders is {self.n_orders}")
+            if outside := sorted({n for n in self.sizes if not lo <= n <= hi}):
+                raise ValueError(f"sizes {outside} outside count_range {list(self.count_range)}")
         if self.run_capacity is not None and self.run_capacity < self.carrier_capacity:
             raise ValueError(f"run_capacity {self.run_capacity} below carrier_capacity {self.carrier_capacity}: a full "
                              "carrier would fit no run")
@@ -200,7 +207,8 @@ class CarrierGeneratorParams(BaseModel):
 
 
 _LATER_DEFAULTS = {"count_lognormal": None, "run_capacity": None, "unit_base": 0, "no_machine": (),
-                   "base_durations": {}, "setup_per_carrier": 0, "removal_per_carrier": 0, "s_batch_steps": {}}
+                   "base_durations": {}, "setup_per_carrier": 0, "removal_per_carrier": 0, "s_batch_steps": {}, "sizes": None,
+                   "carrier_by_due_date": False}
 
 
 def generate_carrier_instance(params: CarrierGeneratorParams) -> Instance:
@@ -239,6 +247,8 @@ def generate_carrier_instance(params: CarrierGeneratorParams) -> Instance:
             median, sigma = params.count_lognormal
             n = min(max(math.floor(rng.lognormvariate(math.log(median), sigma) + 0.5), params.count_range[0]),
                     params.count_range[1])
+        if params.sizes is not None:  # after the draw, so the random stream of the durations stays the same
+            n = params.sizes[i - 1]
         times = {params.run_step: params.unit_base + n * params.unit_time} if params.unit_time else {}
         times |= {s: pc.part_base + n * pc.unit_time for s, pc in per_part[params.carried_type].items()}
         counted = {s: pc.part_base + pc.unit_time for s, pc in per_part[params.counted_type].items()}
@@ -287,7 +297,7 @@ def generate_carrier_instance(params: CarrierGeneratorParams) -> Instance:
 
 def nest(orders: list[dict], params: CarrierGeneratorParams, prefix: str = "") -> tuple[list[dict], list[dict]]:
     """Nesting emulation (math/21_instance-generator.md §4a): earliest due date first (then release, then index),
-    carriers filled in sequence up to the capacity, consecutive carriers form a run; with blanks the counted parts
+    carriers filled in sequence up to the capacity (with `carrier_by_due_date` a new carrier for each due date), consecutive carriers form a run; with blanks the counted parts
     next fit in the same order (an order may span two blanks). `orders`: dicts with id, size, release and maybe
     due_date; `prefix` keeps IDs unique when several nesting batches are nested separately (math/07).
     Returns carriers (plates, then blanks) and runs."""
@@ -295,12 +305,14 @@ def nest(orders: list[dict], params: CarrierGeneratorParams, prefix: str = "") -
                                                                          io[0]))]
     carriers: list[dict] = []
     load = params.carrier_capacity
+    due = None
     for o in nesting:
-        if load + o["size"] > params.carrier_capacity:
+        if load + o["size"] > params.carrier_capacity or (params.carrier_by_due_date and o.get("due_date") != due):
             carriers.append({"id": f"{prefix}C{len(carriers) + 1}", "parts": []})
             load = 0
         carriers[-1]["parts"].append([o["id"], "c"])
         load += o["size"]
+        due = o.get("due_date")
     size = {o["id"]: o["size"] for o in nesting}
     groups: list[list[dict]] = []
     run_load = 0

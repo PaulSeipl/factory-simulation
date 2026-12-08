@@ -138,9 +138,11 @@ class SolverConfig(_Model):
             try:
                 plan = inner(ci, snapshot, current)
                 reason = None if len(plan.assignments) == ci.n_ops else f"{len(plan.assignments)} of {ci.n_ops} planned"
+                if (getattr(inner, "last", None) or {}).get("status") == "FALLBACK":  # cpsat_planner's own rule plan
+                    reason = f"CP-SAT {inner.last['solver_status']}"
             except Stopped:
                 raise  # nobody wants the plan: no fallback either
-            except (RuntimeError, ValueError) as e:  # cpsat_planner raises without a solution
+            except (RuntimeError, ValueError) as e:  # a solver error; no solution is the FALLBACK above
                 plan, reason = None, str(e)
             planner.last = getattr(inner, "last", None)  # the solver's report of this call (status, limits)
             if reason is None:
@@ -159,7 +161,6 @@ class PolicyConfig(_Model):
     max_makespan_change: PositiveInt | None = None
     max_shift: PositiveInt | None = None
     max_mean_shift: float | None = Field(default=None, gt=0)
-    change_budget: int | None = Field(default=None, ge=0)
     period: PositiveInt | None = None  # safety net: a complete rescheduling at least this often
     early_finish: PositiveInt | None = None
     # the repair may move a step into overtime up to the overtime window; off, a step planned in overtime that moves

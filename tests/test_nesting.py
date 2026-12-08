@@ -102,6 +102,9 @@ def test_average_daily_capacity_by_hand():
     # Monday-Thursday capped at the next 08:00 (1440), Friday 690 + 1240 = 1930; average (4 * 1440 + 1930) / 5
     assert average_daily_capacity(Calendar(), 1240) == pytest.approx((4 * 1440 + 1930) / 5)
     assert average_daily_capacity(Calendar(), 300) == pytest.approx(690 + 300)
+    # without overtime the last start is 17:30 (570 min after shift start)
+    assert average_daily_capacity(Calendar(), 300, overtime=False) == pytest.approx(570 + 300)
+    assert average_daily_capacity(Calendar(), 195, machines=2, overtime=False) == pytest.approx(2 * (570 + 195))
 
 
 def test_default_order_load_by_hand():
@@ -188,3 +191,107 @@ def test_run_one_without_backlog_and_without_norm(tmp_path):
                                                          backlog=0), seeds=(1,), policies={"rule": {"planner": "rule"}})
     row = run_one(config, "rule", 1, tmp_path)
     assert row["start_status"] == "EMPTY" and row["orders"] >= 1
+
+
+# --- capacity signal (N1), source "plan" (user 2026-12-01) -------------------------------------------------------
+
+
+def signal_norm(**changes):
+    from simulation.arrival_generator import ReleaseNorm
+
+    return ReleaseNorm(**{"source": "plan", "machines": ("mill1",), "capacity_per_day": 1000, "window_days": 2,
+                          "default_load": 500, "forecast": dict.fromkeys(range(5), 1.0), "printers": ("print1",),
+                          "print_run": 300} | changes)
+
+
+def signal_case(extra=()):
+    """Nesting at t = 240 (Monday 12:00, the calendar starts at 08:00), the next one at 1680; window [0, 2880)."""
+    from simulation.model.schedule import Assignment
+    from simulation.sim.snapshot import FrozenOperation, Snapshot
+
+    nesting = Nesting(params(norm=signal_norm()))
+    plan = [Assignment(order_id="a", op_id="x", machine="mill1", start=0, end=100),  # done, realized [0, 120)
+            Assignment(order_id="a", op_id="y", machine="mill1", start=120, end=300),  # running, expected end 400
+            Assignment(order_id="a", op_id="z", machine="mill1", start=400, end=700),  # planned: 300
+            Assignment(order_id="b", op_id="w", machine="mill1", start=2800, end=3000),  # 80 inside the window
+            Assignment(order_id="b", op_id="p", machine="print1", start=200, end=1000), *extra]
+    snap = Snapshot(instance="x", t=240, frozen=(
+        FrozenOperation(order_id="a", op_id="x", machine="mill1", start=0, end=120, running=False),
+        FrozenOperation(order_id="a", op_id="y", machine="mill1", start=120, end=400, running=True)))
+    return nesting, plan, snap
+
+
+def test_signal_by_hand():
+    # used 120 + 280 + 300 + 80 = 780 minutes; reserve: one forecast order for the nesting at 1680 = 500;
+    # capacity 2 * 1000 - 500 = 1500 = 12 telescopes (500 / 4 = 125 minutes each); free 720 = 5.76 telescopes;
+    # the printer is free from 1000 on (a night), so from the shift start 1440, before the next nesting at 1680
+    nesting, plan, snap = signal_case()
+    assert nesting.budget(240, 1680, plan, snap) == pytest.approx((5.76, 12.0))
+
+
+def test_signal_without_a_print_gap_binds_by_timing_only():
+    # a second print [1100, 1800): the gap 1000-1100 is shorter than the print run of 300, the next one starts at
+    # 1800, after the next nesting at 1680, so the budget is 0
+    from simulation.model.schedule import Assignment
+
+    nesting, plan, snap = signal_case([Assignment(order_id="c", op_id="p", machine="print1", start=1100, end=1800)])
+    assert nesting.budget(240, 1680, plan, snap) == pytest.approx((0.0, 12.0))
+
+
+def test_signal_print_gap_must_start_in_a_shift():
+    # a second print [1500, 2000): the gap 1000-1500 is long enough, but 1000 is Tuesday 00:40, a night; the first
+    # shift start after it, 1440 (Tuesday 08:00), leaves 60 minutes; the next start, 2000, is after the nesting at 1680
+    from simulation.model.schedule import Assignment
+
+    nesting, plan, snap = signal_case([Assignment(order_id="c", op_id="p", machine="print1", start=1500, end=2000)])
+    assert nesting.budget(240, 1680, plan, snap) == pytest.approx((0.0, 12.0))
+
+
+def test_signal_with_phantoms_reserves_what_the_later_phantoms_occupy():
+    # phantoms of today's nesting (240) are replaced by the orders bound now and do not count, not even their print;
+    # the phantom of the nesting at 1680 occupies [2700, 2880) of the window = 180: capacity 1820 = 14.56 telescopes,
+    # free 1820 - 780 = 1040 = 8.32 telescopes
+    from types import SimpleNamespace
+
+    from simulation.model.schedule import Assignment
+
+    nesting, plan, snap = signal_case()
+    nesting.phantom_planner = SimpleNamespace(phantoms=[
+        Assignment(order_id="F240_1", op_id="m", machine="mill1", start=500, end=900),
+        Assignment(order_id="F240R1", op_id="print", machine="print1", start=1000, end=1600),
+        Assignment(order_id="F1680C1", op_id="m", machine="mill1", start=2700, end=3200)])
+    assert nesting.budget(240, 1680, plan, snap) == pytest.approx((8.32, 14.56))
+
+
+def test_the_norm_serializes_as_before_the_signal():
+    # the configuration hashes of the (N5) runs stay valid
+    norm = signal_norm(source="wip", printers=(), print_run=0)
+    assert set(norm.model_dump()) == {"machines", "capacity_per_day", "window_days", "default_load", "forecast"}
+    assert "source" in signal_norm().model_dump()
+
+
+@pytest.mark.parametrize(("changes", "message"), [
+    ({"printers": ()}, r"needs printers and print_run"),
+    ({"print_run": 0}, r"needs printers and print_run"),
+    ({"source": "wip"}, r"belong to the capacity signal"),
+    ({"source": "free"}, r"source"),
+])
+def test_invalid_signal_rejected(changes, message):
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError, match=message):
+        signal_norm(**changes)
+
+
+def test_signal_during_the_run_every_order_arrives_by_its_due_date():
+    # a tight capacity on purpose (one default order a day), as in the norm test above
+    load, _ = default_order_load(BASE, MILLS)
+    norm = signal_norm(machines=MILLS, capacity_per_day=load, default_load=load, window_days=1,
+                       printers=("print1", "print2"),
+                       print_run=default_order_load(BASE, ("print1", "print2"))[0])
+    inst, _ = run_static(params(seed=2))
+    nesting, _ = run_nesting(params(norm=norm, seed=2))
+    free = {o.id: o.arrival for o in inst.orders}
+    assert nesting.done
+    assert all(free[o.id] <= o.arrival <= o.due_date for o in nesting.instance().orders)
+    assert any(o.arrival > free[o.id] for o in nesting.instance().orders)  # the signal binds in this setting

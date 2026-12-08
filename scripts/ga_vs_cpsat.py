@@ -54,20 +54,18 @@ def levels(c, assignments, breaks):
 
 for i, (a, k) in enumerate(calls):
     c, objective, params, snapshot, current, *rest = a
-    budget = rest[0] if rest else k.get("change_budget")
     n_free = c.n_ops - len(snapshot.frozen)
     for pop, gens in GA:
         t0 = time.perf_counter()
         r = orig(c, objective, G.GaParams(population=pop, generations=gens, time_limit=None, seed=1), snapshot,
-                 current, budget)
+                 current)
         print(json.dumps({"call": i + 1, "free": n_free, "planner": f"ga {pop}x{gens}",
                           "wall": round(time.perf_counter() - t0, 2),
                           "levels": levels(c, r.plan.assignments, r.plan.breaks)}), flush=True)
     for dt in CPSAT:
         t0 = time.perf_counter()
         try:
-            r = solve(c, objective, 120.0, 1, 1, hint=current, snapshot=snapshot, reference=current,
-                      change_budget=budget, deterministic_time=dt)
+            r = solve(c, objective, 120.0, 1, 1, hint=current, snapshot=snapshot, deterministic_time=dt)
             status, lv = r.status, levels(c, r.schedule, r.breaks) if r.schedule else None
         except RuntimeError as e:  # a level without a solution within the limit
             status, lv = f"failed: {e}", None

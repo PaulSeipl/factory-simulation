@@ -1,0 +1,67 @@
+{
+ "config": {
+  "mode": "phantom-loaded",
+  "measure": 5,
+  "runout": 3,
+  "sec": 15,
+  "buffer": 60,
+  "seed": 1,
+  "phantom_days": 4,
+  "window": 5,
+  "workers": 12
+ },
+ "seconds": 296,
+ "violations": 0,
+ "metrics": {
+  "makespan": 21751,
+  "total_tardiness": 5400,
+  "tardy_days": 4,
+  "overtime": 0
+ },
+ "mill_wip": [
+  [
+   240,
+   1018
+  ],
+  [
+   1680,
+   293
+  ],
+  [
+   3120,
+   840
+  ],
+  [
+   4560,
+   1558
+  ],
+  [
+   6000,
+   1765
+  ],
+  [
+   10320,
+   1947
+  ],
+  [
+   11760,
+   1965
+  ],
+  [
+   13200,
+   2034
+  ],
+  [
+   14640,
+   2206
+  ],
+  [
+   16080,
+   1329
+  ],
+  [
+   20400,
+   495
+  ]
+ ]
+}

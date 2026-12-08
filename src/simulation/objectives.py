@@ -10,7 +10,7 @@ and the bound stays a valid lower bound. See math/01_basic-fjsp.md, section 4, a
 import math
 from collections import defaultdict
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 
 from ortools.sat.python import cp_model
@@ -298,6 +298,16 @@ def _tardy_orders(ci: CompiledInstance, schedule: Sequence[Assignment], _breaks=
 TOTAL_TARDINESS = Objective(
     name="total_tardiness", evaluate=_total_tardiness, cpsat=_tardiness_cpsat, spread=_tardiness_spread,
 )
+def _completion_cpsat(model, ci, _starts, ends, horizon, _cal=None):
+    cks = _order_end_vars(model, ci, ends, horizon)
+    return sum(cks[k] for k in _due_orders(ci))
+
+
+TOTAL_COMPLETION = Objective(  # sum_k C_k over the orders with a due date (math/06 (O9)): rewards finishing early
+    name="total_completion",
+    evaluate=lambda ci, schedule, _breaks=(): sum(_order_ends(ci, schedule)[k] for k in _due_orders(ci)),
+    cpsat=_completion_cpsat, spread=lambda ci: len(_due_orders(ci)) * horizon_bound(ci),
+)
 TARDY_ORDERS = Objective(
     name="tardy_orders", evaluate=_tardy_orders, cpsat=_tardy_orders_cpsat,
     spread=lambda ci: len(_due_orders(ci)),
@@ -523,6 +533,101 @@ def worker_objective_with_slack(buffer: int) -> Objective:
     """Tardiness strictly first, then the cutoff buffer, then overtime, breaks and the activity clock (user
     2026-11-11): five levels, solved one after another by CP-SAT."""
     return lexicographic(TOTAL_TARDINESS, cutoff_slack(buffer), OVERTIME, BREAK_PENALTY, ACTIVE_MAKESPAN)
+
+
+def on_orders(objective: Objective, keep: Callable[[str], bool], label: str) -> Objective:
+    """`objective` over the orders whose ID passes `keep`: the others count as orders without due date (math/33,
+    phantoms: real and forecast orders on separate levels, user 2026-11-26). 0 if no such order has a due date."""
+    last: list = [None, None]  # (instance, view), by identity as in `_over`
+
+    def view(ci: CompiledInstance) -> CompiledInstance | None:
+        if last[0] is not ci:
+            due = tuple(d if keep(k) else None for k, d in zip(ci.order_ids, ci.due_date, strict=True))
+            last[:] = [ci, replace(ci, due_date=due) if any(d is not None for d in due) else None]
+        return last[1]
+
+    return Objective(
+        name=f"{objective.name}[{label}]",
+        evaluate=lambda ci, s, breaks=(): 0 if (v := view(ci)) is None else objective.evaluate(v, s, breaks),
+        cpsat=lambda model, ci, starts, ends, horizon, cal=None: (
+            0 if (v := view(ci)) is None else objective.cpsat(model, v, starts, ends, horizon, cal)),
+        spread=lambda ci: 0 if (v := view(ci)) is None else objective.spread(v),
+    )
+
+
+def promise_tardiness(promises: dict[str, int]) -> Objective:
+    """Tardiness against the promised shipping cutoff d^pr_k instead of the due date (math/05 §6, user 2026-11-28:
+    a real order's delivery date may move earlier, not later): missed cutoffs after the promise, over the orders in
+    `promises`; the others count as without due date. `promises` is read at every evaluation, so the caller may add
+    promises between planner calls (`control.stability.stable_planner`)."""
+    last: list = [None, None, None]  # (instance, due dates, view), by identity as in `_over`
+
+    def view(ci: CompiledInstance) -> CompiledInstance | None:
+        due = tuple(promises.get(k) for k in ci.order_ids)
+        if last[0] is not ci or last[1] != due:
+            last[:] = [ci, due, replace(ci, due_date=due) if any(d is not None for d in due) else None]
+        return last[2]
+
+    return Objective(
+        name="promise_tardiness",
+        evaluate=lambda ci, s, breaks=(): 0 if (v := view(ci)) is None else TOTAL_TARDINESS.evaluate(v, s, breaks),
+        cpsat=lambda model, ci, starts, ends, horizon, cal=None: (
+            0 if (v := view(ci)) is None else TOTAL_TARDINESS.cpsat(model, v, starts, ends, horizon, cal)),
+        # over all orders, not only the promised ones: the weights of `lexicographic` are cached per instance, while
+        # promises are added between calls
+        spread=lambda ci: len(ci.order_ids) * (horizon_bound(ci) // DAY + 1 if ci.calendar else horizon_bound(ci)),
+    )
+
+
+def phantom_objective(buffer: int, is_phantom: Callable[[str], bool],
+                      promises: dict[str, int] | None = None) -> Objective:
+    """Tardiness of the real orders, then of the phantoms, then overtime, then the cutoff buffer of the real orders
+    (user 2026-11-26: overtime may be booked for forecast orders; slack instead of the active makespan). With
+    `promises`, their tardiness follows the real tardiness (math/05 §6: below the due dates, so that keeping an old
+    promise never makes a new order late)."""
+    real = lambda k: not is_phantom(k)  # noqa: E731
+    promise = (promise_tardiness(promises),) if promises is not None else ()
+    return lexicographic(on_orders(TOTAL_TARDINESS, real, "real"), *promise,
+                         on_orders(TOTAL_TARDINESS, is_phantom, "phantom"),
+                         OVERTIME, on_orders(cutoff_slack(buffer), real, "real"))
+
+
+def buffer_first(buffer: int, is_phantom: Callable[[str], bool] = lambda _k: False,
+                 promises: dict[str, int] | None = None, phantoms: bool = False) -> Objective:
+    """math/06 (O11) (user 2026-12-02/03, protocol (163)): tardiness of the real orders, the promises, the phantom
+    tardiness (with `phantoms`), then the cutoff-buffer shortfall of the real orders above the overtime, and the total
+    completion of the real orders last: overtime may buy tardiness, promises and the buffer, never earlier completion
+    alone."""
+    real = lambda k: not is_phantom(k)  # noqa: E731
+    promise = (promise_tardiness(promises),) if promises is not None else ()
+    phantom = (on_orders(TOTAL_TARDINESS, is_phantom, "phantom"),) if phantoms else ()
+    return lexicographic(on_orders(TOTAL_TARDINESS, real, "real"), *promise, *phantom,
+                         on_orders(cutoff_slack(buffer), real, "real"), OVERTIME,
+                         on_orders(TOTAL_COMPLETION, real, "real"))
+
+
+def weighted(*terms: tuple[int, Objective]) -> Objective:
+    """sum_i kappa_i f_i as one level (math/06 (O9)): integer weights >= 0, at least one positive (CP-SAT needs
+    integer coefficients)."""
+    if not terms or any(not isinstance(w, int) or w < 0 for w, _ in terms) or not any(w for w, _ in terms):
+        raise ValueError(f"weights must be integers >= 0, at least one positive, got {[w for w, _ in terms]}")
+    return Objective(
+        name="+".join(f"{w}*{f.name}" for w, f in terms),
+        evaluate=lambda ci, s, breaks=(): sum(w * f.evaluate(ci, s, breaks) for w, f in terms),
+        cpsat=lambda model, ci, starts, ends, horizon, cal=None: sum(
+            w * f.cpsat(model, ci, starts, ends, horizon, cal) for w, f in terms if w),
+        spread=lambda ci: sum(w * f.spread(ci) for w, f in terms),
+    )
+
+
+def weighted_tail(buffer: int, keep: Callable[[str], bool] = lambda _k: True,
+                  kappa: tuple[int, int, int] = (5, 2, 1)) -> Objective:
+    """The last level of (O9) (user 2026-12-01): kappa_O * overtime + kappa_S * cutoff-buffer shortfall + kappa_C *
+    total completion, the last two over the orders passing `keep` (the real ones with phantoms). Default weights
+    (5, 2, 1): own setting, accepted by the user for a first test."""
+    kappa_o, kappa_s, kappa_c = kappa
+    return weighted((kappa_o, OVERTIME), (kappa_s, on_orders(cutoff_slack(buffer), keep, "real")),
+                    (kappa_c, on_orders(TOTAL_COMPLETION, keep, "real")))
 
 
 def worker_objective(theta_o: Fraction | int) -> Objective:

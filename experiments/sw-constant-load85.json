@@ -1,0 +1,398 @@
+{
+  "name": "sw-constant-load85",
+  "arrivals": {
+    "seed": 0,
+    "base": {
+      "seed": 1,
+      "name": "fidentis-schoene-welt",
+      "n_orders": 10,
+      "release_range": [
+        0,
+        0
+      ],
+      "route": "../data/routes/fidentis-schoene-welt.json",
+      "machines": {
+        "print": 1,
+        "mill": 2,
+        "oven": 1
+      },
+      "machine_pool": {
+        "mill_carrier": "mill",
+        "rework": "mill",
+        "mill_blank": "mill",
+        "mill_flipped": "mill"
+      },
+      "durations": {
+        "data_prep_sec": [
+          28,
+          28
+        ],
+        "data_prep_sec_mill": [
+          5,
+          5
+        ],
+        "print": [
+          76,
+          76
+        ],
+        "clean": [
+          6,
+          6
+        ],
+        "oven": [
+          51,
+          51
+        ],
+        "blast": [
+          5,
+          5
+        ],
+        "mill_carrier": [
+          28,
+          28
+        ],
+        "qm": [
+          4,
+          4
+        ],
+        "rework": [
+          64,
+          64
+        ],
+        "recheck": [
+          4,
+          4
+        ],
+        "saw": [
+          4,
+          4
+        ],
+        "support_removal": [
+          3,
+          3
+        ],
+        "grind": [
+          10,
+          10
+        ],
+        "steam": [
+          1,
+          1
+        ],
+        "polish_sec": [
+          5,
+          5
+        ],
+        "data_prep_pri": [
+          3,
+          3
+        ],
+        "mill_blank": [
+          57,
+          57
+        ],
+        "gegenbetten": [
+          8,
+          8
+        ],
+        "mill_flipped": [
+          55,
+          55
+        ],
+        "separate": [
+          10,
+          10
+        ],
+        "polish_pri": [
+          5,
+          5
+        ],
+        "finish_pri": [
+          2,
+          2
+        ],
+        "inspect": [
+          2,
+          2
+        ],
+        "document": [
+          2,
+          2
+        ],
+        "pack": [
+          2,
+          2
+        ]
+      },
+      "carried_type": "secondary",
+      "counted_type": "primary",
+      "count_range": [
+        2,
+        8
+      ],
+      "count_lognormal": [
+        4.0,
+        0.35
+      ],
+      "carrier_capacity": 10,
+      "carrier_by_due_date": true,
+      "carriers_per_run": 4,
+      "run_capacity": 40,
+      "run_step": "print",
+      "setup": 21,
+      "removal": 4,
+      "setup_per_carrier": 1,
+      "removal_per_carrier": 1,
+      "unit_time": 10,
+      "unit_base": 34,
+      "no_machine": [
+        "data_prep_sec",
+        "data_prep_sec_mill",
+        "support_removal",
+        "grind",
+        "steam",
+        "polish_sec",
+        "data_prep_pri",
+        "polish_pri",
+        "finish_pri",
+        "inspect",
+        "document",
+        "pack",
+        "clean",
+        "blast",
+        "qm",
+        "recheck",
+        "saw",
+        "gegenbetten",
+        "separate"
+      ],
+      "base_durations": {
+        "support_removal": 3,
+        "grind": 2,
+        "steam": 4,
+        "polish_sec": 2,
+        "data_prep_pri": 3,
+        "polish_pri": 2,
+        "finish_pri": 3,
+        "inspect": 3,
+        "document": 3,
+        "pack": 3
+      },
+      "estimator": {
+        "fixed": 15,
+        "share": 0.8
+      },
+      "batch_capacity": {
+        "oven": 2
+      },
+      "per_carrier": {
+        "mill_carrier": {
+          "setup": 5,
+          "removal": 5,
+          "unit_time": 7
+        },
+        "qm": {
+          "setup": 0,
+          "removal": 0,
+          "unit_time": 3,
+          "base": 3
+        },
+        "rework": {
+          "setup": 5,
+          "removal": 0,
+          "unit_time": 16
+        },
+        "recheck": {
+          "setup": 0,
+          "removal": 0,
+          "unit_time": 3,
+          "base": 3
+        },
+        "saw": {
+          "setup": 0,
+          "removal": 0,
+          "unit_time": 0,
+          "part_base": 3,
+          "base": 3
+        },
+        "mill_blank": {
+          "setup": 5,
+          "removal": 5,
+          "unit_time": 10
+        },
+        "gegenbetten": {
+          "setup": 0,
+          "removal": 0,
+          "unit_time": 1,
+          "base": 5
+        },
+        "mill_flipped": {
+          "setup": 5,
+          "removal": 0,
+          "unit_time": 7
+        },
+        "separate": {
+          "setup": 0,
+          "removal": 0,
+          "unit_time": 2,
+          "base": 2
+        }
+      },
+      "s_batch_steps": {
+        "support_removal": {
+          "setup": 3
+        },
+        "grind": {
+          "setup": 2
+        },
+        "steam": {
+          "setup": 4
+        },
+        "polish_sec": {
+          "setup": 2
+        },
+        "data_prep_pri": {
+          "setup": 3
+        },
+        "polish_pri": {
+          "setup": 2
+        },
+        "finish_pri": {
+          "setup": 3
+        },
+        "inspect": {
+          "setup": 3
+        },
+        "document": {
+          "setup": 3
+        },
+        "pack": {
+          "setup": 3
+        },
+        "clean": {
+          "setup": 3,
+          "capacity": 4
+        },
+        "blast": {
+          "setup": 1,
+          "capacity": 4
+        }
+      },
+      "blank_capacity": 20,
+      "due_date_tightness": [],
+      "workers": [
+        "A",
+        "B",
+        "C"
+      ],
+      "calendar": {
+        "origin": 480,
+        "shift_start": 480,
+        "shift_end": 1050,
+        "break_earliest": 720,
+        "break_latest": 780,
+        "break_length": 60,
+        "max_overtime": 120,
+        "cutoff": 720,
+        "working_days": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    "rates": {},
+    "window_days": 7,
+    "backlog": 4,
+    "due_working_days": 5
+  },
+  "days": {
+    "kind": "constant"
+  },
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "sigma": 0.2,
+  "q": 0.5,
+  "load_target": 0.85,
+  "buffer": 480,
+  "time_limit": 30.0,
+  "deterministic_time": 300.0,
+  "workers": 8,
+  "trigger_time_limit": 30.0,
+  "policies": {
+    "rule": {
+      "planner": "rule",
+      "max_work_shift": 120,
+      "max_night_loss": 60,
+      "early_finish": 30,
+      "max_buffer_loss": 60,
+      "stable": true
+    },
+    "cpsat": {
+      "planner": "cpsat",
+      "triggered": "cpsat",
+      "max_work_shift": 120,
+      "max_night_loss": 60,
+      "early_finish": 30,
+      "max_buffer_loss": 60,
+      "stable": true
+    },
+    "cpsat-phantoms": {
+      "planner": "cpsat",
+      "phantoms": "loaded",
+      "triggered": "cpsat",
+      "max_work_shift": 120,
+      "max_night_loss": 60,
+      "early_finish": 30,
+      "max_buffer_loss": 60,
+      "stable": true
+    },
+    "ga": {
+      "planner": "ga",
+      "patience": 20,
+      "max_work_shift": 120,
+      "max_night_loss": 60,
+      "early_finish": 30,
+      "max_buffer_loss": 60,
+      "stable": true
+    },
+    "ga-phantoms": {
+      "planner": "ga",
+      "patience": 20,
+      "phantoms": "loaded",
+      "max_work_shift": 120,
+      "max_night_loss": 60,
+      "early_finish": 30,
+      "max_buffer_loss": 60,
+      "stable": true
+    },
+    "cpsat-ga": {
+      "planner": "cpsat",
+      "triggered": "ga",
+      "patience": 20,
+      "max_work_shift": 120,
+      "max_night_loss": 60,
+      "early_finish": 30,
+      "max_buffer_loss": 60,
+      "stable": true
+    },
+    "cpsat-phantoms-ga": {
+      "planner": "cpsat",
+      "phantoms": "loaded",
+      "triggered": "ga",
+      "patience": 20,
+      "max_work_shift": 120,
+      "max_night_loss": 60,
+      "early_finish": 30,
+      "max_buffer_loss": 60,
+      "stable": true
+    }
+  }
+}

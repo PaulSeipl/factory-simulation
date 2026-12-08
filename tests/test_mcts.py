@@ -151,17 +151,9 @@ def test_reschedules_from_snapshots_in_the_des():
     # plan against the snapshot and raises if it is infeasible
     policy = ReschedulingPolicy(mcts_planner(params=FAST), max_makespan_change=0)
     replans = of_type(execute(TOY, PLAN, disturbed({"b1": 2.0}), policy), "REPLAN")
-    assert replans and all(d["accepted"] for d in replans)
+    assert replans
     assert all(not d["planner"]["wall_limited"] for d in replans)
 
-
-def test_change_budget_zero_keeps_every_machine():
-    # as for the GA (test_ga): b1 takes three times as long; with budget 0 the warm start keeps every machine and
-    # plans over the budget rank behind it
-    policy = ReschedulingPolicy(mcts_planner(params=FAST, change_budget=0), max_makespan_change=0, change_budget=0)
-    replans = of_type(execute(TOY, PLAN, disturbed({"b1": 3.0}), policy), "REPLAN")
-    assert replans and [(d["accepted"], d["changed_assignments"]) for d in replans] == [(True, 0)] * len(replans)
-    assert all(d["planner"]["over_budget"] == 0 for d in replans)
 
 
 @pytest.mark.parametrize(("params", "message"), [
