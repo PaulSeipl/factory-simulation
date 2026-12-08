@@ -217,7 +217,7 @@ per call. With `PolicyConfig.kappa` (2026-12-01) the weighted last level $f^{\ma
 [06](06_due-dates.md) (O9) follows: $\operatorname{lex}(T,\ T^{\mathrm{pr}},\ f^{\mathrm{w}})$, and the budget is
 split over these 2 or 3 levels. Assumption: the plan of a short call stays in force until the next trigger or arrival; the levels left
 out are optimized again at the next nesting or arrival call.
-With (O10) `objective = "flow"` the short call uses the full objective $\operatorname{lex}(\sum_k C_k,\ \sum \mathrm{ot})$ instead, and with (O11) `objective = "buffer_first"` its full objective ([06](06_due-dates.md), `experiment.py`: `short = objective if pc.objective is not None`).
+With (O10) `objective = "flow"` the short call uses the full objective $\operatorname{lex}(\sum_k C_k,\ \sum \mathrm{ot})$ instead, and with (O11) `objective = "buffer_first"` or (O12) `objective = "tardiness_overtime"` its full objective ([06](06_due-dates.md), `experiment.py`: `short = objective if pc.objective is not None`).
 
 **Equal wall clock per full call** (user 2026-12-02): with `ExperimentConfig.call_time_limit` the start plan and the
 full (nesting, arrival) calls of CP-SAT get that many seconds in total, split evenly over the levels of the policy's

@@ -235,7 +235,8 @@ only).
   Which objective a triggered call minimizes (`experiment.run_one`, as of 2026-12-08): by default the short
   objective, the real tardiness and, with the stability rule, the promise tardiness (the tardiness levels only); with
   `PolicyConfig.kappa` ([06](06_due-dates.md) (O9)) that short objective plus the weighted last level; with
-  `PolicyConfig.objective` `"flow"` or `"buffer_first"` ((O10), (O11)) the full objective of the other calls. These
+  `PolicyConfig.objective` `"flow"`, `"buffer_first"` or `"tardiness_overtime"` ((O10)–(O12)) the full objective of the
+  other calls. These
   calls also stop as soon as the incumbent has value 0 (`GaParams.target = 0`): this is a lower bound only of the
   tardiness levels, so with the short default objective the stop can fire, while under (O9)–(O11) the value includes
   $\sum_k C_k$ or the weighted tail and is not 0 in general (a weighted tail with $\kappa_C = 0$ could be), so the target does not fire there. CP-SAT stops at

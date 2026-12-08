@@ -248,7 +248,8 @@ In `experiment.run_one` with scripted days the objective is chosen by `PolicyCon
 overtime, buffer shortfall and total completion. With `objective = "buffer_first"` ((O11),
 `objectives.buffer_first(..., phantoms=True)`): real tardiness, promises, phantom tardiness (only with `pc.phantoms`),
 buffer shortfall, overtime and the total completion of the real orders, so the buffer stands above the overtime, the
-other way round than above. With `objective = "flow"` ((O10)): `lexicographic(TOTAL_COMPLETION, OVERTIME)`, without
+other way round than above. With `objective = "tardiness_overtime"` ((O12)): the same with real tardiness and
+overtime in one first level weighted by $\theta_O$, so no overtime level below. With `objective = "flow"` ((O10)): `lexicographic(TOTAL_COMPLETION, OVERTIME)`, without
 a tardiness level. Decided (user 2026-12-08): the slack stands before the overtime, as in (O7) and (O11); the Fidentis experiments use
 (O11) (protocol (176)). The overtime-first order of `phantom_objective` and the default branch stays in the code but
 is not used there; this section describes what the code does.
