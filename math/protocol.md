@@ -62,7 +62,7 @@ Decided (user, 2026-12-08, after the review):
 - A6: (N4) follows the code: load in telescopes, minute budget converted at $\psi^{\mathrm{def}}/n^{\mathrm{def}}$ minutes per telescope (linear approximation). Telescopes were chosen in step A (protocol (61)). Why step B converts instead of using mill minutes is not recorded.
 - "Gegenbetten" stays (case name, not used in the thesis).
 Open (user):
-- A1 decided (user 2026-12-08, via the session "Timo Vision Experimente"): slack before overtime, as in (O7) and (O11); the overtime-first order of `phantom_objective` and the default branch of `experiment.py` stays in the code but is not used in the Fidentis experiments. Noted in 05 §4 and 33 §4 in the follow-up commit.
+- A1 decided (user 2026-12-08, via the session "Timo Vision Experimente"): slack before overtime, as in (O7) and (O11); the overtime-first order of `phantom_objective` and the default branch of `experiment.py` stays in the code but is not used in the Fidentis experiments. Noted in 05 §4 and 33 §4 (d51d10b).
 - Decided later the same day (user):
   - The plan is written as its operation set $\mathcal{O}^{\mathrm{pl}}$, with $\mathcal{K}^{\mathrm{pl}}$ (23 (M10), notation).
   - The weekday is indexed by the day $\nu$, period 7 (07, 33, 06, notation); $w$ is free, and $w_j$ stays reserved.
