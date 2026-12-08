@@ -27,6 +27,7 @@ Formal model of the scheduling problem; basis for the modeling chapter of the th
 | [32_target-data-model.md](32_target-data-model.md) | Comparison with the target data model of the Adaptive Scheduler (diagrams; comparison of 2026-11-04, status per decision updated 2026-12-08): correspondence, decisions and todos (attended time, plate sets, capacity interface to nesting, s-batches, operations per part, workload balance); partly implemented in 04, 05, 08, 33. |
 | [33_order-release-interface.md](33_order-release-interface.md) | Scope note: arrival forecast and capacity reserve as parameters of order release (nesting), capacity signal from the plan, toy model of the daily cycle, workload-control sources; release quota, norm (N5) and phantoms in the plan (N6) implemented. |
 | [references.md](references.md) | All cited sources. |
+| [todo-thesis-review.md](todo-thesis-review.md) | Open math/ fixes found by the thesis review of section 4.2 (2026-12-08); delete once done. |
 | [protocol.md](protocol.md) | Working protocol: per pass the decisions, work, findings and open points, with references; newest first. |
 
 Numbering: `0x` model components, `1x` solution methods and simulation, `2x` data generation and experiments, `3x` literature notes and scope decisions.
