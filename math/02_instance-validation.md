@@ -177,4 +177,4 @@ Own; the rules follow from the model components cited in §3. Format conventions
 | 2026-11-12 | `c72a018` | Created: V0–V21 from the 64 checks of `instance.py`, `[Vn]` tags in the error messages, negative tests per rule. V20, V21 were V1, V2 in [07](07_order-arrivals.md). |
 | 2026-11-17 | `9f310fa`, `e9604c3` | Code only (document not updated then): V22 (carrier steps without a machine), V3 and V6 for carrier steps; `WorkerShare.rest` in V4, V5. Documented 2026-12-08. |
 | 2026-11-19 | `6a204ee` | V23 (s-batch steps, [08](08_serial-batches.md)); code from 2026-11-18. |
-| 2026-12-08 | uncommitted | Consistency pass (review/math-2026-12-07): V22 added, V3/V6 for carrier steps, rest in V4/V5, V17/V19 wording, V0–V23 and C0–C15, §5 mapping and test table completed (V22, V23), `\mathcal` typo in V1, commit hashes of the earlier rows. |
+| 2026-12-08 | f490ffe | Consistency pass (review/math-2026-12-07): V22 added, V3/V6 for carrier steps, rest in V4/V5, V17/V19 wording, V0–V23 and C0–C15, §5 mapping and test table completed (V22, V23), `\mathcal` typo in V1, commit hashes of the earlier rows. |

@@ -266,4 +266,4 @@ candidates.
 | 2026-11-22 | d09b517 | §5: rollouts resume from the root's checkpoint (`dispatch_until`); same plans, about 2× faster. |
 | 2026-11-22 | 7cb996b | §2, §3, §5b M4: overtime in the action (`MctsParams.overtime`, overtime candidates of the dispatcher); comparison rerun. |
 | 2026-11-28 | 5298a3a | Change budget removed (user). |
-| 2026-12-08 | uncommitted | Consistency pass (review/math-2026-12-07): overtime in the tree (§1), change-budget residue removed, stop rule, objectives of the experiments (§4), `MctsParams` signature with `overtime`, "tuned in M3" reworded, hint across levels solved (12), M1-M4 labels explained, commit hashes. |
+| 2026-12-08 | f490ffe | Consistency pass (review/math-2026-12-07): overtime in the tree (§1), change-budget residue removed, stop rule, objectives of the experiments (§4), `MctsParams` signature with `overtime`, "tuned in M3" reworded, hint across levels solved (12), M1-M4 labels explained, commit hashes. |

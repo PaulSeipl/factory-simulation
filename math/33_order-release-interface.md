@@ -249,8 +249,9 @@ overtime, buffer shortfall and total completion. With `objective = "buffer_first
 `objectives.buffer_first(..., phantoms=True)`): real tardiness, promises, phantom tardiness (only with `pc.phantoms`),
 buffer shortfall, overtime and the total completion of the real orders, so the buffer stands above the overtime, the
 other way round than above. With `objective = "flow"` ((O10)): `lexicographic(TOTAL_COMPLETION, OVERTIME)`, without
-a tardiness level. Which order of slack and overtime is the intended one is open (to be decided by the user); this
-section describes what the code does.
+a tardiness level. Decided (user 2026-12-08): the slack stands before the overtime, as in (O7) and (O11); the Fidentis experiments use
+(O11) (protocol (176)). The overtime-first order of `phantom_objective` and the default branch stays in the code but
+is not used there; this section describes what the code does.
 
 ## 5. Implementation in code
 
@@ -454,5 +455,6 @@ Checked in Zotero (collection MA), 2026-11-16; full references in [references.md
 | 2026-11-30 | 55c41e2 | §3 item 5: the hint is the plan of the real orders alone, no phantoms of the last plan (INFEASIBLE hint completion after disturbances, protocol (145)). |
 | 2026-12-01 | 896984f | (N7) capacity signal from the plan with phantoms, print gap (start within a shift), window 5 working days, implementation and smoke run (user decisions, protocol (148)). |
 | 2026-12-01 | 896984f | (N7) closed as explored, not pursued (user; reasons §6, protocol (150)). |
-| 2026-12-08 | uncommitted | Consistency pass (review/math-2026-12-07): status line (norm not in the main experiments), §2 symbol note, telescope defined, $\gamma$ with (N4), $M^{\mathrm{gate}}$ and $M^{\mathrm{prt}}$ defined, (N5) window and phantom-variant notes updated, `cases` line break fixed, §4 with the promise level and the objective branches of `experiment.run_one`, test counts, `job` wording, change-log hashes and order. |
-| 2026-12-08 | uncommitted | Symbol and term decisions (user 2026-12-08): $\hat\psi$ → $\psi^{\mathrm{def}}$; interval start $a$ → $t_1$ (N7); 'per batch' of the quota and the starvation test → per package; load unit of (N4) is the size in telescopes in both steps, the minute budget of (N5) converted at $\psi^{\mathrm{def}} / n^{\mathrm{def}}$ minutes per telescope (text followed the code, `control/nesting.py`; reason of the conversion not recorded). The cutoff element $c$ of $\Gamma$ stays, letter open (clash list in [notation.md](notation.md)). Weekday via the day index $\nu$: $Q^{\mathrm{nest}}_w$, $\tilde\mu(w)$, $\tilde\mu(w')$, $\tilde n_w$ → $Q^{\mathrm{nest}}_\nu$, $\tilde\mu(\nu)$, $\tilde\mu(\nu')$, $\tilde n_\nu$, periodic with period 7 (user 2026-12-08). |
+| 2026-12-08 | f490ffe | Consistency pass (review/math-2026-12-07): status line (norm not in the main experiments), §2 symbol note, telescope defined, $\gamma$ with (N4), $M^{\mathrm{gate}}$ and $M^{\mathrm{prt}}$ defined, (N5) window and phantom-variant notes updated, `cases` line break fixed, §4 with the promise level and the objective branches of `experiment.run_one`, test counts, `job` wording, change-log hashes and order. |
+| 2026-12-08 | f490ffe | Symbol and term decisions (user 2026-12-08): $\hat\psi$ → $\psi^{\mathrm{def}}$; interval start $a$ → $t_1$ (N7); 'per batch' of the quota and the starvation test → per package; load unit of (N4) is the size in telescopes in both steps, the minute budget of (N5) converted at $\psi^{\mathrm{def}} / n^{\mathrm{def}}$ minutes per telescope (text followed the code, `control/nesting.py`; reason of the conversion not recorded). The cutoff element $c$ of $\Gamma$ stays, letter open (clash list in [notation.md](notation.md)). Weekday via the day index $\nu$: $Q^{\mathrm{nest}}_w$, $\tilde\mu(w)$, $\tilde\mu(w')$, $\tilde n_w$ → $Q^{\mathrm{nest}}_\nu$, $\tilde\mu(\nu)$, $\tilde\mu(\nu')$, $\tilde n_\nu$, periodic with period 7 (user 2026-12-08). |
+| 2026-12-08 | uncommitted | A1 decided (user 2026-12-08): slack before overtime, noted in §4. |
