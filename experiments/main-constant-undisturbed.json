@@ -198,8 +198,8 @@
           "base": 3
         },
         "rework": {
-          "setup": 5,
-          "removal": 0,
+          "setup": 0,
+          "removal": 5,
           "unit_time": 16
         },
         "recheck": {
@@ -227,8 +227,8 @@
           "base": 5
         },
         "mill_flipped": {
-          "setup": 5,
-          "removal": 0,
+          "setup": 0,
+          "removal": 5,
           "unit_time": 7
         },
         "separate": {

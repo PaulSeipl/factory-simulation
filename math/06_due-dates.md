@@ -173,4 +173,4 @@ Under disturbances (as above, 10 seeds), $\mathrm{DDT}_k \in \{1, 1.2, 1.5\}$: $
 | 2026-12-08 | f490ffe | (O11): the "at any price" sentence made unambiguous (it means (O11), not the lexicographic objective, where overtime stands above the buffer); no change of the model (protocol (174)). |
 | 2026-12-08 | f490ffe | (O11) buffer first fixed as the objective of the Fidentis experiments (user 2026-12-08); stale "objective open" passages replaced (protocol (176)). |
 | 2026-12-08 | f490ffe | Precedence written with the sets $\operatorname{pred}(o)$, $\operatorname{succ}(o)$ ([notation](notation.md); $o'$ has no fixed role, user 2026-12-08). |
-| 2026-12-08 | uncommitted | (O12) tardiness and overtime first: (O11) with real T and overtime in one level weighted by $\theta_O$ (user, local sweep); protocol (179). |
+| 2026-12-08 | a333dc1 | (O12) tardiness and overtime first: (O11) with real T and overtime in one level weighted by $\theta_O$ (user, local sweep); protocol (179). |

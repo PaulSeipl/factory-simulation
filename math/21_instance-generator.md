@@ -106,13 +106,13 @@ existed, done 2026-11-19, §6), rounded:
 | HEAT_TREATMENT | `oven` (plate, p-batch of 2) | oven; worker prefix and suffix 20 | 220 |
 | MILL_PREP_SECONDARY, MILL_JOB_SECONDARY, SECONDARY_PLATE_REMOVAL | `mill_carrier` per plate | mill; setup, removal attended | 15 + 30 per telescope + 5 |
 | REWORK_CHECKOUT | `qm`, `recheck1`, `recheck2` (plate) | worker, no machine | 15 + 15 per telescope |
-| REWORK | `rework1`, `rework2` (plate) | mill; setup attended | 20 + 70 per telescope |
+| REWORK | `rework1`, `rework2` (plate) | mill; setup, removal attended | 15 + 70 per telescope + 5 |
 | SAWING | `saw` (plate, separating) | worker, no machine | 15 + 15 per secondary part |
 | SUPPORT_REMOVAL … POLISH | per secondary part | worker | 30, 55, 15, 30 |
 | DATA_PREP_PRIMARY | per primary part | worker | 15 + 15 per part |
 | MILL_PREP_PRIMARY, MILL_JOB_PRIMARY, REMOVE_MOUNT | `mill_blank` per blank (forming) | mill; setup, removal attended | 15 + 45 per part + 10 |
 | GEGENBETTEN | `gegenbetten` (blank) | worker for $5 + 5n$, then 15 curing (rest), no machine | 5 + 5 per part + 15 |
-| PREP_MILL_FLIPPED | `mill_flipped` per blank | mill; setup attended | 15 + 30 per part |
+| PREP_MILL_FLIPPED | `mill_flipped` per blank | mill; setup, removal attended | 10 + 30 per part + 5 |
 | PART_REMOVAL_FROM_BLANK, PRIMARY_POLISHING, FINISHING_PRIMARY | `separate` (blank), per primary part | worker, no machine | 10 + 10 per part; 10 + 20, 10 + 10 per part |
 | INSPECTION, DOCUMENTATION, PACKAGING_SHIPPING | order | worker | 20 each |
 
@@ -268,3 +268,4 @@ Own design. Benchmark generators from the literature (e.g. the generation of the
 | 2026-11-26 | f46302a | Blank milling 45 and flipped milling 30 per part (were 62 and 60, user); schöne Welt 10 and 7 at $f = 0.23$ (12 and 8 at the earlier $f = 0.27$). |
 | 2026-12-08 | f490ffe | Consistency pass (review/math-2026-12-07): stale pointers (terminology, 22, 04, MES paths), §4b names the later arrival options, `sizes` and the validation of the options of 2026-11, s-batch bullet marked done, mill minutes 1268 → 1080 with the corrected volume arithmetic, test count 7 → 9, Schöne-Welt blank/flipped milling 10 and 7, hashes filled in, rows sorted by date. |
 | 2026-12-08 | f490ffe | Symbol and term decisions (user 2026-12-08): time-scale factor of the Schöne-Welt variant $f$ → $\mathrm{sf}$ (the rows of 2026-11-26 keep $f$); "nesting batch" → nesting time or package (ids `P<batch>…` unchanged). The MES formula with the batch size $B$ and the units $u$ (§4) is quoted and keeps $B$. |
+| 2026-12-08 | uncommitted | Removal 5 on `rework1`, `rework2` and `mill_flipped`, attended (user 2026-12-08: these steps have a removal); taken from the setup so the mill and worker time per run stay the same (user): rework setup 20 → 15, flipped milling 15 → 10. Schöne Welt: removal 5 as `mill_carrier` there (not scaled by sf, user), setup 5 → 0, so only the removal is attended (route `attended: ["removal"]`); protocol (180). |

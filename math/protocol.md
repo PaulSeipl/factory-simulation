@@ -8,7 +8,46 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
-## 2026-12-08 (177) — Notation: $\operatorname{succ}(o)$ registered once — uncommitted
+## 2026-12-08 (180) — Removal on rework and flipped milling; main runs to be resubmitted — uncommitted
+
+Decided (user 2026-12-08): `mill_flipped`, `rework1` and `rework2` have a removal ("Die genannten Tasks hier haben eigentlich einen removal"); routes and generator to be changed, committed and pushed, job 245248 cancelled and resubmitted. Removal 5 minutes "wie mill_carrier"; taken from the setup ("Vom Setup") so the mill and worker minutes per run stay the same and `base_load` 0.78 is kept (user's answer to the calibration question: subtract the 5 minutes).
+Done:
+- Routes `data/routes/fidentis.json`: `rework1`, `rework2`, `mill_flipped` `attended: ["setup", "removal"]`; `data/routes/fidentis-schoene-welt.json`: `attended: ["removal"]` (setup is 0 there, and [V7] rejects an attended part of length 0).
+- Generator `data/generator/fidentis.json`: `rework` setup 20 → 15, removal 5; `mill_flipped` setup 15 → 10, removal 5. `data/generator/fidentis-schoene-welt.json`: `rework` and `mill_flipped` setup 5 → 0, removal 5 (as `mill_carrier` there, not scaled by sf).
+- `experiments/main-*.json` regenerated (`scripts/make_main_experiments.py`; they embed the generator base): only these setup/removal values change, so the configuration hashes change and no row of job 245248 would be reused. `experiments/o12-sweep-daily-load95.json` regenerated too.
+- [21](21_instance-generator.md) table and change log.
+Found: total minutes per run are unchanged, but their position is not: the attended part moves from the start to the end of the run. An overnight rework or flipped milling run now ends with a removal that needs a worker, so the mill stays occupied until the next morning's shift. The effective mill capacity can therefore fall below the calibration of `average_daily_capacity`; `base_load` 0.78 was not re-measured **[not checked]**.
+Open: commit, push (user), second-model review of `scancel 245248` and the resubmission, then resubmit. The (O12) sweep (179) runs on the new data.
+
+---
+
+## 2026-12-08 (179) — (O12) tardiness and overtime in one weighted level, local sweep — a333dc1 (code, math), sweep configuration in the commit of (180)
+
+Decided (user 2026-12-08, relayed by the session "Timo Vision Experimente": "Ich möchte noch einen zusätzlichen Test lokal laufen lassen, der overtime und tardiness in einer gewichteten Summe als Objective optimiert, mit einem kleinem Sweep, wobei auf jeden Fall schon mal ein berechnetes Gewicht verwendet werden soll"): (O11) with real tardiness and overtime merged into one level, $\sum_{k \in \mathcal{K}^r} T_k + \theta_O \sum \mathrm{ot}$; computed weight $1/\theta_O = |W| \cdot \overline{\mathrm{ot}} = 3 \cdot 120 = 360$ (one missed shipping day per day of full overtime of all workers), read from the base calendar; sweep $\theta_O \in \{1/720, 1/360, 1/180\}$ on main-daily-load95, CP-SAT without phantoms, 2 seeds, 5 measured days, plus the rule and CP-SAT with (O11) as references (10 runs), locally, not on Abaki. Own choices (this session): run-out 1 day as the (O11) short test; tuning seeds 1, 2, not the evaluation seeds 101–105 (a weight sweep is tuning); one process (`--processes 1`), CP-SAT threads 8 as the main runs.
+Done:
+- `objectives.tardiness_overtime_first(theta_o, buffer, is_phantom, promises, phantoms)`; first level `weighted((den, on_orders(TOTAL_TARDINESS, real)), (num, OVERTIME))`, the (O4) scaling. Deviation from the request "reuse `tardiness_and_overtime`": wrapped in `on_orders` it gives 0 for the whole level, overtime included, when no real order has a due date (only phantoms); `weighted` keeps the overtime (test).
+- `PolicyConfig.objective = "tardiness_overtime"`, `PolicyConfig.theta_o: Fraction` (required there and only there, $\ge 0$; JSON as `"1/360"`); in every call, the triggered ones too (`short = objective`). `digest()` leaves `theta_o` out when unset: the hashes of main-daily-load95 (4340f0d0eba5), o11-daily-load95 (199a9d6f6522) and sw-daily-load95 (df479a2c53fc) are unchanged, so the rows of job 245248 keep theirs.
+- Tests: `test_tardiness_overtime_first_prices_overtime` (two workers, one order needs 105 minutes of overtime per worker, 210 in all, to meet Tuesday's cutoff; by hand: bought at $\theta_O = 1/720$ and $1/360$, not at $1/180$; first-level value $\mathrm{den}\,T + \mathrm{num}\,\mathrm{ot}$), `..._counts_overtime_without_real_due_dates`, `..._rejects_negative_theta`; config negatives (theta without the objective, the objective without theta, theta < 0); level names in `test_flow_objective_in_every_call`.
+- [06](06_due-dates.md) (O12) and change log; mentions in [12](12_cp-sat.md) §7, [14](14_genetic-algorithm.md), [33](33_order-release-interface.md). $\theta_O$ reused from [notation](notation.md), no new symbol.
+- `scripts/make_o12_sweep_experiments.py` → `experiments/o12-sweep-daily-load95.json`; results to `results/o12-sweep/` (one row file per run as it ends; `experiment merge` writes the CSV).
+Found: the requested mini case "overtime bought at 1/180 but not at 1/720" cannot exist: $\theta_O$ is days per minute of overtime, so a larger $\theta_O$ makes overtime dearer; bought at a price means bought at every lower price. The test uses the feasible direction. Consequence for the thesis: under (O12) overtime buys neither buffer nor promise or phantom days (those levels stand below it), only real tardiness up to $\theta_O$.
+Open: the runs and their evaluation (tardy days, overtime, shortfall against (O11) and the rule, per $\theta_O$). Commit of the code before the runs (rows otherwise carry `+dirty`).
+
+---
+
+## 2026-12-08 (178) — Main runs submitted: job 245248 (145 runs, commit a9faffe) — uncommitted
+
+Decided (user 2026-12-08, relayed by the session "Timo Vision Experimente": "Ja, einreichen"; then directly in this session: "Gepusht, go für die Experimente"): submit the 145 main runs after a clean second-model review. The user pushed a9faffe.
+Done:
+- Second-model review (CLAUDE.md, Sonnet) of commit da64913, the five `experiments/main-*.json`, `scripts/make_main_experiments.py`, `scripts/slurm-array.sh`, `scripts/slurm.md` and the exact commands: **CLEAN**, no blocking finding. It confirmed the decided configuration (seeds 101–105, 10 measured days, peak from measured day 3, 60 s per full call with `call_budget`, 30 s per triggered call, overtime tolerance 15 on every policy, (O11) on every CP-SAT and GA policy, no norm, no kappa, 7 / 5 policies, 145 runs) and no sudo, no network service, nothing outside `~/simulation`. Notes: the 5-day limit is generous but `--time-min=1-00:00:00` lets Slurm end a task before the weekly reservation (Sun 2026-12-13 06:00 – Tue 2026-12-15 06:00); if the estimate is low, resubmit after it (finished rows are skipped); the static lane split may let lanes end apart. Submitted a9faffe, not da64913: between them only `math/` files and `.gitignore` changed (`git diff --stat da64913 a9faffe -- . ':!math'`), no code, script or configuration.
+- Login node: `git fetch origin`, worktree `~/simulation/.worktrees/main` at a9faffe (main checkout and the worktrees `norm-crit`, `o11` untouched), `uv sync --frozen`, `experiment list` of the five configurations: 145 runs (indices 0–144). Every command with `export PATH=$HOME/.local/bin:$PATH`.
+- `sbatch scripts/slurm-array.sh main-daily-load95 main-daily-undisturbed main-peak-load95 main-peak-undisturbed main-constant-undisturbed` with the script's header (`--array=0-1`, 2 whole nodes of abakus21/22, 2 lanes of 8 physical cores each, `--time=5-00:00:00`, `--time-min=1-00:00:00`): job **245248**. At submission (2026-12-08) pending, all four nodes busy with jobs of other users (12 h limits).
+Expected: about 2.5–3 days on 4 lanes **[estimate, extrapolated from the (O11) short test of (174), not measured]**. Rows: `~/simulation/.worktrees/main/experiments/results/main-*/rows/`, one file per run, written as it ends.
+Open: check in the evaluation the (O11) caveat of (174): realized cutoff-buffer shortfall at load 95 was higher with (O11) than with the lexicographic objective (1932 vs 851 min, short test, seeds 1–3), planned and bought with fewer tardy days; look at shortfall and tardiness together. Resubmit after the reservation if tasks are cut off. Test suite before the commit: 2150 passed, 1 failed (fixed in (177)).
+
+---
+
+## 2026-12-08 (177) — Notation: $\operatorname{succ}(o)$ registered once — a9faffe
 
 Found: the full test suite after da64913 had one failure, `tests/test_math_notes.py::test_no_symbol_registered_twice`: since f490ffe `math/notation.md` registered $\operatorname{succ}(o)$ twice, in the $\operatorname{pred}$ row and in the RL row with $d_o$, $\mathrm{wr}^0_k$ (which already pointed to the $\operatorname{pred}$ row). The other 2150 tests passed.
 Decided (user 2026-12-08): fix the test failure and commit before the main runs are submitted; the user pushes and then gives the go for the submission.

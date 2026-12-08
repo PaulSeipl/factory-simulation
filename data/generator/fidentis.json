@@ -50,12 +50,12 @@
   "per_carrier": {
     "mill_carrier": {"setup": 15, "removal": 5, "unit_time": 30},
     "qm": {"base": 15, "unit_time": 15},
-    "rework": {"setup": 20, "unit_time": 70},
+    "rework": {"setup": 15, "removal": 5, "unit_time": 70},
     "recheck": {"base": 15, "unit_time": 15},
     "saw": {"base": 15, "part_base": 15, "unit_time": 0},
     "mill_blank": {"setup": 15, "removal": 10, "unit_time": 45},
     "gegenbetten": {"base": 20, "unit_time": 5},
-    "mill_flipped": {"setup": 15, "unit_time": 30},
+    "mill_flipped": {"setup": 10, "removal": 5, "unit_time": 30},
     "separate": {"base": 10, "unit_time": 10}
   },
   "blank_capacity": 20,
