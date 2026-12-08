@@ -10,9 +10,9 @@ every objective, CP-SAT and the GA alike. Policies as there: rule, CP-SAT and th
 under disturbance CP-SAT with triggered CP-SAT or GA calls (7 policies; 5 undisturbed, where nothing triggers). New
 names, so the rows of the sw-* configurations stay.
 
-PLACEHOLDERS: `OBJECTIVE` and `NORM` are decided by rules fixed before the results (protocol (153), (151)); until
-then they hold the current defaults (lexicographic objective, bind all). Do not submit before they are filled and the
-user agreed (protocol (160)). Rerun this script after changing it; it overwrites the files."""
+`OBJECTIVE` is (O11) buffer first (math/06; short test of protocol (171), evaluated in (174), fixed by the user
+2026-12-08, protocol (176)). `NORM` is None, release "bind all": the norm failed the criterion of protocol (151)
+(protocol (165), user 2026-12-03) and stays an outlook. Rerun this script after changing it; it overwrites the files."""
 
 import json
 from pathlib import Path
@@ -30,12 +30,14 @@ PEAK_START = 3
 # 2026-12-02, math/14 2026-11-30 "the same wall clock"): CP-SAT splits it over the objective's levels
 # (call_time_limit), the GA takes it per call (time_limit); triggered calls keep trigger_time_limit 30 s for both
 CALL_TIME_LIMIT = 60.0  # with call_budget: time a CP-SAT level leaves passes on to the levels below (user 2026-12-03)
-# PLACEHOLDER (1), rule of protocol (153): the winner of the kappa sweep, {"kappa": [k_O, k_S, k_C]}, or, if it is not
+# (1), rule of protocol (153): the winner of the kappa sweep, {"kappa": [k_O, k_S, k_C]}, or, if it is not
 # clearly ahead of the flow run of (149), {"objective": "flow"}; {} is the lexicographic objective. Every CP-SAT and
-# GA policy gets it (CALL_TIME_LIMIT gives every objective the same wall clock per call)
-OBJECTIVE: dict = {}
-# PLACEHOLDER (2), criterion of protocol (151) on job 239007: the norm "3 days + reserve" (an arrivals `norm`) or
-# None, bind all. A norm first needs `experiment.measured` to select by acceptance, not release (protocol (153))
+# GA policy gets it (CALL_TIME_LIMIT gives every objective the same wall clock per call). Filled 2026-12-08: (O11)
+# passed the acceptance rule of protocol (171) on job 244128 (protocol entry of 2026-12-08)
+OBJECTIVE: dict = {"objective": "buffer_first"}
+# (2), criterion of protocol (151) on job 239007: the norm "3 days + reserve" (an arrivals `norm`) or None, bind all.
+# Decided 2026-12-03: None, bind all (protocol (165)). A norm would first need `experiment.measured` to select by
+# acceptance, not release (protocol (153))
 NORM: dict | None = None
 OVERTIME_TOLERANCE = 15  # minutes, every policy: the repair keeps planned overtime (user 2026-12-02, protocol (159))
 

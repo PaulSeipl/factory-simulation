@@ -30,6 +30,10 @@ sinfo -p Abaki -N -o '%N %c %z %m %f'                # node types
 scontrol show reservations                           # reservations of other users block nodes
 ```
 
+`uv` lives in `~/.local/bin`, which a non-interactive `ssh lmu '...'` shell does not have on its PATH; `sbatch`
+passes the submitting environment on to the job, so a job submitted from such a shell finds no `uv` either. Start
+every such command with `export PATH=$HOME/.local/bin:$PATH` (found 2026-12-07, protocol (171)).
+
 - The clone needs read access to the GitHub repository: a read-only deploy key (repository settings → Deploy
   keys) generated on the login node. That key can only read this one repository.
 - If the home quota is too small, set `UV_CACHE_DIR` and `UV_PYTHON_INSTALL_DIR` to a larger directory before

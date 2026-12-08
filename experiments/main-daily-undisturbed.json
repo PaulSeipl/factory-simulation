@@ -334,26 +334,30 @@
     "cpsat": {
       "planner": "cpsat",
       "stable": true,
-      "overtime_tolerance": 15
+      "overtime_tolerance": 15,
+      "objective": "buffer_first"
     },
     "cpsat-phantoms": {
       "planner": "cpsat",
       "phantoms": "loaded",
       "stable": true,
-      "overtime_tolerance": 15
+      "overtime_tolerance": 15,
+      "objective": "buffer_first"
     },
     "ga": {
       "planner": "ga",
       "patience": 20,
       "stable": true,
-      "overtime_tolerance": 15
+      "overtime_tolerance": 15,
+      "objective": "buffer_first"
     },
     "ga-phantoms": {
       "planner": "ga",
       "patience": 20,
       "phantoms": "loaded",
       "stable": true,
-      "overtime_tolerance": 15
+      "overtime_tolerance": 15,
+      "objective": "buffer_first"
     }
   },
   "call_time_limit": 60.0,
