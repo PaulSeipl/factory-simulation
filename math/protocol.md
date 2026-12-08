@@ -8,6 +8,15 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-12-08 (177) — Notation: $\operatorname{succ}(o)$ registered once — uncommitted
+
+Found: the full test suite after da64913 had one failure, `tests/test_math_notes.py::test_no_symbol_registered_twice`: since f490ffe `math/notation.md` registered $\operatorname{succ}(o)$ twice, in the $\operatorname{pred}$ row and in the RL row with $d_o$, $\mathrm{wr}^0_k$ (which already pointed to the $\operatorname{pred}$ row). The other 2150 tests passed.
+Decided (user 2026-12-08): fix the test failure and commit before the main runs are submitted; the user pushes and then gives the go for the submission.
+Done: the RL row keeps $d_o$, $\mathrm{wr}^0_k$ in its symbol column and refers to $\operatorname{succ}(o)$ of the $\operatorname{pred}$ row in its text. No symbol and no meaning changed. `tests/test_math_notes.py` passes (51).
+Open: submission of the main runs (review of da64913 CLEAN, commands prepared), waiting for the user's push and go.
+
+---
+
 ## 2026-12-08 (176) — (O11) buffer first fixed as the objective of the Fidentis experiments — f490ffe (math), da64913 (configurations)
 
 - **Decided (user 2026-12-08):** "lege das auch in der Doku fest, dass das für die Fidentis experimente verwendet

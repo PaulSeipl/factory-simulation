@@ -165,7 +165,7 @@ calendar ([04](04_workers.md)).
 | $\bar p$ | mean shortest processing time $\frac{1}{\lvert \mathcal{O} \rvert}\sum_o \underline{p}_o$, time unit of the RL features | [16](16_rl.md) |
 | $\mathrm{ft}(c)$ | RL feature vector of candidate $c$ (not $\phi$: machine free time; not $x$: CP-SAT assignment) | [16](16_rl.md) |
 | $t_c$, $t^0$ | start time of candidate $c$ (its first component) and the time of the decision $t^0 = \min_{c \in \mathcal{C}_\zeta} t_c$ | [16](16_rl.md) |
-| $d_o$, $\mathrm{wr}^0_k$, $\operatorname{succ}(o)$ | earliest due date of the orders $k(o)$ (a variant of $d_k$; RL feature due_slack); $\mathrm{wr}_k$ before any operation is scheduled; direct successors of $o$ in $P^*$, see the $\operatorname{pred}$ row (`CompiledInstance.successors`) | [16](16_rl.md) |
+| $d_o$, $\mathrm{wr}^0_k$ | earliest due date of the orders $k(o)$ (a variant of $d_k$; RL feature due_slack); $\mathrm{wr}_k$ before any operation is scheduled. The RL features also use $\operatorname{succ}(o)$, registered in the $\operatorname{pred}$ row (`CompiledInstance.successors`) | [16](16_rl.md) |
 | $\mathrm{sc}(c)$, $\Pr(c \mid \mathcal{C}_\zeta)$ | RL score of candidate $c$ and the policy, the softmax of the scores over $\mathcal{C}_\zeta$ (not $\pi$: a plan; not $P$: the precedence pairs) | [16](16_rl.md) |
 | $N^{\mathrm{upd}}$, $N^{\mathrm{smp}}$, $\mathrm{adv}_j$ | RL gradient steps, sampled plans per instance, advantage $(\bar f - f_j)/\mathrm{sd}_f$ of plan $j$ with $\mathrm{sd}_f$ the standard deviation of the samples' values (not $A$: the arrival $A_k$; not $s$: a step) | [16](16_rl.md) |
 
