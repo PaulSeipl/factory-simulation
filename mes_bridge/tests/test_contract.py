@@ -15,8 +15,16 @@ from mes_bridge import api
 
 DATA = Path(__file__).parent / "data"
 SCHEMAS = json.loads((DATA / "openapi.json").read_text(encoding="utf-8"))["components"]["schemas"]
-REQUESTS = {api.ScheduleIn, api.ScheduleStepIn, api.ScheduleBreakIn, api.ProposalStatusIn}  # validation mode, the rest are responses
-PARTIAL = {api.PlanningSettingsOut, api.ProposalOut}  # reads only some fields (extra="ignore"): its fields must be a subset
+REQUESTS = {
+    api.ScheduleIn,
+    api.ScheduleStepIn,
+    api.ScheduleBreakIn,
+    api.ProposalStatusIn,
+}  # validation mode, the rest are responses
+PARTIAL = {
+    api.PlanningSettingsOut,
+    api.ProposalOut,
+}  # reads only some fields (extra="ignore"): its fields must be a subset
 MODELS = [
     m
     for m in vars(api).values()
@@ -65,7 +73,8 @@ def test_every_problem_and_schedule_schema_has_a_model():
     # proposals: the scheduler's side only; request, apply and the comparison are the planner's (the frontend)
     unused |= {"ProposalStatusEnum", "ProposalCreate", "ProposalApply"}
     unused |= {"ProposalComparisonOut", "ProposalOrderOut", "ProposalStepChangeOut"}
-    wanted = {n for n in SCHEMAS if n.startswith(("Problem", "Schedule", "Proposal"))} - unused - {"ProposalOut"}
+    wanted = {n for n in SCHEMAS if n.startswith(("Problem", "Schedule", "Proposal", "Forecast"))}
+    wanted -= unused | {"ProposalOut"}
     assert wanted == {m.__name__ for m in MODELS} - {m.__name__ for m in PARTIAL}
 
 

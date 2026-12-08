@@ -8,6 +8,47 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-12-08 (183) — Second merge of origin/main into the MES planner branch (PR #2) — uncommitted
+
+**Decided.** User: merge main again (main moved after (182)).
+
+**Done.** Main used (172) and (173) for its own entries, so the branch's (172) and (173) are now (181) and (182).
+[16](16_rl.md) change log: main's R2b hash and consistency row kept, the branch's 2026-11-27 row placed between them.
+No code conflicts.
+
+**Found.** Nothing new.
+
+**Open.** None.
+## 2026-12-08 (182) — Merge of origin/main into the MES planner branch (PR #2) — e8572cc
+
+**Decided.** User: merge main into `claude/planner-image` instead of a rebase (no force-push; the commit hashes cited
+in this protocol, `mes_bridge/PLAN.md` and the PR stay valid).
+
+**Done.** The branch's entry (119) "PyTorch optional; MES planner image" became (172): main has its own (119) (now (181), see (183)).
+Outside the thesis (`mes_bridge/CHANGELOG.md`): the bridge's frozen horizon chooses its operations with
+`control.stability.frozen_keys` and its breaks as `stable_planner` does, then calls
+`sim.snapshot.with_frozen_horizon`; its own rule from the MES end to end (8.5) is gone. `src/simulation` unchanged.
+
+**Found.** Calling `sim.snapshot.with_frozen_horizon` alone, as main's bridge did, froze yesterday's operations and
+breaks at their past starts when the plan before a complete rescheduling was not repaired (C6; bridge test
+`test_the_next_day_plans_without_the_phantoms_of_yesterday`). `stable_planner` guards both (`frozen_keys`, breaks
+from t on), so the thesis planners are not affected. Bridge 242 passed, 1 skipped.
+
+**Open.** None.
+
+## 2026-11-27 (181) — PyTorch optional; MES planner image — `9e306d7` (was (119), then (172) on the branch)
+
+**Decided.** User: torch out of the dependencies; the MES gets the planner as a Docker image on ghcr.io. Kept the RL
+code: torch became the optional extra `rl` instead of being deleted (RL work is paused, [16](16_rl.md) §5d).
+
+**Done.** `pyproject.toml`: torch from `dependencies` to `[project.optional-dependencies] rl` (CPU index kept);
+`tests/test_rl.py` skipped without it; [16](16_rl.md) §5b and change log. Outside the thesis: `mes_bridge/Dockerfile`,
+`.dockerignore`, `mes_bridge/PUBLISH.md` (`mes_bridge/CHANGELOG.md`).
+
+**Found.** numpy stays without torch (ortools needs it). The image is 364 MB. 1998 tests pass, `tests/test_rl.py`
+skipped (its 13 tests run with the extra); bridge 224.
+
+**Open.** RL work needs `uv sync --extra rl` from now on.
 ## 2026-12-08 (180) — Removal on rework and flipped milling; main runs to be resubmitted — uncommitted
 
 Decided (user 2026-12-08): `mill_flipped`, `rework1` and `rework2` have a removal ("Die genannten Tasks hier haben eigentlich einen removal"); routes and generator to be changed, committed and pushed, job 245248 cancelled and resubmitted. Removal 5 minutes "wie mill_carrier"; taken from the setup ("Vom Setup") so the mill and worker minutes per run stay the same and `base_load` 0.78 is kept (user's answer to the calibration question: subtract the 5 minutes).

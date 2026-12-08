@@ -254,7 +254,7 @@ def test_the_frozen_horizon_fixes_what_the_plan_starts_before_it_as_planned():
     ci, snap, plan = _rule_plan_and_state()
     started = {(f.order_id, f.op_id) for f in snap.frozen}
     h = 1440  # a day, so the night before the next shift holds something
-    out = with_frozen_horizon(snap, plan.assignments, h)
+    out = with_frozen_horizon(ci, snap, plan.assignments, h)
     added = {(f.order_id, f.op_id): f for f in out.frozen[len(snap.frozen) :]}
     assert out.frozen[: len(snap.frozen)] == snap.frozen  # facts untouched
     expected = {
@@ -268,12 +268,36 @@ def test_the_frozen_horizon_fixes_what_the_plan_starts_before_it_as_planned():
         assert (f.machine, f.start, f.end, f.workers) == (a.machine, a.start, a.end, a.workers)
 
 
+def test_the_frozen_horizon_skips_an_overdue_operation_and_everything_after_it():
+    """Found end to end (8.5): planned before t, not started (no repair before a complete rescheduling); frozen, it
+    would start in the past (C6). Its successors stay free too, and operations the instance no longer has."""
+    from mes_bridge.state import with_frozen_horizon
+
+    ci, snap, plan = _rule_plan_and_state()
+    started = {(f.order_id, f.op_id) for f in snap.frozen}
+    first = min((a for a in plan.assignments if (a.order_id, a.op_id) not in started), key=lambda a: a.start)
+    o = ci.op_index[first.order_id, first.op_id]
+    after, todo = set(), [o]
+    while todo:  # every operation after `first`
+        q = todo.pop()
+        for s in range(ci.n_ops):
+            if q in ci.predecessors[s] and s not in after:
+                after.add(s)
+                todo.append(s)
+    overdue = first.model_copy(update={"start": snap.t - 5, "end": first.end - (first.start - snap.t + 5)})
+    gone = first.model_copy(update={"order_id": "gone"})
+    current = [overdue if a is first else a for a in plan.assignments] + [gone]
+    frozen = {(f.order_id, f.op_id) for f in with_frozen_horizon(ci, snap, current, 1440).frozen}
+    assert after and (first.order_id, first.op_id) not in frozen and ("gone", first.op_id) not in frozen
+    assert not frozen & {ci.op_keys[s] for s in after}
+
+
 def test_no_horizon_leaves_the_snapshot_as_it_is():
     from mes_bridge.state import with_frozen_horizon
 
-    _, snap, plan = _rule_plan_and_state()
-    assert with_frozen_horizon(snap, plan.assignments, 0) is snap
-    assert with_frozen_horizon(snap, [], 1440) is snap
+    ci, snap, plan = _rule_plan_and_state()
+    assert with_frozen_horizon(ci, snap, plan.assignments, 0) is snap
+    assert with_frozen_horizon(ci, snap, [], 1440) is snap
 
 
 def test_cpsat_keeps_the_frozen_horizon_and_the_plan_passes_the_checker():
@@ -282,7 +306,7 @@ def test_cpsat_keeps_the_frozen_horizon_and_the_plan_passes_the_checker():
     from simulation.planners.cpsat import cpsat_planner
 
     ci, snap, plan = _rule_plan_and_state()
-    frozen = with_frozen_horizon(snap, plan.assignments, 1440)
+    frozen = with_frozen_horizon(ci, snap, plan.assignments, 1440)
     new = cpsat_planner(5, objective=MAKESPAN)(ci, frozen, plan.assignments)
     kept = {(a.order_id, a.op_id): a for a in new.assignments}
     for f in frozen.frozen[len(snap.frozen) :]:

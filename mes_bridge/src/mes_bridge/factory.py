@@ -16,11 +16,12 @@ Time: minutes since the epoch fixed at the bridge's start (decision 17).
 """
 
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from simulation.check.feasibility import Violation, check_schedule
-from simulation.control.rescheduling import Anchor, ReschedulingPolicy, adapt_plan
+from simulation.control.rescheduling import Anchor, Planner, ReschedulingPolicy, adapt_plan
 from simulation.model.compiled import CompiledInstance, compile_instance
 from simulation.model.schedule import Assignment, Break, Plan
 from simulation.sim.des import PlanNotExecutable
@@ -32,14 +33,25 @@ from mes_bridge.client import MesClient
 from mes_bridge.instance import build_instance
 from mes_bridge.mapping import map_plan, retime
 from mes_bridge.once import BOUND, FREE, schedule_breaks, steps
+from mes_bridge.phantoms import add_phantoms, forecast_keys, phantom_ids
 from mes_bridge.state import IdMap, Pins, build_snapshot, id_map, out_of_service, pin
 
 
 class MesFactory:
-    def __init__(self, client: MesClient, *, epoch: datetime, clock=lambda: datetime.now(UTC), variant: str = BOUND):
+    def __init__(
+        self,
+        client: MesClient,
+        *,
+        epoch: datetime,
+        clock=lambda: datetime.now(UTC),
+        variant: str = BOUND,
+        phantoms: bool = False,  # add the forecast's phantom orders (slice 8, `phantoms.add_phantoms`)
+    ):
         if variant not in (BOUND, FREE):
             raise ValueError(f"unknown variant {variant!r}")
         self.client, self.epoch, self._clock, self.variant = client, epoch, clock, variant
+        self.phantoms = phantoms
+        self.forecast: set[UUID] = set()  # the phantom orders of the current problem
         self.pins: Pins | None = None  # BOUND: the pins of the current instance
         self._pin_values: dict = {}  # BOUND: machine options and qualified workers per pinned operation
         self.problem: ProblemOut | None = None  # with assumed plates (`assume_plates`)
@@ -59,8 +71,13 @@ class MesFactory:
 
     def refresh(self) -> bool:
         """Fetch the problem and rebuild the instance; True if its set of operations changed (or it is the first).
-        Orders not nested yet (planned nesting flow) get assumed plates and prints (`assumed.assume_plates`)."""
-        problem, self.aliases = assume_plates(self.client.problem())
+        Orders not nested yet (planned nesting flow) get assumed plates and prints (`assumed.assume_plates`), the
+        phantom orders (`phantoms`) as well."""
+        problem = mes = self.client.problem()
+        if self.phantoms:
+            problem = add_phantoms(mes, self.client.forecast())
+        self.forecast = phantom_ids(problem, mes)
+        problem, self.aliases = assume_plates(problem)
         before, old = self._known, self.problem
         self.problem = problem
         self.mapped = False
@@ -132,6 +149,8 @@ class MesFactory:
         frozen = {(f.order_id, f.op_id): f for f in self.snapshot().frozen}
         out = []
         for a in self._plan:
+            if (a.order_id, a.op_id) not in self.ci.op_index:  # gone from the problem: yesterday's phantom, a cancel
+                continue
             if (f := frozen.get((a.order_id, a.op_id))) is None:
                 out.append(a)
                 continue
@@ -147,7 +166,34 @@ class MesFactory:
                     }
                 )
             )
-        return out
+        return self._started_runs_first(out, frozen)
+
+    def _started_runs_first(self, plan: list[Assignment], frozen: dict) -> list[Assignment]:
+        """A run started out of the planned order (a worker took another print first; the DES never does) holds its
+        machine until its removal (C9), but its removal is still planned after the runs planned before it, and the
+        repair orders a machine by planned start (found end to end, 8.5c: C9, the plan not published). Then its steps
+        not started yet move to its latest started step's start, planned length kept, so they come right behind it;
+        the repair places them anew anyway. A run started in the planned order is left as planned."""
+        assert self.ci is not None
+        at = {(a.order_id, a.op_id): i for i, a in enumerate(plan)}
+        for group in self.ci.machine_groups:
+            keys = {self.ci.op_keys[o] for o in group if self.ci.op_keys[o] in at}
+            started = [plan[at[k]] for k in keys if k in frozen]
+            rest = [plan[at[k]] for k in keys if k not in frozen]
+            if not started or not rest:
+                continue
+            machine, s, last = started[0].machine, max(a.start for a in started), max(a.start for a in rest)
+            if not any(  # another run's step planned on this machine before the rest of the started run
+                a.machine == machine
+                and (a.order_id, a.op_id) not in keys
+                and (a.order_id, a.op_id) not in frozen
+                and a.start < last
+                for a in plan
+            ):
+                continue
+            for a in rest:
+                plan[at[a.order_id, a.op_id]] = a.model_copy(update={"start": s, "end": s + a.end - a.start})
+        return plan
 
     def current_breaks(self) -> Sequence[Break]:
         return self._breaks
@@ -163,8 +209,11 @@ class MesFactory:
                 variant=self.variant,
                 snapshot_as_of=self.problem.as_of,
                 solved_at=max(self._clock(), self.problem.as_of),  # the MES clock may run ahead of ours
-                steps=steps(
-                    self.problem, self.ci, self.ids, Plan(list(plan), new_breaks), self.epoch, aliases=self.aliases
+                steps=forecast_keys(
+                    steps(
+                        self.problem, self.ci, self.ids, Plan(list(plan), new_breaks), self.epoch, aliases=self.aliases
+                    ),
+                    self.forecast,
                 ),
                 breaks=schedule_breaks(self.problem, Plan(list(plan), new_breaks), self.epoch),
             )
@@ -216,12 +265,16 @@ def _differ(new: dict, old: dict, keys) -> bool:
 
 
 def step(
-    factory: MesFactory, policy: ReschedulingPolicy, anchor: Anchor | None, decisions: list[dict]
+    factory: MesFactory,
+    policy: ReschedulingPolicy,
+    anchor: Anchor | None,
+    decisions: list[dict],
+    arrival: Planner | None = None,
 ) -> Anchor | None:
     """One turn of the planning tool over the MES; returns the anchor for the next turn (None: nothing to plan).
 
     A changed set of operations (or the first turn) is `adapt_plan`'s `arrived` case: a complete rescheduling at once,
-    accepted regardless of the budget. A planner plan the checker rejects (facts that break a model rule, see the
+    accepted regardless of the budget, planned by `arrival` if given (slice 8), else the policy's planner. A planner plan the checker rejects (facts that break a model rule, see the
     known unknowns) is recorded in `factory.rejected`; the factory keeps its plan."""
     changed = factory.refresh()
     if factory.ci is None:  # nothing has arrived
@@ -233,6 +286,8 @@ def step(
         if mapped is not None:
             return mapped
         changed = True  # the mapped plan does not pass the checker: plan the instance anew
+    if changed and arrival is not None:
+        policy = replace(policy, planner=arrival)
     try:
         return adapt_plan(factory.ci, factory, policy, decisions, anchor, arrived=changed)
     except PlanNotExecutable as e:

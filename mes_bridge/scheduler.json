@@ -1,0 +1,6 @@
+{
+  "solver": {"kind": "ga", "objective": "worker", "time_limit": 30},
+  "arrival": {"kind": "cpsat", "objective": "worker", "time_limit": 20},
+  "thorough": {"kind": "cpsat", "objective": "worker", "time_limit": 360},
+  "policy": {"max_shift": 60, "period": 480, "repair_overtime": true}
+}

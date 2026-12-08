@@ -28,7 +28,7 @@ from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
 
-from simulation.control.rescheduling import Anchor, ReschedulingPolicy
+from simulation.control.rescheduling import Anchor, Planner, ReschedulingPolicy
 
 from mes_bridge.client import MesClient, http
 from mes_bridge.config import SchedulerConfig
@@ -103,6 +103,7 @@ def event_server(
 class Runner:
     factory: MesFactory
     policy: ReschedulingPolicy  # the automatic path, always the fast profile (task 7.2)
+    arrival: Planner | None = None  # a step whose set of operations changed (slice 8); None: the policy's planner
     events: "queue.Queue[dict]" = field(default_factory=queue.Queue)
     # BOUND only: requested proposals, solved with the thorough profile in their own thread (task 7.3); `tick` itself
     # always plans with the policy's fast planner
@@ -132,7 +133,7 @@ class Runner:
                 break
         self._take_applied(now)
         before = len(self.factory.rejected), self.factory.published
-        self.anchor = step(self.factory, self.policy, self.anchor, self.decisions)
+        self.anchor = step(self.factory, self.policy, self.anchor, self.decisions, self.arrival)
         rejected, published = len(self.factory.rejected) - before[0], self.factory.published - before[1]
         if self.store is not None:
             self.store.append_decisions(self.decisions[self._logged :], now)
@@ -146,6 +147,11 @@ class Runner:
             f"{now.isoformat()} {reason}: {len(merged)} events, {published} published, {rejected} not published"
             + (f", {kept} kept alive" if kept else "")
         )
+        for violations in self.factory.rejected[before[0] :]:  # why (found end to end, 8.5b)
+            for v in violations[:5]:
+                self.log(f"  not published: [{v.constraint}] {v.message[:300]}")
+            if len(violations) > 5:
+                self.log(f"  not published: and {len(violations) - 5} more")
 
     def _take_applied(self, now: datetime) -> None:
         """An applied proposal is the current plan: continue from it (the step after it repairs, it does not replan
@@ -313,14 +319,16 @@ def main(argv: list[str] | None = None) -> int:
     runner = Runners(
         [
             Runner(
-                MesFactory(client, epoch=epoch, variant=variant),
+                MesFactory(client, epoch=epoch, variant=variant, phantoms=config.phantoms),
                 config.rescheduling_policy(),
+                arrival=config.arrival_planner(),
                 proposals=ProposalWorker(
                     client,
                     config.thorough_planner(stop),
                     epoch=epoch,
                     max_seconds=(config.thorough or config.solver).max_solve_seconds,
                     stop=stop,
+                    phantoms=config.phantoms,
                 )
                 if variant == BOUND
                 else None,
