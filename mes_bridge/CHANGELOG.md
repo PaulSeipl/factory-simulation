@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- `.dockerignore` lets `.python-version` into the build context (2026-12-09): the Dockerfile copies it since the uv
+  0.13.13 entry below, but the whitelist kept it out, so the image did not build from a clean checkout.
 - A worker who leaves the problem no longer wedges the planner (2026-12-09, found on the dev stack: `KeyError` in
   `repair_plan` on every step since a worker was retired): `MesFactory.refresh` counts a worker the plan names but the
   problem no longer has as an instance change, so the step plans completely (the arrival profile) instead of
