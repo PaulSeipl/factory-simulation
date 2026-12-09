@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+- A worker who leaves the problem no longer wedges the planner (2026-12-09, found on the dev stack: `KeyError` in
+  `repair_plan` on every step since a worker was retired): `MesFactory.refresh` counts a worker the plan names but the
+  problem no longer has as an instance change, so the step plans completely (the arrival profile) instead of
+  repairing a plan that uses them. Checked over the plan, so a resume with a saved plan sees it too. The MES's new
+  *Planned* switch per worker (MES `feat/planner-status-and-wake`) takes workers out the same way; a machine switched
+  off was already a change (its options). `tests/test_resource_removed.py`.
 - Step result reported to the MES (2026-12-09, user: a failing planner was visible only in its log): after each wake
   `Runners` sends `PUT /planning/scheduler/status` with why the step failed (per message the variants it failed,
   e.g. `BOUND, FREE: the print has no plannable machine`) or None once both went through, only when the result
