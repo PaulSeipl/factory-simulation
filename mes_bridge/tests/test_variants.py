@@ -218,6 +218,10 @@ def test_one_variant_failing_does_not_stop_the_other():
     now = datetime.fromisoformat(raw["as_of"])
     wake, why = rs.next_wake(now)
     assert (wake - now, why) == (RETRY, "retry")
+    rs.tick(now, "retry")  # the same failure again: not reported twice
     del bound.refresh  # the MES is back
     rs.tick(now, "retry")
     assert not rs.failed and rs.next_wake(now)[1] != "retry"
+    rs.tick(now, "poll")
+    # the MES shows why the scheduler cannot plan, and clears it once a step goes through (each change once)
+    assert fake.statuses == ["BOUND: boom", None]

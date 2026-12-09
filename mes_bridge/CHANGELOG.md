@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+- Step result reported to the MES (2026-12-09, user: a failing planner was visible only in its log): after each wake
+  `Runners` sends `PUT /planning/scheduler/status` with why the step failed (per message the variants it failed,
+  e.g. `BOUND, FREE: the print has no plannable machine`) or None once both went through, only when the result
+  changed; a failed report is logged and not retried until the result changes again (an older MES answers 404). The
+  MES shows it with the plan (MES branch `feat/planner-status-and-wake`); its *Run scheduler now* posts an ordinary
+  event, so this image needs no change for that. Publish as `v0.2.0`.
 - Merge of the thesis `main` (2026-12-08): `state.with_frozen_horizon` chooses its operations with the thesis's
   `control.stability.frozen_keys` (not overdue, predecessors started or fixed, a batch whole, a prefix per machine)
   and keeps a planned break only from t on and clear of started work, as `stable_planner` does; the bridge's own rule

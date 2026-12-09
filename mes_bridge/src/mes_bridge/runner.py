@@ -22,6 +22,7 @@ import sys
 import threading
 import time
 import traceback
+from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -238,6 +239,7 @@ class Runners:
     events: "queue.Queue[dict]" = field(default_factory=queue.Queue)
     log: Callable[[str], None] = print
     failed: bool = False  # the last tick had a failing variant: retry after RETRY
+    reported: str | None | bool = False  # the step result last sent to the MES (False: nothing sent yet)
 
     def resume(self) -> None:
         for r in self.runners:
@@ -254,12 +256,27 @@ class Runners:
             except queue.Empty:
                 break
         self.failed = False
+        errors: dict[str, list[str]] = defaultdict(list)  # message -> the variants it failed
         for r in self.runners:
             try:
                 r.tick(now, f"{r.factory.variant} {reason} ({len(merged)} events)")
             except Exception as e:  # one variant failing does not stop the other
                 self.failed = True
+                errors[str(e)].append(r.factory.variant)
                 self.log(f"{now.isoformat()} {r.factory.variant} {reason}: step failed: {e}\n{traceback.format_exc()}")
+        self._report("; ".join(f"{', '.join(vs)}: {m}" for m, vs in errors.items())[:2000] or None)
+
+    def _report(self, error: str | None) -> None:
+        """Send the step result to the MES when it changed, so a scheduler that cannot plan shows in the MES and not
+        only in this log. A failed report is logged and not retried until the result changes again (an MES without
+        the endpoint answers 404 on every step)."""
+        if error == self.reported or not self.runners:
+            return
+        self.reported = error
+        try:
+            self.runners[0].factory.client.report_status(error)
+        except Exception as e:
+            self.log(f"status report failed: {str(e)[:300]}")
 
     def next_wake(self, now: datetime) -> tuple[datetime, str]:
         wakes = [r.next_wake(now) for r in self.runners]
