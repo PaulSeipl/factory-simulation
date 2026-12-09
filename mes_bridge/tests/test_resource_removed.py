@@ -54,8 +54,9 @@ def test_a_worker_the_scheduler_chose_leaves_and_the_next_step_plans_without_the
     assert W2 not in {w for a in bound.current_plan() for w in a.workers}
 
 
-def test_the_deployed_planners_plan_without_a_worker_who_left():
-    """GA for the first step, CP-SAT for the step after the change (the arrival profile), as scheduler.json."""
+def test_the_deployed_planners_plan_without_a_worker_who_left(caplog):
+    """GA for the first step, CP-SAT for the step after the change (the arrival profile), as scheduler.json. CP-SAT
+    itself plans: the old plan it gets as a hint named the worker, and it fell back to a rule (dev stack 2026-12-09)."""
     from mes_bridge.config import SchedulerConfig
 
     config = SchedulerConfig.model_validate(
@@ -73,3 +74,6 @@ def test_the_deployed_planners_plan_without_a_worker_who_left():
     step(bound, policy, anchor, [], arrival)
     assert W2 not in {w for a in bound.current_plan() for w in a.workers}
     assert bound.rejected == []
+    # CP-SAT finds this recording INFEASIBLE even from scratch and falls back to a rule; what matters is that it no
+    # longer fails on the hint's worker lookup (`tuple.index(x): x not in tuple`)
+    assert "not in tuple" not in caplog.text

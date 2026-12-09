@@ -7,7 +7,9 @@
 - A worker who leaves the problem no longer wedges the planner (2026-12-09, found on the dev stack: `KeyError` in
   `repair_plan` on every step since a worker was retired): `MesFactory.refresh` counts a worker the plan names but the
   problem no longer has as an instance change, so the step plans completely (the arrival profile) instead of
-  repairing a plan that uses them. Checked over the plan, so a resume with a saved plan sees it too. The MES's new
+  repairing a plan that uses them. Their work and breaks leave the old plan first: CP-SAT gets it as a hint and
+  failed on the lookup too (`tuple.index(x): x not in tuple`, then the SPT fallback). Checked over the plan, so a
+  resume with a saved plan sees it too. The MES's new
   *Planned* switch per worker (MES `feat/planner-status-and-wake`) takes workers out the same way; a machine switched
   off was already a change (its options). `tests/test_resource_removed.py`.
 - Step result reported to the MES (2026-12-09, user: a failing planner was visible only in its log): after each wake
