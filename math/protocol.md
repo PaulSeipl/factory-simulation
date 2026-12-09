@@ -8,7 +8,30 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
-## 2026-12-08 (183) — Second merge of origin/main into the MES planner branch (PR #2) — uncommitted
+## 2026-12-08 (185) — Build backend uv_build 0.13 — uncommitted
+
+Decided (user 2026-12-08): use uv 0.13.13 everywhere (local, MES planner image) and raise the build-backend pins to match.
+Done: `pyproject.toml` `requires = ["uv_build>=0.13.13,<0.14.0"]` (was `>=0.12.6,<0.13.0`); the same in `mes_bridge/pyproject.toml`, uv 0.13.13 in `mes_bridge/Dockerfile` (`mes_bridge/CHANGELOG.md`).
+Found: both `uv.lock` unchanged (`uv lock --check`); the wheel builds; the planner image builds with `uv sync --frozen` and imports `simulation` and `mes_bridge.runner`. Tests not run (no code changed).
+Open: none.
+
+---
+
+## 2026-12-08 (184) — [thesis] Chapter 4.2 reviewed against papers, math/ and code; fixes applied — uncommitted
+
+Decided (user 2026-12-08): apply the review fixes to 4.2; delete the sentence that the solution method exploits the route template; write the fixed two rework rounds as a limitation; keep the promise code and fix the wording ("first complete rescheduling whose plan contains order k", backlog orders belong to the warm-up); the model is predictive-reactive, not purely reactive; constraint blocks get a citation sentence (standard parts with source, own parts marked own; Consensus only as a candidate finder when Zotero has nothing); collect the math/ fixes as todos for a later math/ session.
+Done:
+- Seven read-only review sessions (one per subsection 4.2.1–4.2.7), a re-check after the math/ consistency pass (173)–(178), then rewrites spliced into `seipl27/Text/kapitel4.tex`; 4.1 fixed in the main thesis session. 11 macros added to `seipl27/notation.tex` (`\ppart`, `\prun`, `\Qual`, `\pfix`, `\torigin`, `\Members`, `\Eknown`, `\cutoff`, `\OrdersReal`, `\OrdersPh`, `\OrdersPr`). Build clean.
+- 4.2.4: the break rules of a revised plan now only point to 4.2.6, which states them.
+- Line-by-line read of 4.2 by the main session: fixed a broken todo (tab), removed duplicate todos, corrected the Kasapidis MIP/CP comparison (P4RB4AU8 pp. 4048-4049), the C2 preemption sentence, the break-day wording, "manual" s-batch steps, due dates of real orders and the undefined "stability rule" (all main policies have `stable: true`).
+- [todo-thesis-review.md](todo-thesis-review.md): 63 open math/ fixes from the review (indexed in README).
+- Subagent check of a third rework round: nothing triggers one; `Simulation.grow` could add it, and on a toy instance rule, CP-SAT and GA plans passed the checker, but a round applies to every carrier of every order on the plate (route per order) and only before the separating operation starts. Not tested with frozen horizon, promises, workers, calendar or the case instance.
+Found: promises of the 4 backlog orders come from the first complete rescheduling, not the start plan (`experiment.py:336`, `stability.py:142-145`); no measured order is affected. `terminology.md` attributes repair/regeneration to Vieira 2003, but the repair vs. complete rescheduling split is Ouelhadj & Petrovic 2009 p. 419 (Vieira p. 54 counts regeneration as a repair method).
+Open: todo-thesis-review.md; labels C14^b/C15^b (175) and whether C12^f/C15^o get equations; Garey checked by Claude on the page images (p. 128: $	au(C_j[1]) = 0$; p. 118: zero-length tasks need not be executed on their machine), verify marker left for the user; tick D2 in Timeplan.md; whether 4.2.7 must mention the (O12) variant of (179).
+
+---
+
+## 2026-12-08 (183) — Second merge of origin/main into the MES planner branch (PR #2) — 2d2a321
 
 **Decided.** User: merge main again (main moved after (182)).
 
@@ -19,6 +42,9 @@ No code conflicts.
 **Found.** Nothing new.
 
 **Open.** None.
+
+---
+
 ## 2026-12-08 (182) — Merge of origin/main into the MES planner branch (PR #2) — e8572cc
 
 **Decided.** User: merge main into `claude/planner-image` instead of a rebase (no force-push; the commit hashes cited
@@ -36,6 +62,9 @@ from t on), so the thesis planners are not affected. Bridge 242 passed, 1 skippe
 
 **Open.** None.
 
+
+---
+
 ## 2026-11-27 (181) — PyTorch optional; MES planner image — `9e306d7` (was (119), then (172) on the branch)
 
 **Decided.** User: torch out of the dependencies; the MES gets the planner as a Docker image on ghcr.io. Kept the RL
@@ -49,7 +78,10 @@ code: torch became the optional extra `rl` instead of being deleted (RL work is 
 skipped (its 13 tests run with the extra); bridge 224.
 
 **Open.** RL work needs `uv sync --extra rl` from now on.
-## 2026-12-08 (180) — Removal on rework and flipped milling; main runs to be resubmitted — uncommitted
+
+---
+
+## 2026-12-08 (180) — Removal on rework and flipped milling; main runs resubmitted: job 245340 — 2275bd3
 
 Decided (user 2026-12-08): `mill_flipped`, `rework1` and `rework2` have a removal ("Die genannten Tasks hier haben eigentlich einen removal"); routes and generator to be changed, committed and pushed, job 245248 cancelled and resubmitted. Removal 5 minutes "wie mill_carrier"; taken from the setup ("Vom Setup") so the mill and worker minutes per run stay the same and `base_load` 0.78 is kept (user's answer to the calibration question: subtract the 5 minutes).
 Done:
@@ -58,7 +90,10 @@ Done:
 - `experiments/main-*.json` regenerated (`scripts/make_main_experiments.py`; they embed the generator base): only these setup/removal values change, so the configuration hashes change and no row of job 245248 would be reused. `experiments/o12-sweep-daily-load95.json` regenerated too.
 - [21](21_instance-generator.md) table and change log.
 Found: total minutes per run are unchanged, but their position is not: the attended part moves from the start to the end of the run. An overnight rework or flipped milling run now ends with a removal that needs a worker, so the mill stays occupied until the next morning's shift. The effective mill capacity can therefore fall below the calibration of `average_daily_capacity`; `base_load` 0.78 was not re-measured **[not checked]**.
-Open: commit, push (user), second-model review of `scancel 245248` and the resubmission, then resubmit. The (O12) sweep (179) runs on the new data.
+- Commits a333dc1 ((O12), (179)) and 2275bd3 (this change), pushed (user: "commiten und pushen"). Test suite: 2163 passed.
+- Second-model review (CLAUDE.md, Sonnet) of the diff a9faffe..2275bd3, the configurations, `scripts/slurm-array.sh` (unchanged) and the commands `scancel 245248`, worktree checkout, `sbatch`: **CLEAN** (only the setup/removal values change in the main configurations; (O12) leaves `buffer_first` and existing digests unchanged; nothing beyond the earlier header). Note: check the worktree is clean before the checkout (it was).
+- Cluster: `scancel 245248` (pending, never started, no rows); worktree `~/simulation/.worktrees/main` `git checkout --detach 2275bd3`, `uv sync --frozen`, `experiment list`: 145 runs; `sbatch scripts/slurm-array.sh main-*` (same five configurations): job **245340**, pending (nodes busy with other users' jobs).
+Open: the main runs; resubmit after the reservation (Sun 2026-12-13 06:00 – Tue 2026-12-15 06:00) if tasks are cut off. The (O12) sweep (179) runs on the new data.
 
 ---
 
@@ -76,7 +111,7 @@ Open: the runs and their evaluation (tardy days, overtime, shortfall against (O1
 
 ---
 
-## 2026-12-08 (178) — Main runs submitted: job 245248 (145 runs, commit a9faffe) — uncommitted
+## 2026-12-08 (178) — Main runs submitted: job 245248 (145 runs, commit a9faffe; cancelled in (180)) — 2275bd3
 
 Decided (user 2026-12-08, relayed by the session "Timo Vision Experimente": "Ja, einreichen"; then directly in this session: "Gepusht, go für die Experimente"): submit the 145 main runs after a clean second-model review. The user pushed a9faffe.
 Done:
