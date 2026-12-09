@@ -7,7 +7,7 @@ FROM python:3.14-slim AS build
 COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /bin/
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 WORKDIR /src
-COPY .python-version pyproject.toml README.md ./
+COPY pyproject.toml README.md ./
 COPY src ./src
 COPY mes_bridge/pyproject.toml mes_bridge/uv.lock ./mes_bridge/
 COPY mes_bridge/src ./mes_bridge/src
