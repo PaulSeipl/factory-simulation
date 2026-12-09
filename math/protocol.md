@@ -8,6 +8,29 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-12-08 (185) — Build backend uv_build 0.13 — uncommitted
+
+Decided (user 2026-12-08): use uv 0.13.13 everywhere (local, MES planner image) and raise the build-backend pins to match.
+Done: `pyproject.toml` `requires = ["uv_build>=0.13.13,<0.14.0"]` (was `>=0.12.6,<0.13.0`); the same in `mes_bridge/pyproject.toml`, uv 0.13.13 in `mes_bridge/Dockerfile` (`mes_bridge/CHANGELOG.md`).
+Found: both `uv.lock` unchanged (`uv lock --check`); the wheel builds; the planner image builds with `uv sync --frozen` and imports `simulation` and `mes_bridge.runner`. Tests not run (no code changed).
+Open: none.
+
+---
+
+## 2026-12-08 (184) — [thesis] Chapter 4.2 reviewed against papers, math/ and code; fixes applied — uncommitted
+
+Decided (user 2026-12-08): apply the review fixes to 4.2; delete the sentence that the solution method exploits the route template; write the fixed two rework rounds as a limitation; keep the promise code and fix the wording ("first complete rescheduling whose plan contains order k", backlog orders belong to the warm-up); the model is predictive-reactive, not purely reactive; constraint blocks get a citation sentence (standard parts with source, own parts marked own; Consensus only as a candidate finder when Zotero has nothing); collect the math/ fixes as todos for a later math/ session.
+Done:
+- Seven read-only review sessions (one per subsection 4.2.1–4.2.7), a re-check after the math/ consistency pass (173)–(178), then rewrites spliced into `seipl27/Text/kapitel4.tex`; 4.1 fixed in the main thesis session. 11 macros added to `seipl27/notation.tex` (`\ppart`, `\prun`, `\Qual`, `\pfix`, `\torigin`, `\Members`, `\Eknown`, `\cutoff`, `\OrdersReal`, `\OrdersPh`, `\OrdersPr`). Build clean.
+- 4.2.4: the break rules of a revised plan now only point to 4.2.6, which states them.
+- Line-by-line read of 4.2 by the main session: fixed a broken todo (tab), removed duplicate todos, corrected the Kasapidis MIP/CP comparison (P4RB4AU8 pp. 4048-4049), the C2 preemption sentence, the break-day wording, "manual" s-batch steps, due dates of real orders and the undefined "stability rule" (all main policies have `stable: true`).
+- [todo-thesis-review.md](todo-thesis-review.md): 63 open math/ fixes from the review (indexed in README).
+- Subagent check of a third rework round: nothing triggers one; `Simulation.grow` could add it, and on a toy instance rule, CP-SAT and GA plans passed the checker, but a round applies to every carrier of every order on the plate (route per order) and only before the separating operation starts. Not tested with frozen horizon, promises, workers, calendar or the case instance.
+Found: promises of the 4 backlog orders come from the first complete rescheduling, not the start plan (`experiment.py:336`, `stability.py:142-145`); no measured order is affected. `terminology.md` attributes repair/regeneration to Vieira 2003, but the repair vs. complete rescheduling split is Ouelhadj & Petrovic 2009 p. 419 (Vieira p. 54 counts regeneration as a repair method).
+Open: todo-thesis-review.md; labels C14^b/C15^b (175) and whether C12^f/C15^o get equations; Garey checked by Claude on the page images (p. 128: $	au(C_j[1]) = 0$; p. 118: zero-length tasks need not be executed on their machine), verify marker left for the user; tick D2 in Timeplan.md; whether 4.2.7 must mention the (O12) variant of (179).
+
+---
+
 ## 2026-12-08 (183) — Second merge of origin/main into the MES planner branch (PR #2) — 2d2a321
 
 **Decided.** User: merge main again (main moved after (182)).

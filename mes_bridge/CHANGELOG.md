@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- Dockerfile (2026-12-08, user): uv in the build stage from `ghcr.io/astral-sh/uv:0.13.13` (was 0.12.6), the version
+  used locally. The build-backend pin is `uv_build>=0.13.13,<0.14.0` (was `>=0.12.6,<0.13.0`), here and in the
+  thesis `pyproject.toml` (protocol (185)). Image built, `simulation` and `mes_bridge.runner` import.
 - Merge of the thesis `main` (2026-12-08): `state.with_frozen_horizon` chooses its operations with the thesis's
   `control.stability.frozen_keys` (not overdue, predecessors started or fixed, a batch whole, a prefix per machine)
   and keeps a planned break only from t on and clear of started work, as `stable_planner` does; the bridge's own rule
