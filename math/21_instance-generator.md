@@ -158,7 +158,7 @@ Carriers: `simulation.carrier_generator.CarrierGeneratorParams` (route as `Route
 - Branches are chains; nested splits are only possible via templates.
 - Loads are not generated beyond the carrier rules; workers enter through the route template (all workers identical except `qualified`).
 - The example route still contains design, which in the real process precedes nesting; finishing the dental route is a separate todo (user, 2026-11-12).
-- **Fidentis case, own modeling choices** (to confirm with the user): rework as two full rounds (`rework1`,
+- **Fidentis case, own modeling choices.** Two rework rounds are confirmed as a modeling choice (user 2026-11-30, Timeplan D5); clearance of the number for the thesis is open; the other choices in this bullet are still to be confirmed with the user: rework as two full rounds (`rework1`,
   `recheck1`, `rework2`, `recheck2`), an expected 2 rework passes per telescope (no symbol: $\rho$ is the run mode) (user: "definitely more
   than 1, go with 2"); partial rework shows only in the expectation; stochastic rounds are the intended later
   version (user). The attended 10 per telescope of a rework round is folded into its unattended main part (worker
@@ -269,3 +269,4 @@ Own design. Benchmark generators from the literature (e.g. the generation of the
 | 2026-12-08 | f490ffe | Consistency pass (review/math-2026-12-07): stale pointers (terminology, 22, 04, MES paths), §4b names the later arrival options, `sizes` and the validation of the options of 2026-11, s-batch bullet marked done, mill minutes 1268 → 1080 with the corrected volume arithmetic, test count 7 → 9, Schöne-Welt blank/flipped milling 10 and 7, hashes filled in, rows sorted by date. |
 | 2026-12-08 | f490ffe | Symbol and term decisions (user 2026-12-08): time-scale factor of the Schöne-Welt variant $f$ → $\mathrm{sf}$ (the rows of 2026-11-26 keep $f$); "nesting batch" → nesting time or package (ids `P<batch>…` unchanged). The MES formula with the batch size $B$ and the units $u$ (§4) is quoted and keeps $B$. |
 | 2026-12-08 | 2275bd3 | Removal 5 on `rework1`, `rework2` and `mill_flipped`, attended (user 2026-12-08: these steps have a removal); taken from the setup so the mill and worker time per run stay the same (user): rework setup 20 → 15, flipped milling 15 → 10. Schöne Welt: removal 5 as `mill_carrier` there (not scaled by sf, user), setup 5 → 0, so only the removal is attended (route `attended: ["removal"]`); protocol (180). |
+| 2026-12-09 | uncommitted | Two rework rounds confirmed as modeling choice, clearance open (todo-thesis-review, 4.2.2) |

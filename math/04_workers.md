@@ -9,12 +9,12 @@ whether the operation model needs one of the downgrades of §6 (fallback; no dow
 ## 1. Prose description
 
 In the dental factory, machines run unattended for long stretches (printing, oven, milling), while workers are
-needed only for parts of an operation (setup, loading, removal) or for manual steps (separation, polishing, QM,
+needed only for parts of an operation (oven loading and removal, the start of Gegenbetten), for the setup and removal operations of runs ([03](03_carriers.md): operations of their own) or for manual steps (separation, polishing, QM,
 Gegenbetten, packaging). Workers work in shifts; machines keep running at night. Without workers the model
 overstates capacity: every setup and removal would be served at once and at any time of day. This component adds
 
 - a **work calendar**: shifts 08:00–17:30 on Monday to Friday, a lunch break of 60 minutes per worker starting between
-  12:00 and 13:00 (a common start is only a soft goal, (O5)), up to 2 hours of overtime per worker and day, and a daily shipping cutoff at 12:00 (courier
+  12:00 and 13:00 (a common start is only a soft goal in (O5)–(O6), not in (O11), the objective of the Fidentis experiments; breaks stay a hard constraint, C14), up to 2 hours of overtime per worker and day, and a shipping cutoff at 12:00 on every working day (courier
   pickup); *implemented*;
 - **individual workers** with qualification sets, and **worker shares** of an operation (whole, prefix, suffix);
   operations without a machine (manual steps, rest); *implemented*;
@@ -68,7 +68,8 @@ $[S_o, C_o)$, prefix $[S_o, S_o + a^{\mathrm{pre}}_o)$, suffix $[C_o - a^{\mathr
 oven p-batch (C10) form one run and count as one share; so do the members of an s-batch ([08](08_serial-batches.md) C15).
 
 (C1') Machine assignment, extended: an operation without machine has none, and its duration is fixed.
-$$\sum_{m \in M_o} x_{o,m} = 0,\quad C_o - S_o = p_o \qquad \forall o \in \mathcal{O}^{\emptyset}$$
+$$M_o = \emptyset,\quad C_o - S_o = p_o \qquad \forall o \in \mathcal{O}^{\emptyset}$$
+For $o \in \mathcal{O}^{\emptyset}$ (C1') replaces (C1) and (C2) ([01](01_basic-fjsp.md)).
 
 (C11) Every share is served by exactly one qualified worker; the members of a p-batch (C10) or s-batch ([08](08_serial-batches.md) C15: one share per s-batch) by the same workers.
 $$\sum_{z \in W_o} v_{\eta,z} = 1,\qquad v_{\eta,z} = 0 \ \ \forall z \notin W_o \qquad \forall o \in \mathcal{O},\ \eta \in \mathcal{A}_o$$
@@ -85,14 +86,16 @@ is realized history (like C2 for frozen operations and C14 for taken breaks); a 
 window, and the factory does not stop it (found on the Fidentis route, 2026-11-18: the DES rejected every plan
 update while a running share's expected end $t + 1$ lay one minute past the window).
 
-(C14) With a calendar, a worker who has a share on day $\nu$ starting before the latest break start
-($\underline{I}_\eta < \operatorname{start}(\nu) + h^{\mathrm{B}+}$) has exactly one break $\mathrm{br}_{z,\nu}$ that
-day, in the window; at most one break a day; no share overlaps a break. A worker whose first share of the day starts
+(C14) With a calendar, for every worker $z$ and working day $\nu$: the break $\mathrm{br}_{z,\nu}$ exists iff it is owed,
+i.e. iff $z$ has a share $\eta$ ($v_{\eta,z} = 1$) with $\operatorname{day}(\underline{I}_\eta) = \nu$ and
+$\underline{I}_\eta < \operatorname{start}(\nu) + h^{\mathrm{B}+}$; it lies on day $\nu$ and in the window, unless
+(C14$^f$) applies; no share of $z$ starting on day $\nu$ overlaps it. At most one break a day follows from the index
+$(z, \nu)$ (one start per pair), so it needs no constraint of its own. A worker whose first share of the day starts
 after the window owes no break (user 2026-11-09). The planner may still schedule a break on any day (the rule does
-on every day with a share); whether the worker takes it is up to him. Deliberately simpler than §4 ArbZG (break owed
+on every day with a share); whether the worker takes it is up to the worker. Deliberately simpler than §4 ArbZG (break owed
 for more than 6 h of working time; protocol 2026-11-09 (28)); exact working times per worker are expected from the
 MES.
-$$\operatorname{mod}(\mathrm{br}_{z,\nu}) \in [h^{\mathrm{B}-}, h^{\mathrm{B}+}],\qquad v_{\eta,z} = 1 \Rightarrow I_\eta \cap [\mathrm{br}_{z,\nu}, \mathrm{br}_{z,\nu} + p^{\mathrm{br}}) = \emptyset$$
+$$\operatorname{day}(\mathrm{br}_{z,\nu}) = \nu,\quad \operatorname{mod}(\mathrm{br}_{z,\nu}) \in [h^{\mathrm{B}-}, h^{\mathrm{B}+}],\quad v_{\eta,z} = 1 \Rightarrow I_\eta \cap [\mathrm{br}_{z,\nu}, \mathrm{br}_{z,\nu} + p^{\mathrm{br}}) = \emptyset \qquad \forall z \in W,\ \nu \text{ with a break},\ \eta \text{ with } \operatorname{day}(\underline{I}_\eta) = \nu$$
 
 **Breaks in a revised plan** (against a snapshot at $t$, [05](05_rescheduling-frozen-part.md); the breaks
 $\widehat{\mathrm{br}}_{z,\nu}$ started by $t$ are part of the snapshot):
@@ -143,7 +146,7 @@ change only which removal waits, by at most one removal length.
 
 Overtime $\mathrm{ot}_{z,\nu} = \max(0,\ \max_\eta \overline{I}_\eta - \operatorname{start}(\nu) - h^{\mathrm{E}})$ (over the shares $\eta$ of $z$ that start on day $\nu$) is bounded by
 C13 ($\le \overline{\mathrm{ot}}$) and otherwise a cost ((O4), §4), not a constraint. The common break (same start for all) is a
-soft goal (spread penalty, §4), not a constraint. Rest without resource needs no constraint (C3 suffices, §2).
+soft goal (spread penalty in (O5), §4), not a constraint, and only in (O4)–(O6): (O11), the objective of the Fidentis experiments, has no break level. Rest without resource needs no constraint (C3 suffices, §2).
 
 ## 4. Objective function
 
@@ -151,7 +154,7 @@ Tardiness of order $k$ in missed shipping days (spec §4–5),
 
 $$T_k = \left|\Gamma \cap [d_k, C_k)\right|,$$
 
-so a completion by the cutoff of the due date is on time, by the next working day's cutoff 1 day late, and a
+so a completion by the cutoff of the due date is on time, a completion after the due cutoff but not after the next working day's cutoff counts 1 day late, and a
 missed Friday cutoff shipped on Monday 1 day late. *Implemented* as (O1') in [06](06_due-dates.md) §4 (evaluation,
 CP-SAT, spread, metric `tardy_days`).
 
@@ -196,7 +199,7 @@ over the orders with a due date: an order ending less than $\mathrm{buf}$ before
 minutes, on time or late (then before the cutoff it actually ships with). Why: with planned durations an optimal
 plan may end an order exactly at its cutoff, and the next delay costs a whole day (toy-workshop, seed 1, protocol
 (42): CP-SAT moved k1 to Tuesday 11:40–12:00 to save overtime, k8's QM ran 24% longer, k1 and k8 missed the cutoff).
-Sources for slack as protection against disturbances: Davenport, Gefflot & Beck (2001, **[uncertain: venue not in Zotero]**, `T67B96FW`, pp. 1–3: temporal
+Sources for slack as protection against disturbances: Davenport, Gefflot & Beck (2001, Proc. 6th European Conference on Planning (ECP-2001), `T67B96FW`; in Zotero the item is typed journalArticle and has no pages, the PDF suggests pp. 43–49 **[uncertain]**; the Zotero fix is the user's; pp. 1–3 of the PDF: temporal
 protection extends durations, time window slack requires slack per activity in the model; job shop with due dates,
 sum of tardiness); time buffers before milestone deadlines: Klimek & Łebkowski (2009, `8SPWPQ6M`, pp. 3–7). The
 form $\mathrm{sh}_k$ per order and shipping cutoff is our own.
@@ -361,6 +364,13 @@ Monday 16:30 and B (150) from Tuesday 08:00, both due Tuesday 12:00: the $\theta
 - The cutoff is a working-day event: no courier on weekends (user: a missed Friday cutoff shipped on Monday is
   1 day late).
 - Real attended shares and durations from Fidentis: placeholders for now (user).
+- **A share is never interrupted by a break** (checker C14: no share overlaps a break). A share longer than every
+  part of the shift cannot be planned. Load-time check: `instance.longest_share(cal)`, used only in V23 (s-batch steps,
+  `instance.py` ~240, ~415); `calendar.next_start` is a helper that no code in `src/` calls (tests only). **Open:** a general
+  check of every attended share against the longest part of the shift is missing.
+- **Qualification of attended setup and removal shares:** the shares of an attended run setup and removal are created
+  without `qualified` (`model/instance.py` ~665; `CarrierStep` has no field for it), so $W_o = W$ for them and cannot be
+  restricted. **Open:** pass the set through (new `CarrierStep` fields, or inherit the main operation's `worker.qualified`).
 - **19:30 is hard in the plan, soft in execution** (user, 2026-11-06): C13 forbids planned shares past
   $h^{\mathrm{E}} + \overline{\mathrm{ot}}$; in the DES a share that started in time but runs longer is finished and counted as an
   overrun (metric `overruns`, [23](23_metrics.md) M7), not interrupted. Interrupting it would create a preempted
@@ -435,3 +445,4 @@ Monday 16:30 and B (150) from Tuesday 08:00, both due Tuesday 12:00: the $\theta
 | 2026-11-18 | 96b5099 | (C13) from a snapshot only for shares not yet started (`outside_shift(..., snapshot)`); regression test in `tests/test_snapshot_breaks.py`. |
 | 2026-12-08 | f490ffe | Consistency pass (review/math-2026-12-07): status line and "planned" notes brought to the current state (phases 1–4 implemented), schema 0.8, carrier step without machine, `rest` in the share format, s-batch shares (C11, C15), "batch" split into p-batch / s-batch, fallback of §6 restated as open, (O6) named $f_3$, Davenport marked n.d., sources section completed, change-log hashes filled and sorted. |
 | 2026-12-08 | f490ffe | Symbol decisions (user 2026-12-08): the argument of $\operatorname{free}^{\mathrm{br}}_z$ and $\operatorname{free}_{z,o}$ is a time $t_1$ and the result $t_2$, no longer $s$, $s'$ ($s$ is the step; $t_1$ instead of $t$ because $t$, the snapshot time, is in the argument of the same formula). The cutoff element $c$ of $\Gamma$ stays, letter open (clash list in [notation.md](notation.md)). |
+| 2026-12-09 | uncommitted | (C1') as $M_o = \emptyset$ replacing C1 and C2; (C14) with quantifiers, $\operatorname{day}(\mathrm{br}_{z,\nu}) = \nu$, existence iff owed; common break only in (O4)–(O6), not (O11); working-day cutoff; setup/removal operations vs oven loading; open points on the share-break check and unqualified setup/removal shares; Davenport venue (todo-thesis-review, 4.2.4, 4.2.7). |

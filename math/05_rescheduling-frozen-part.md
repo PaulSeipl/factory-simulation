@@ -4,16 +4,16 @@
 
 In production the plan is executed under disturbances: operations take longer or shorter than planned, and workers start them earlier or later. The plan therefore has to be adapted during execution. The thesis follows the **predictive-reactive** strategy: a plan is generated in advance and revised when events occur. Completely reactive scheduling (no plan, rules decide on the fly) and robust pro-active scheduling (a plan that absorbs disturbances in advance) are the other two strategies named in the literature (Li et al., 2021, PDF p. 5; Dauzère-Pérès et al., 2024, p. 415; Ouelhadj & Petrovic, 2009, pp. 419–420).
 
-Two kinds of revision are distinguished (Ouelhadj & Petrovic, 2009, p. 419; Vieira et al., 2003, pp. 54–55):
+Two kinds of revision are distinguished; the split into schedule repair and complete rescheduling is that of Ouelhadj & Petrovic (2009, p. 419), who cite Vieira et al. (2003) among their sources for it:
 
-- **Schedule repair:** a local adjustment of the current plan; cheap, and the plan stays stable. Right-shift rescheduling postpones remaining operations by the time needed to make the schedule feasible again (Vieira et al., 2003, p. 54).
-- **Complete rescheduling (regeneration):** all operations not yet processed are scheduled anew (Vieira et al., 2003, p. 55). Pinedo (2022, p. 494) warns that a plan generated from scratch may differ completely from the original one and cause confusion on the shop floor; minor disruptions may need only a simple change, major ones substantial changes.
+- **Schedule repair:** a local adjustment of the current plan; cheap, and the plan stays stable (Ouelhadj & Petrovic, 2009, p. 419). Right-shift rescheduling postpones remaining operations by the time needed to make the schedule feasible again (Vieira et al., 2003, p. 54); it only postpones, the left shift of this thesis is own.
+- **Complete rescheduling:** all operations not yet processed are scheduled anew; Vieira et al. (2003, p. 55) call it "regeneration" and count it among the repair methods (pp. 54, 58), so their term "repair" is wider than ours. Pinedo (2022, p. 494) warns that a plan generated from scratch may differ completely from the original one and cause confusion on the shop floor; minor disruptions may need only a simple change, major ones substantial changes.
 
 **Policy of the thesis (version 1):** at every event the plan is repaired (cheap); only if the repair causes a substantial change is a complete rescheduling triggered. This is a variant of the hybrid policy, which reschedules periodically and additionally when special events occur (Vieira et al., 2003, pp. 51–52 **[uncertain: page]**; Ouelhadj & Petrovic, 2009, p. 420); here exceptions are detected by thresholds on the effect of the repair instead of by event type. Implemented: the repair, all triggers below and the complete rescheduling with dispatching rules, CP-SAT (`cpsat_planner`), the GA (`ga_planner`) and MCTS (`mcts_planner`).
 
-**Roles.** The DES is the factory: it executes the plan it receives, under the disturbances of the scenario, and decides nothing. Repair and complete rescheduling are done by the **planning tool** (the application layer between planner and MES), which observes the factory only through the snapshot and sends it a new plan. Terminology (binding, [terminology.md](terminology.md)): **repair** = shift repair (left/right shift, machine assignment and order per machine unchanged; "schedule repair" in Vieira et al., 2003); **complete rescheduling** = a planner generates a new plan for all operations not yet started ("regeneration" in Vieira et al., 2003).
+**Roles.** The DES is the factory: it executes the plan it receives, under the disturbances of the scenario, and decides nothing. Repair and complete rescheduling are done by the **planning tool** (the application layer between planner and MES), which observes the factory only through the snapshot and sends it a new plan. Terminology (binding, [terminology.md](terminology.md)): **repair** = shift repair (left/right shift, machine assignment and order per machine unchanged; "schedule repair" in Ouelhadj & Petrovic, 2009, p. 419; Vieira et al., 2003, count right shift as one repair method); **complete rescheduling** = a planner generates a new plan for all operations not yet started ("regeneration" in Vieira et al., 2003, p. 55).
 
-The **frozen part** of the factory at time $t$ consists of the operations that have already started (finished or running). They cannot be changed by any revision of the plan. Started machine runs (loads, [03](03_carriers.md)) belong to it as well.
+The **frozen part** of the factory at time $t$ consists of the operations that have already started (finished or running). They cannot be changed by any revision of the plan. The operations of a started machine run (load, [03](03_carriers.md)) that have not started yet are not frozen in time: they are bound to the run's machine and continue back to back on it (C8, C9), and the planner places them (`simulation.sim.snapshot` freezes only started operations).
 
 ## 2. Sets, parameters, variables
 
@@ -33,8 +33,9 @@ Every revised plan must satisfy, in addition to the other constraints of the fea
 (C6) No operation that has not started is planned before the current time.
 $$\bar S'_o \ge t \qquad \forall o \text{ not started at } t$$
 
-(C7) The frozen part is unchanged: finished operations keep their realized times, running operations their machine and realized start.
-$$\bar m'(o) = \bar m(o),\ \bar S'_o = \hat S_o \qquad \forall o \text{ started at } t$$
+(C7) The frozen part is unchanged: finished operations keep their realized times, running operations their machine, realized start and expected end (the forced end in case of C7$^o$), and the batch id and the workers of the started shares stay (`frozen_changed` in `check/feasibility.py`).
+$$\bar S'_o = \hat S_o,\quad \bar C'_o = \hat C_o \text{ (finished) or } \tilde C_o \text{ (running)},\quad \bar m'(o) = \bar m(o) \text{ for } o \notin \mathcal{O}^{\emptyset},\quad \text{batch id and workers of started shares unchanged} \qquad \forall o \text{ started at } t$$
+The machine equation holds only for operations with a machine. C2 (the duration equals the planned one) is not checked for frozen operations: they carry realized or expected times, so a running overrun is no violation.
 
 With workers and a calendar, C6 and C7 also hold for breaks (C6$^b$, C7$^b$), and a forced postponement past the
 break window is allowed (C14$^f$); a running operation whose removal has not started may end later only as a
@@ -42,6 +43,7 @@ forced overstay (C7$^o$); see [04](04_workers.md) §3.
 
 **Shift repair.** Machine and order per machine stay as planned. Known end of a blocker:
 $$E_{o'} = \begin{cases} \hat C_{o'} & o' \text{ finished} \\ \tilde C_{o'} = \max(\hat S_{o'} + p_{o',\bar m(o')},\ t+1) & o' \text{ running} \\ \bar C'_{o'} & o' \text{ not started (already repaired)} \end{cases}$$
+Here $p_{o',\bar m(o')}$ is the planned duration (for an s-batch member the batch's length, for an operation without machine $p_{o'}$). Two cases of a running operation with a removal share (suffix, [04](04_workers.md); `sim/snapshot.py`) change $\tilde C$ in the formula above: (a) removal not started: $t + 1$ is replaced by $t + a^{\mathrm{suf}}_{o'}$, so the expected end is at least $t$ plus the removal's length; (b) removal started late (after the planned end of the machine part): $\tilde C_{o'}$ is at least the start of the removal plus $a^{\mathrm{suf}}_{o'}$.
 
 For every operation not started, in the order of $\bar S_o$ (a feasible plan lists blockers first):
 $$\beta_o = \max\big(r_{k(o)},\ \max_{o' \in \operatorname{bl}(o)} \bar C_{o'}\big) \quad \text{(old block)}, \qquad \beta'_o = \max\big(t,\ r_{k(o)},\ \max_{o' \in \operatorname{bl}(o)} E_{o'}\big) \quad \text{(new block)}$$
@@ -170,26 +172,25 @@ before the next fixed operation), and a planned break is kept only if it fits th
 not, the worker's shares in that day's break window stay free, so the planner can place the break in its window
 (C14).
 
-(C7$^h$) An operation of the horizon keeps its machine, times and workers from the repaired plan:
+(C7$^h$) An operation of the horizon keeps its machine, times and workers from the base plan, the repaired plan (at an order arrival no repair runs, so the base plan is the current plan, `control/rescheduling.py`, `adapt_plan`):
 $$x_{o,m} = \bar x'_{o,m},\quad S_o = \bar S'_o,\quad C_o = \bar C'_o,\quad \text{workers of } o \text{ unchanged} \qquad \forall o \in \mathcal{O}^{\mathrm{fr}}_t$$
-and a break of the repaired plan not started yet that starts before $t^{\mathrm{fr}}$ keeps its start, as if taken
-(C7$^b$; user 2026-11-28: the breaks too, where possible: they are, since the repaired plan is feasible).
+and a break of the base plan not started yet that starts before $t^{\mathrm{fr}}$ keeps its start, as if taken
+(C7$^b$; user 2026-11-28: the breaks too, where possible: they are, since the repaired plan is feasible; at an arrival the current plan may no longer fit the snapshot, hence the fit test above).
 
-*Promises.* The first plan that holds order $k$ promises it the shipping cutoff it ends before,
-$$d^{\mathrm{pr}}_k = \min\{c \in \Gamma : c \ge \bar C_k\},$$
-read from the plan the planner returned (with phantoms, [33](33_order-release-interface.md) (N6): a plan that holds
-the forecast load, user 2026-11-28); later plans keep $d^{\mathrm{pr}}_k$ fixed. Missing it is the objective level
-(O8).
+*Promises.* The first complete rescheduling whose plan contains order $k$ promises it the shipping cutoff it ends before,
+$$d^{\mathrm{pr}}_k = \min\{\gamma^{\mathrm{c}} \in \Gamma : \gamma^{\mathrm{c}} \ge \bar C_k\},$$
+with $\bar C_k$ read from the plan this rescheduling returns (which becomes the current plan; with phantoms, [33](33_order-release-interface.md) (N6): a plan that holds
+the forecast load, user 2026-11-28); later plans keep $d^{\mathrm{pr}}_k$ fixed. The start plan gives no promise (`stable_planner` wraps only the complete reschedulings, `experiment.py`, `control/stability.py`), so orders known at the start (backlog) have none; in the experiments with scripted days they belong to the warm-up. Missing a promise is the objective level (O8).
 
 ## 4. Objective function
 
 (O8) Promise tardiness (user 2026-11-28): missed cutoffs after the promise,
 $$T^{\mathrm{pr}} = \sum_{k \in \mathcal{K}^{\mathrm{pr}}} \left|\Gamma \cap [d^{\mathrm{pr}}_k, C_k)\right|,$$
 over the orders with a promise $\mathcal{K}^{\mathrm{pr}}$; the tardiness of [04](04_workers.md) with $d^{\mathrm{pr}}_k$
-for $d_k$. Ending earlier costs nothing. It is the level right below the real tardiness:
-$\operatorname{lex}(T, T^{\mathrm{pr}}, [T^{\mathrm{ph}}], OT, \text{slack})$; above it, keeping an old promise
-could make a new order late. Without disturbances the plan of the last call keeps every promise, so the level is
-0 at the optimum; with disturbances it is soft. The level order shown is that of the lexicographic objective with phantoms; the variants (O9) weighted last level, (O10) flow (without the tardiness and promise levels) and (O11) buffer first (buffer and overtime levels swapped) of [06](06_due-dates.md) change it, and [04](04_workers.md) (O7) puts the slack before the overtime where `phantom_objective` puts the overtime first (which branch the experiments use: [06](06_due-dates.md)). Decided (user 2026-12-08): the slack stands before the overtime, as in (O7) and (O11), the objective of the Fidentis experiments (protocol (176)); the overtime-first order of `phantom_objective` and the default branch is not used there. Sources: stability as an objective term, Dauzère-Pérès et al.
+for $d_k$. Ending earlier costs nothing. It is the level right below the real tardiness. In (O11), the objective of the Fidentis experiments (user 2026-12-08, protocol (176)), the order is
+$\operatorname{lex}(T, T^{\mathrm{pr}}, [T^{\mathrm{ph}}], \text{slack}, OT, \textstyle\sum C)$ ([06](06_due-dates.md)); above $T^{\mathrm{pr}}$, keeping an old promise
+could make a new order late. In the general form of the lexicographic objective with phantoms the order is $\operatorname{lex}(T, T^{\mathrm{pr}}, [T^{\mathrm{ph}}], OT, \text{slack})$. Without disturbances the plan of the last call keeps every promise, so the level is
+0 at the optimum; with disturbances it is soft. The variants (O9) weighted last level, (O10) flow (without the tardiness and promise levels), (O11) buffer first (buffer and overtime levels swapped) and (O12) (real tardiness and overtime merged into one weighted first level, local sweep only) of [06](06_due-dates.md) change the order, and [04](04_workers.md) (O7) puts the slack before the overtime where `phantom_objective` puts the overtime first. Decided (user 2026-12-08): the slack stands before the overtime, as in (O7) and (O11), the objective of the Fidentis experiments (protocol (176)); the overtime-first order of `phantom_objective` and the default branch is not used there. Sources: stability as an objective term, Dauzère-Pérès et al.
 (2024, p. 415); a promise on the shipping cutoff instead of start times: own modeling.
 
 The repair has no objective. The complete rescheduling uses the objective of the experiment ([04](04_workers.md) §4, [06](06_due-dates.md)), not the makespan of [01](01_basic-fjsp.md) §4; stability enters it as (O8) and as the frozen horizon (C7$^h$), §3.
@@ -301,12 +302,12 @@ With the OVERDUE event the means are unchanged on mk01 (overruns are seen throug
 - Repair and rescheduling take no simulated time; the computation time is recorded as `planner_time` in every REPLAN record (2026-10-30; Li et al., 2021, PDF p. 2, stress the response time). Kept on 2026-11-16 (user,
   protocol (58)): CP-SAT needs at most 120 s against operations of minutes to hours; to be revisited with bigger
   instances and the GA.
-- **Robust pro-active scheduling for the QM rework loops (later):** QM steps may send parts back to remilling, possibly several times. The routing itself is then uncertain (operations may occur zero, one or several times), which needs changes in instance format, scenario and DES. Inserting idle time is one rule for robust schedules (Pinedo, 2022, p. 497).
+- **Robust pro-active scheduling for the QM rework loops (later):** rework is modeled as two fixed rounds of carrier scope in the route template (`qm -> rework1 -> recheck1 -> rework2 -> recheck2 -> saw`, `data/routes/fidentis.json`): a round covers all orders on the plate and lies before the sawing; a different number of rounds needs a different route; stochastic or per-order rework (operations occurring zero, one or several times) needs new mechanics in instance format, scenario and DES. Inserting idle time is one rule for robust schedules (Pinedo, 2022, p. 497).
 
 ## 7. Sources
 
 - Strategies (completely reactive, predictive-reactive, robust pro-active): Li et al. (2021), PDF p. 5; Dauzère-Pérès et al. (2024), p. 415; Ouelhadj & Petrovic (2009), pp. 419–420.
-- Repair vs. complete rescheduling, right-shift, policies periodic/event-driven/hybrid, nervousness: Vieira et al. (2003), pp. 51–55; Ouelhadj & Petrovic (2009), pp. 419–420.
+- Split into schedule repair and complete rescheduling: Ouelhadj & Petrovic (2009), p. 419 (`DG38JM6L`). "Regeneration" (complete rescheduling) and right shift, both counted by them among the repair methods: Vieira et al. (2003), pp. 54–55, 58 (`H76SDH6L`). Policies periodic/event-driven/hybrid, nervousness: Vieira et al. (2003), pp. 51–55; Ouelhadj & Petrovic (2009), pp. 419–420.
 - Confusion caused by regenerated plans; robustness measure with unchanged sequences; idle-time rule: Pinedo (2022), pp. 494–497.
 - Own: the tight/gap rule of the shift repair (left and right shift), the trigger metrics and thresholds measured against the anchor, the start rule for offsets: late offsets count from actual readiness ([13](13_des.md) §3), the separation of DES and planning tool.
 
@@ -357,3 +358,4 @@ With the OVERDUE event the means are unchanged on mk01 (overruns are seen throug
 | 2026-12-08 | f490ffe | Symbol decisions (user 2026-12-08): buffer trigger $\Delta B$, $\delta_B$ → $\Delta\mathrm{buf}$, $\delta_{\mathrm{buf}}$ (the row of 2026-11-28 keeps $\Delta B$); predecessor and blocker index $q$ → $o'$ ($E_{o'}$, $\bar C_{o'}$, $\operatorname{bl}(o) = \{o' : (o', o) \in P\}$); $\operatorname{wk}(a, b)$ → $\operatorname{wk}(t_1, t_2)$. The change budget $\kappa$ and $\chi$ appear only as history ([notation.md](notation.md), Historical symbols). |
 | 2026-12-08 | f490ffe | Precedence written with the sets $\operatorname{pred}(o)$, $\operatorname{succ}(o)$ ([notation](notation.md); $o'$ has no fixed role, user 2026-12-08). |
 | 2026-12-08 | d51d10b | A1 decided (user 2026-12-08): slack before overtime, noted in §4; $T^{\mathrm{pr}}$ written with $\Gamma \cap [d^{\mathrm{pr}}_k, C_k)$. |
+| 2026-12-09 | uncommitted | Source split repair / complete rescheduling (Ouelhadj & Petrovic p. 419; Vieira p. 55, 54, 58); started runs not frozen in time; C7 with end, batch id, workers, C2 exemption; expected end with removal cases; C7$^h$ base plan; promises from the first complete rescheduling, $\gamma^{\mathrm{c}}$; (O11) order first in (O8); rework as two fixed rounds (todo-thesis-review, 4.2.6, 4.2.7, 4.2.2). |
