@@ -12,8 +12,8 @@ any other frontend on 5173 first, because the backend allows CORS only from `loc
 
 | What | Path | Branch |
 |---|---|---|
-| Bridge (this repo) | `C:\Users\pauls\code\fidentis\simulation\.claude\worktrees\planner-api-loop-design-e38416` | `claude/planner-api-loop-design-48aa31` |
-| MES | `C:\Users\pauls\code\fidentis\PROD_DATA_MES_V2____postgres-dbms\.claude\worktrees\planner-api-loop-design-d4a13c` | its `claude/planner-api-loop-design-*` branch |
+| Bridge (this repo) | `C:\Users\pauls\code\fidentis\simulation\.claude\worktrees\planner-api-loop-design-e38416` | `claude/planner-image` |
+| MES | `C:\Users\pauls\code\fidentis\PROD_DATA_MES_V2____postgres-dbms\.claude\worktrees\planner-api-loop-design-d4a13c` | `claude/planner-api-loop-design-48aa31` |
 
 They are ordinary folders, so `cd` into them; no checkout is needed. To work on them in an editor, open each folder.
 Once, if needed: `uv sync` in `mes_bridge\` and in the MES `backend\`, and `npm install` in the MES `frontend\`.
@@ -154,7 +154,7 @@ Use two browser windows: one as **admin** (planner view) and one as a worker, e.
 
 ## 4. The same, checked automatically
 
-`tests/e2e/demo_scenario.py` runs steps 1–8 over the MES's HTTP API with 32 checks (the nesting
+`tests/e2e/demo_scenario.py` runs steps 1–8 over the MES's HTTP API with 34 checks (the nesting
 by the MES's own services, not the queue). It creates its own database
 (`mes_demo_scenario`), starts the MES (8091) and the bridge (8766), and cleans everything up. Stop the demo servers
 first (the ports must be free).
@@ -164,7 +164,7 @@ cd $MES\backend
 uv run python $SIM\mes_bridge\tests\e2e\demo_scenario.py
 ```
 
-Expected: `32 / 32 checks passed` in about 4.5 minutes. `--keep` leaves the MES and the database running afterwards.
+Expected: `34 / 34 checks passed` in about 4.5 minutes. `--keep` leaves the MES and the database running afterwards.
 
 ## 5. Known limitations (worth saying in a demo)
 

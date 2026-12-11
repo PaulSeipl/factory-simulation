@@ -93,6 +93,10 @@ class MesClient:
             self._call("PUT", "/planning/schedule", schedule.model_dump(mode="json"), ok=201)
         )
 
+    def report_status(self, error: str | None) -> None:
+        """The last step's result for the MES to show: why it failed, None once one went through."""
+        self._call("PUT", "/planning/scheduler/status", {"error": error}, ok=204)
+
     def schedules(self) -> list[ScheduleOut]:
         out = self._call("GET", "/planning/schedule")
         assert isinstance(out, list)

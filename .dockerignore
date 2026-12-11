@@ -1,5 +1,6 @@
 # Only what the MES planner image needs (mes_bridge/Dockerfile); everything else stays out of the build context.
 *
+!.python-version
 !pyproject.toml
 !README.md
 !src
