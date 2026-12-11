@@ -108,7 +108,9 @@ def retime(ci: CompiledInstance, snapshot: Snapshot, mapped: Sequence[Assignment
             shares[o] = tuple(narrowed)
         release[o] = max(release[o], a.start)
     narrow = replace(ci, options=tuple(options), shares=tuple(shares), release=tuple(release))
-    due = [min((d for k in ci.op_orders[o] if (d := ci.due_date[k]) is not None), default=2**62) for o in range(ci.n_ops)]
+    due = [
+        min((d for k in ci.op_orders[o] if (d := ci.due_date[k]) is not None), default=2**62) for o in range(ci.n_ops)
+    ]
 
     def by_mapped_start(_ci, _state, o, _m, _p):
         return (at[o].start if o in at else 2**62, due[o], o)

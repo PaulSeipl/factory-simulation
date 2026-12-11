@@ -8,6 +8,19 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-12-09 (186) — Third merge of origin/main into the MES planner branch (PR #4) — 0b33720, cc6945a
+
+**Decided.** User: open a new draft PR for the branch (PR #2 was merged), then rebuild the planner image from the merged head.
+
+**Done.** Merged origin/main (`ed044db`, (185)) into `claude/planner-image`. Only conflict: `mes_bridge/CHANGELOG.md`, both sides added at the top of *Unreleased*; kept both, newest first. Bridge tests after the merge: 246 passed, 1 skipped.
+
+**Found.** The image did not build from the merged head: (185)'s Dockerfile copies `.python-version`, but the root `.dockerignore` whitelists the build context and left it out (`"/.python-version": not found`). Whitelisted in `cc6945a`; the image builds (Python 3.14.11, `simulation` and `mes_bridge.runner` import). (185)'s "the planner image builds" held only for a build context that had the file. No thesis code or `math/` content changed in this pass.
+CP-SAT is INFEASIBLE on the bridge recording `mes_bridge/tests/data/problem_mill_prep.json` (from scratch; the other six recordings solve). A running attended step covers the day's only break slot (12:00) and runs to 20:01, past shift end with no overtime allowed. `planners/cpsat.py` `_calendar` postpones the owed break to 20:01 (C14^f). The next day's night interval `off_{z}_{d}` starts at the end of the frozen work, also 20:01, so the two overlap on the worker's no-overlap: INFEASIBLE, where the checker accepts the SPT rule's plan. A temporary patch (night interval after the postponed break: `prev = max(prev, b + break_length)`) made both variants of the recording solve; reverted, not committed.
+
+**Open.** Fix the CP-SAT night interval after a forced postponed break (C14^f), with a mini-instance test and the `math/` change-log row; awaiting user approval. Check whether thesis runs used CP-SAT on snapshots with such a break; there CP-SAT would have been infeasible, a fallback or a failure.
+
+---
+
 ## 2026-12-08 (185) — Build backend uv_build 0.13 — uncommitted
 
 Decided (user 2026-12-08): use uv 0.13.13 everywhere (local, MES planner image) and raise the build-backend pins to match.

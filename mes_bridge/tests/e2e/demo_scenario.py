@@ -292,7 +292,9 @@ def scenario(mes, env, bridge_state):
 
     bad = breaks_in(b4, t(12, 30), t(13, 30))
     check(
-        "4 break window 12:30-13:30 / 45 min (12:00 outside): re-solved, breaks inside", not bad, f"{waited:.0f} s, outside {bad[:3]}"
+        "4 break window 12:30-13:30 / 45 min (12:00 outside): re-solved, breaks inside",
+        not bad,
+        f"{waited:.0f} s, outside {bad[:3]}",
     )
     lens = {(ts(x["end"]) - ts(x["start"])).seconds // 60 for x in b4["breaks"]}
     check("4 breaks last 45 min", lens == {45}, str(lens))
@@ -411,7 +413,9 @@ def proposal(mes, bridge_state, b8, env):
     with SessionLocal() as db:
         ready = planning_status_id(db, OrderPlanningStatusEnum.READY_FOR_PLANNING)
         urgent = db.scalars(
-            select(ProductionOrder).where(ProductionOrder.planning_status_id == ready, ProductionOrder.priority == "HIGH")
+            select(ProductionOrder).where(
+                ProductionOrder.planning_status_id == ready, ProductionOrder.priority == "HIGH"
+            )
         ).one()
         oid = str(urgent.id)
     t0 = time.time()
@@ -436,7 +440,9 @@ def proposal(mes, bridge_state, b8, env):
         done = order.estimated_done_date
     check("10 applied: the order is planned with the proposal's done date", planned, str(done))
     log = HERE / "scenario_bridge.log"
-    _, waited = wait_for(lambda: "applied, continuing from its plan" in log.read_text(errors="replace"), 60, "take-over")
+    _, waited = wait_for(
+        lambda: "applied, continuing from its plan" in log.read_text(errors="replace"), 60, "take-over"
+    )
     wait_woke(bridge_state, since)
     b10 = mes.plan("BOUND")
     steps = {s["key"]: s for s in b10["steps"] if oid in s["order_ids"]}

@@ -14,10 +14,13 @@ repository. How the MES side is set up: `docs/deployment/planner.md` in the MES 
    ```powershell
    docker login ghcr.io -u <your GitHub user name>
    ```
-4. **The organization admin** allows members to create private packages (organization Settings → Member
-   privileges → Package creation). Your first push creates the package `mes-planner` and makes you its admin; set
-   its visibility to *private* (it is by default) and give the MES VM's read account access (package page →
-   *Package settings* → *Manage access*).
+4. **The organization admin** allows members to create private packages: organization *Settings* → sidebar
+   *Code, planning, and automation* → *Packages* → *Package Creation*, tick *Private* (GitHub's docs, 2026-12; older
+   docs had it under *Member privileges*; only organization owners see these settings). The simplest test is the
+   first push: `denied` or `permission_denied` means the setting is missing. That push creates the package
+   `mes-planner` and makes you its admin; keep its visibility *private* (the default) and give the MES VM's read
+   account access (package page → *Package settings* → *Manage access*, role *Read*). Checks:
+   [Check the registry](#check-the-registry).
 
 ## Every release
 
@@ -25,7 +28,7 @@ From the repository root, on a clean, committed state (the image is what is comm
 check with `git status`):
 
 ```powershell
-$v = "v0.1.0"                                   # the new version, never reuse one
+$v = "v0.2.0"                                   # the new version, never reuse one
 cd mes_bridge; uv run pytest -q; cd ..          # the bridge tests must pass
 docker build -f mes_bridge/Dockerfile -t ghcr.io/fidentis-gmbh/mes-planner:$v `
     --label org.opencontainers.image.revision=$(git rev-parse HEAD) .
@@ -46,6 +49,25 @@ docker run --rm -e MES_SCHEDULER_PASSWORD=... --entrypoint python ghcr.io/fident
 ```
 
 It plans once from the MES's problem and checks the plan, without publishing.
+
+## Check the registry
+
+After the first push, as the package admin (a token with `read:packages`):
+
+```powershell
+gh api /orgs/fidentis-gmbh/packages/container/mes-planner --jq '.visibility'      # "private"
+gh api /orgs/fidentis-gmbh/packages/container/mes-planner/versions --jq '.[].metadata.container.tags'
+```
+
+On the MES VM, with its read account (checks access without downloading the image):
+
+```powershell
+docker login ghcr.io -u <read account>                             # "Login Succeeded": the token is valid
+docker manifest inspect ghcr.io/fidentis-gmbh/mes-planner:$v       # no error: the VM may pull this version
+```
+
+`denied` or `unauthorized`: the read account is missing under *Manage access*, or its token is not authorized for
+the organization's single sign-on. `manifest unknown`: that version was never pushed.
 
 ## Notes
 
