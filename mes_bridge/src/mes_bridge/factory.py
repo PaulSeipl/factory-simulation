@@ -62,6 +62,9 @@ class MesFactory:
         self._breaks: tuple[Break, ...] = ()
         self.rejected: list[list[Violation]] = []  # plans not published (decision 23), newest last
         self.published = 0
+        # the last step's plan was not published: the next one plans anew, since repairing the factory's plan, which may
+        # not cover every operation, crashed (found live 2026-12-12)
+        self.replan = False
         self.publication: UUID | None = None  # id of the last publication in the MES
         self.last_published_at: datetime | None = None  # `_clock()` at the last publish (None: not since the start)
         self._known: set[tuple[str, str]] | None = None  # the operations of the instance the plan covers
@@ -284,7 +287,7 @@ def step(
     A changed set of operations (or the first turn) is `adapt_plan`'s `arrived` case: a complete rescheduling at once,
     accepted regardless of the budget, planned by `arrival` if given (slice 8), else the policy's planner. A planner plan the checker rejects (facts that break a model rule, see the
     known unknowns) is recorded in `factory.rejected`; the factory keeps its plan."""
-    changed = factory.refresh()
+    changed = factory.refresh() or factory.replan
     if factory.ci is None:  # nothing has arrived
         return None
     if anchor is None:
@@ -296,8 +299,10 @@ def step(
         changed = True  # the mapped plan does not pass the checker: plan the instance anew
     if changed and arrival is not None:
         policy = replace(policy, planner=arrival)
+    before = len(factory.rejected)
     try:
-        return adapt_plan(factory.ci, factory, policy, decisions, anchor, arrived=changed)
+        anchor = adapt_plan(factory.ci, factory, policy, decisions, anchor, arrived=changed)
     except PlanNotExecutable as e:
         factory.rejected.append([Violation(constraint="planner", ops=(), message=str(e))])
-        return anchor
+    factory.replan = len(factory.rejected) > before
+    return anchor

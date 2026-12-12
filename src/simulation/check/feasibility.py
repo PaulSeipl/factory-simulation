@@ -419,6 +419,8 @@ def break_violations(ci: CompiledInstance, by_op: Mapping[int, Assignment], brea
         # a break is owed on a day with a share starting before the latest break start (user 2026-11-09: a worker
         # who only starts after the window needs none; working times per worker will come from the MES)
         owed = {day_index(cal, s) for s, _, _ in intervals if s < day_start(cal, day_index(cal, s)) + cal.break_latest}
+        if snapshot:  # a day before the snapshot's is history, like its taken breaks (the MES records none)
+            owed = {d for d in owed if d >= day_index(cal, snapshot.t)}
         violations += [Violation("C14", (), f"{w}: no break on day {d}") for d in sorted(owed) if (w, d) not in per_day]
         violations += [
             Violation("C14", (ci.op_keys[o],),

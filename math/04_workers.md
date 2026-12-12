@@ -100,7 +100,11 @@ $\widehat{\mathrm{br}}_{z,\nu}$ started by $t$ are part of the snapshot):
 (C6$^b$) A break not started is not planned before $t$: $\mathrm{br}_{z,\nu} \ge t$ for every break not in the snapshot.
 
 (C7$^b$) Started breaks are unchanged: $\mathrm{br}_{z,\nu} = \widehat{\mathrm{br}}_{z,\nu}$ for every break of the snapshot. They are realized
-history and are not checked against the window (like C2 for frozen operations).
+history and are not checked against the window (like C2 for frozen operations). So is every day before the
+snapshot's day, $\nu < \operatorname{day}(t)$: C14 owes no break there, taken or not. A planner cannot place one
+(C6$^b$), and the MES records no breaks taken, so a snapshot from it has none (found 2026-12-12: from the second
+working day of a week, every plan was rejected for a worker's morning shares on an earlier day). The snapshot's own
+day stays owed, with C14$^f$ after the window.
 
 (C14$^f$) Forced postponement: a break not started may start after the window only at the earliest time from
 $\max(\operatorname{start}(\nu) + h^{\mathrm{B}-},\ t)$ at which it is clear of the worker's frozen part, i.e.
@@ -435,3 +439,4 @@ Monday 16:30 and B (150) from Tuesday 08:00, both due Tuesday 12:00: the $\theta
 | 2026-11-18 | 96b5099 | (C13) from a snapshot only for shares not yet started (`outside_shift(..., snapshot)`); regression test in `tests/test_snapshot_breaks.py`. |
 | 2026-12-08 | f490ffe | Consistency pass (review/math-2026-12-07): status line and "planned" notes brought to the current state (phases 1–4 implemented), schema 0.8, carrier step without machine, `rest` in the share format, s-batch shares (C11, C15), "batch" split into p-batch / s-batch, fallback of §6 restated as open, (O6) named $f_3$, Davenport marked n.d., sources section completed, change-log hashes filled and sorted. |
 | 2026-12-08 | f490ffe | Symbol decisions (user 2026-12-08): the argument of $\operatorname{free}^{\mathrm{br}}_z$ and $\operatorname{free}_{z,o}$ is a time $t_1$ and the result $t_2$, no longer $s$, $s'$ ($s$ is the step; $t_1$ instead of $t$ because $t$, the snapshot time, is in the argument of the same formula). The cutoff element $c$ of $\Gamma$ stays, letter open (clash list in [notation.md](notation.md)). |
+| 2026-12-12 | 1e52655 | (C14) from a snapshot no break is owed on a day before the snapshot's day (realized history, like (C7$^b$)): the MES records no breaks taken, so every plan was rejected from the second working day of a week. `break_violations`; test `test_no_break_owed_on_a_day_before_the_snapshot`. |

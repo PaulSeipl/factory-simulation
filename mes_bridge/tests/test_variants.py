@@ -225,3 +225,29 @@ def test_one_variant_failing_does_not_stop_the_other():
     rs.tick(now, "poll")
     # the MES shows why the scheduler cannot plan, and clears it once a step goes through (each change once)
     assert fake.statuses == ["BOUND: boom", None]
+
+
+def test_a_plan_not_published_shows_in_the_mes_until_one_goes_through():
+    from simulation.check.feasibility import Violation
+    from simulation.control.rescheduling import ReschedulingPolicy
+    from simulation.planners.dispatching import dispatch_planner, spt
+
+    from mes_bridge.runner import Runner, Runners
+
+    raw = _raw()
+    fake, bound, free = _factories(raw)
+    policy = ReschedulingPolicy(planner=dispatch_planner(spt))
+
+    def reject(*_a, **_k):
+        bound.rejected.append([Violation("C14", (), "w1: no break on day 2"), Violation("C14", (), "w2: ...")])
+
+    bound.update_plan = reject
+    rs = Runners([Runner(bound, policy, log=print), Runner(free, policy, log=print)], log=print)
+    now = datetime.fromisoformat(raw["as_of"])
+    rs.tick(now, "poll")
+    rs.tick(now, "poll")  # nothing new rejected: the message stays (it raised nothing, so it used to be cleared)
+    assert [s.variant for s in fake.published] == [FREE] and not rs.failed
+    del bound.update_plan
+    rs.tick(now, "poll")
+    assert [s.variant for s in fake.published] == [FREE, BOUND]
+    assert fake.statuses == ["BOUND: plan not published: [C14] w1: no break on day 2 (and 1 more)", None]

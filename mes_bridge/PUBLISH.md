@@ -24,8 +24,16 @@ repository. How the MES side is set up: `docs/deployment/planner.md` in the MES 
 
 ## Every release
 
-From the repository root, on a clean, committed state (the image is what is committed, not your working copy;
-check with `git status`):
+From anywhere in the repository, on a clean, committed state (the image is what is committed, not your working
+copy):
+
+```powershell
+uv run mes_bridge/publish.py v0.2.1               # checks, bridge tests, build, push, git tag planner-v0.2.1
+uv run mes_bridge/publish.py v0.2.1 --build-only  # the same without push and tag: nothing leaves this machine
+```
+
+The script refuses a version not of the form `v1.2.3`, uncommitted changes, a version whose git tag or image exists
+already, and failing bridge tests (`--skip-tests` skips them). It runs these steps:
 
 ```powershell
 $v = "v0.2.0"                                   # the new version, never reuse one
