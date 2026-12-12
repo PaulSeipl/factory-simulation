@@ -8,6 +8,22 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-12-12 (187) — No break owed on a day before the snapshot (C14): every MES plan rejected — 1e52655
+
+**Found.** From the second working day of a week the planner published nothing. The checker rejected every plan with one violation: "[C14] <worker>: no break on day 2". Day 2 was the Wednesday before. The worker had finished two shares there before the latest break start, so `break_violations` owed a break for that day. A snapshot from the MES has no breaks (the MES records none taken), and no planner may place one before $t$ (C6$^b$). So no plan could pass until the next Monday. Reproduced offline on the live `/planning/problem`: the fast and the thorough profile, both variants, each with only this violation. In the DES the realized breaks are in the snapshot, so the thesis runs never met it.
+
+**Decided** (Claude, the user's diagnosis asked for a fix in the checker). A day before the snapshot's day, $\nu < \operatorname{day}(t)$, is realized history and owes no break, like the snapshot's breaks (C7$^b$). Deliberately narrower than "no break owed once the window is over at $t$". That broader rule would also drop the forced break after the window on the snapshot's own day (C14$^f$), which is the open decision of (186).
+
+**Done.** `src/simulation/check/feasibility.py` `break_violations`: with a snapshot, the owed days start at the snapshot's day. Test `tests/test_rule_snapshot_calendar.py::test_no_break_owed_on_a_day_before_the_snapshot`: Tuesday 09:00, Monday's break not in the snapshot, so nothing is owed for Monday and Tuesday is still owed; without a snapshot both days are owed. [04](04_workers.md) (C7$^b$) and its change log. Also restored a `\tau` in (184), which a tab had replaced since `ed044db` (the control-character test failed on it).
+
+**Open.**
+- On the snapshot's day after the window, the MES still gets a forced break at $t$ for a worker who did morning work, even if they already had lunch (no recorded break). This is part of the C14$^f$ question in (186).
+- Bridge: report a plan that was not published as an error to the MES. Today only exceptions are reported, so the next step clears the stored message.
+- `shift_repair` crash "int + None" right after rejected plans, probably a repair on a plan that does not cover every operation. Not reproduced.
+- Thesis: does [04] C14 in the modeling chapter need the sentence on earlier days? Only if the chapter discusses snapshots from a system that records no breaks.
+
+---
+
 ## 2026-12-09 (186) — Third merge of origin/main into the MES planner branch (PR #4) — 0b33720, cc6945a
 
 **Decided.** User: open a new draft PR for the branch (PR #2 was merged), then rebuild the planner image from the merged head.
@@ -41,7 +57,7 @@ Done:
 - [todo-thesis-review.md](todo-thesis-review.md): 63 open math/ fixes from the review (indexed in README).
 - Subagent check of a third rework round: nothing triggers one; `Simulation.grow` could add it, and on a toy instance rule, CP-SAT and GA plans passed the checker, but a round applies to every carrier of every order on the plate (route per order) and only before the separating operation starts. Not tested with frozen horizon, promises, workers, calendar or the case instance.
 Found: promises of the 4 backlog orders come from the first complete rescheduling, not the start plan (`experiment.py:336`, `stability.py:142-145`); no measured order is affected. `terminology.md` attributes repair/regeneration to Vieira 2003, but the repair vs. complete rescheduling split is Ouelhadj & Petrovic 2009 p. 419 (Vieira p. 54 counts regeneration as a repair method).
-Open: todo-thesis-review.md; labels C14^b/C15^b (175) and whether C12^f/C15^o get equations; Garey checked by Claude on the page images (p. 128: $	au(C_j[1]) = 0$; p. 118: zero-length tasks need not be executed on their machine), verify marker left for the user; tick D2 in Timeplan.md; whether 4.2.7 must mention the (O12) variant of (179).
+Open: todo-thesis-review.md; labels C14^b/C15^b (175) and whether C12^f/C15^o get equations; Garey checked by Claude on the page images (p. 128: $\tau(C_j[1]) = 0$; p. 118: zero-length tasks need not be executed on their machine), verify marker left for the user; tick D2 in Timeplan.md; whether 4.2.7 must mention the (O12) variant of (179).
 
 ---
 
