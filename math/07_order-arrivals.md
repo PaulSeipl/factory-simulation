@@ -21,9 +21,10 @@ The instance is the **hindsight container**: it holds every order of an experime
 later. The planning tool never sees an order before its arrival; at time $t$ it works on the **visible
 sub-instance**, the orders with $A_k \le t$ together with their carriers and runs.
 
-**Packages.** An arrival is a package: its orders, with their carriers and runs. A carrier and a run never mix
+**Packages.** An arrival is a package: its orders, with their carriers and runs. A carrier and a given run (V21) never mix
 orders of different arrivals, so the visible sub-instance is always complete (no carrier with an order the planner
-does not know) and the planner cannot learn of a future order through a shared carrier. Own modeling; it simplifies
+does not know) and the planner cannot learn of a future order through a shared carrier. Planner-formed oven runs and
+s-batches may mix packages: they contain only visible operations, so nothing about a future order leaks. Own modeling; it simplifies
 the nesting interface of [32](32_target-data-model.md) §2, where nesting runs late against free printer gaps, and it
 excludes topping up an existing, not yet started carrier with a later order (lower carrier utilization, to be named
 as a limitation).
@@ -296,3 +297,4 @@ file. The commit is not part of "done": after a code change, rerun with `--resta
 | 2026-11-28 | 5298a3a | §3b: experiment scenarios of the schöne Welt (constant, one day, daily, peak) with three disturbance levels (user). |
 | 2026-12-08 | f490ffe | Consistency pass (review/math-2026-12-07): status line, schema 0.8, test and configuration counts, seeds per `sw-*` file, GA limit (`patience`), §2 table (`\gamma`, `n^{var}`, `\bar N`, `\bar n`), section reference for the due-date offset, day indices of §3b, change-log hashes and order. |
 | 2026-12-08 | f490ffe | Symbol and term decisions (user 2026-12-08): 'nesting batch' → package (the orders bound at one nesting time) or nesting time; ids `P<batch>…` and `planned_batches` unchanged; counts $N_C^{\mathrm{wall}}$, $N_C$ → $N^{\mathrm{res},\mathrm{wall}}$, $N^{\mathrm{res}}$ ([23](23_metrics.md); the 2026-11-16 row keeps the old name); weekday via the day index $\nu$: $\mu(w)$ → $\mu(\nu)$, periodic with period 7 (user 2026-12-08). |
+| 2026-12-09 | uncommitted | Packages: "a carrier and a given run (V21) never mix arrivals"; planner-formed oven runs and s-batches may mix packages (todo-thesis-review, 4.2.6) |

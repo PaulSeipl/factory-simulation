@@ -20,8 +20,8 @@ random keys for this reason: they guarantee "feasibility of all offspring withou
 Per operation $o$ the chromosome holds five keys:
 
 - a **priority key**: when the decoder chooses among candidates, the smaller key wins;
-- a **machine key**: which machine of $M_o$ the operation uses (no effect if $|M_o| = 1$, as on the Fidentis case;
-  kept for flexible instances and for future machine set-ups, user 2026-11-19);
+- a **machine key**: which machine of $M_o$ the operation uses (no effect if $|M_o| = 1$, as with one mill in `data/generator/fidentis.json`; with two mills
+  (`fidentis-schoene-welt`, the main experiments) it chooses between them for the four mill steps; user 2026-11-19);
 - a **delay key**: how far scheduling iteration $\zeta$ may look past the earliest possible start;
 - an **overtime key**: how many minutes past shift end the operation's worker shares may run (up to the maximum
   overtime of the calendar);
@@ -785,3 +785,4 @@ Own reading of 4 episodes per planner; the history is the plan in force, not the
 | 2026-12-08 | f490ffe | Consistency pass (review/math-2026-12-07): status line (join key, parallel ranking, runs on Fidentis in §5a–§5e), five keys, §6 run-time and single-objective notes updated (time check after every decode, process pool, `start_deviation`), triggered-call objective stated as in `experiment.run_one` (target 0 only with the short objective), section references (05 §5, 07 §5), Davenport year, `GaParams` defaults, duplicated `solve_ga` entry merged, "outdated" marks on §5a–§5e, s-batch wording, change-log hashes and order. |
 | 2026-12-08 | f490ffe | Symbol and term decisions (user 2026-12-08): $\alpha^{\mathrm{in}}$ → $\mathrm{pr}^{\mathrm{in}}$; $z_\alpha$ → $\Phi^{-1}(\alpha^{\mathrm{buf}})$; §4a states that the planner scenarios keep mean 1 against the evaluation's $\bar\varepsilon$ (design). $q$ (number of objectives) and $s$ (scenario index) stay (clash list, [notation.md](notation.md)). |
 | 2026-12-08 | f490ffe | (O11) buffer first fixed as the objective of the Fidentis experiments (user 2026-12-08); stale "objective open" passages replaced (protocol (176)). |
+| 2026-12-09 | uncommitted | Machine key: no effect only for `fidentis.json`, live for `fidentis-schoene-welt` (todo-thesis-review, 4.2.2) |
