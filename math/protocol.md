@@ -8,12 +8,25 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-12-09 (189) — [thesis] Section 4.1 reviewed claim by claim; fixes applied — uncommitted
+
+Decided (user 2026-12-09): the SRS was drafted by the author with advice from the company; whether it is mentioned at all is decided after chapter 4. "Patient-specific" and "every order has both part kinds" are cleared and true. A worker composes blanks during data preparation. The oven run is a machine run (the SRS wording differs). Rework count 2 is cleared for the experiments on the case route; the name of the main-experiment route file is not used in the thesis. Timeplan D1 holds (BRKGA is the contribution).
+Done:
+- Three Sonnet review subagents (4.1 intro and 4.1.1, 4.1.2, 4.1.3) under the new drafting rules of `seipl27/CLAUDE.md`; key findings checked against the code.
+- `seipl27/Text/kapitel4.tex` 4.1: rework outcome vs fixed rounds, s-batch vs p-batch wording, two secondary data preparation steps, attended setup "if any", R1 and R10 stated as partly met (`planners/cpsat.py:835-840`, `experiments/main-*.json` workers 8), R2 restricted to the model's constraint types, R4 without the night clause, R5 without "load", scope: pre-nesting orders not planned, no breakdowns (`sim/scenario.py`), decision todo for scrap and maintenance; assumptions on durations, rework rounds and blanks.
+- (172): open point on the removal after `mill_flipped` marked closed in (180). [todo-thesis-review.md](todo-thesis-review.md): section "From 4.1" (3 items).
+Found: R1 fallback to the rule plan only with calendar and workers; otherwise the current plan is kept. R10 does not hold for CP-SAT with 8 workers.
+Open: GA reproducibility with several workers (verify todo); crefs to chapters 5 and 6; `seipl27/CLAUDE.md` "Contribution" (user).
+
+---
+
 ## 2026-12-09 (188) — Removal change (2275bd3) is not the cause of the high tardiness in the (O12) sweep — uncommitted
 
 - **Decided:** none (check by the session "Timo Vision Experimente", no user decision).
 - **Done:** in (187) every CP-SAT run misses all 20 measured orders. The rule reaches 59 measured tardy days on average; in the (O11) short test of (174) it reached 20.7. The two configurations differ only in the removal data of 2275bd3 (setup 5 → removal 5 on `rework`, `mill_flipped`, route `attended`) and in `days.measure` 5 vs 3. Rule rerun on the (O12) sweep configuration with the data from before 2275bd3 (route `results/removal-check/route-old.json`, config `results/removal-check/removal-check-old-data.json`), seeds 1 and 2, local, commit 41d3c06+dirty.
 - **Found:** with the old data the rule reaches measured tardy days 62 / 52 (seeds 1 / 2; with the new data 65 / 53), with 19 / 18 of 20 measured orders tardy. The removal change adds at most a few days. The rise comes from the longer measurement: at load 95 the tardiness per measured day grows with the length of the run, so backlog builds up. Not separated further.
-- **Open:** whether load 95 is above the real capacity over 10 measured days (main runs 245340). Check the tardiness per measured day in the first main results or in the sw-* runs, before the main evaluation relies on load 95.
+- **Decided (user 2026-12-09):** "Nein, wir verfolgen das nicht weiter": the backlog question at load 95 is not checked further.
+- **Open:** none. Whether load 95 exceeds the capacity over 10 measured days (main runs 245340) stays unchecked.
 
 ---
 
@@ -153,6 +166,7 @@ Found: total minutes per run are unchanged, but their position is not: the atten
 - Second-model review (CLAUDE.md, Sonnet) of the diff a9faffe..2275bd3, the configurations, `scripts/slurm-array.sh` (unchanged) and the commands `scancel 245248`, worktree checkout, `sbatch`: **CLEAN** (only the setup/removal values change in the main configurations; (O12) leaves `buffer_first` and existing digests unchanged; nothing beyond the earlier header). Note: check the worktree is clean before the checkout (it was).
 - Cluster: `scancel 245248` (pending, never started, no rows); worktree `~/simulation/.worktrees/main` `git checkout --detach 2275bd3`, `uv sync --frozen`, `experiment list`: 145 runs; `sbatch scripts/slurm-array.sh main-*` (same five configurations): job **245340**, pending (nodes busy with other users' jobs).
 Open: the main runs; resubmit after the reservation (Sun 2026-12-13 06:00 – Tue 2026-12-15 06:00) if tasks are cut off. The (O12) sweep (179) runs on the new data.
+Later (user 2026-12-12): annotated tag `exp-main-v1` on 2275bd3, pushed, so the thesis can cite the code of the main runs. Resubmissions stay on 2275bd3; a code change with repeated runs gets a new tag. State then: task 0 running on abakus22 since 2026-12-12 05:31 (time limit cut to 1 day by `--time-min`, ends before the reservation), 13 rows; task 1 pending.
 
 ---
 
@@ -295,7 +309,7 @@ Decisions (user, 2026-12-07):
 - p-/s-batch labels: attributed to Brucker 2007 and Fowler & Mönch 2022 (session batch-attribution); Potts & Kovalyov keep the concepts only.
 - D4 (flow shop vs. FJSP) was already decided 2026-11-30 (Timeplan.md); thesis 4.2.2 aligned with D4, D5, D6.
 - Thesis 4.1 drafted from the SRS draft (no further SRS work, user): requirements R1–R10, scope, assumptions. 4.2.2: partial-eligibility reason dropped; experiments use 2 mills with equal eligibility (Schöne Welt).
-- Found: route mill_flipped has no attended removal (parts leave the blank in separate, without machine); the SRS says the mill stays blocked until the blank is removed. Open, user.
+- Found: route mill_flipped has no attended removal (parts leave the blank in separate, without machine); the SRS says the mill stays blocked until the blank is removed. Open, user. *Closed in (180): removal added to `mill_flipped`, `rework1`, `rework2` (2275bd3).*
 Still open: C7^o/C14^f placement, D2.
 
 ## 2026-12-03 (171) — (O11) buffer first built; short test prepared, acceptance rule fixed before any result — f49b12f (GA smoke: uncommitted)

@@ -259,7 +259,7 @@ def machine_overlaps(ci: CompiledInstance, by_op: Mapping[int, Assignment]) -> l
 
 
 def worker_shares_wrong(ci: CompiledInstance, o: int, a: Assignment) -> list[Violation]:
-    """C11: one worker per share, known and qualified (W_eta)."""
+    """C11: one worker per share, known and qualified (W_o)."""
     key, shares = ci.op_keys[o], ci.shares[o]
     if len(a.workers) != len(shares):
         return [Violation("C11", (key,), f"{key}: {len(a.workers)} workers for {len(shares)} shares")]

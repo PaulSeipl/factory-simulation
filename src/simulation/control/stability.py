@@ -7,8 +7,8 @@ Two parts, both outside the planner, so CP-SAT, the GA and the rules see the sam
   Operations of p-batch steps (the oven) stay free, so further carriers may join a run, and so does what follows a
   free operation (`frozen_keys`: the dispatcher, and with it the GA, plans forward and cannot keep a fixed successor);
   an s-batch is fixed only with all its members, and gets none, since a further member would lengthen it.
-- **Promises:** the first plan that holds an order promises it the shipping cutoff it ends before,
-  d^pr_k = next_cutoff(C_k); later plans keep that promise fixed. Missing it is a level of the objective
+- **Promises:** the first complete rescheduling whose plan holds an order promises it the shipping cutoff it ends
+  before, d^pr_k = next_cutoff(C_k); the start plan gives no promise; later plans keep that promise fixed. Missing it is a level of the objective
   (`objectives.promise_tardiness`) below the real tardiness; ending earlier costs nothing.
 """
 
