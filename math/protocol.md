@@ -8,7 +8,37 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
-## 2026-12-09 (189) — [thesis] Section 4.1 reviewed claim by claim; fixes applied — uncommitted
+## 2026-12-12 (187) — No break owed on a day before the snapshot (C14): every MES plan rejected — 1e52655
+
+**Found.** From the second working day of a week the planner published nothing. The checker rejected every plan with one violation: "[C14] <worker>: no break on day 2". Day 2 was the Wednesday before. The worker had finished two shares there before the latest break start, so `break_violations` owed a break for that day. A snapshot from the MES has no breaks (the MES records none taken), and no planner may place one before $t$ (C6$^b$). So no plan could pass until the next Monday. Reproduced offline on the live `/planning/problem`: the fast and the thorough profile, both variants, each with only this violation. In the DES the realized breaks are in the snapshot, so the thesis runs never met it.
+
+**Decided** (Claude, the user's diagnosis asked for a fix in the checker). A day before the snapshot's day, $\nu < \operatorname{day}(t)$, is realized history and owes no break, like the snapshot's breaks (C7$^b$). Deliberately narrower than "no break owed once the window is over at $t$". That broader rule would also drop the forced break after the window on the snapshot's own day (C14$^f$), which is the open decision of (186).
+
+**Done.** `src/simulation/check/feasibility.py` `break_violations`: with a snapshot, the owed days start at the snapshot's day. Test `tests/test_rule_snapshot_calendar.py::test_no_break_owed_on_a_day_before_the_snapshot`: Tuesday 09:00, Monday's break not in the snapshot, so nothing is owed for Monday and Tuesday is still owed; without a snapshot both days are owed. [04](04_workers.md) (C7$^b$) and its change log. Also restored a `\tau` in (184), which a tab had replaced since `ed044db` (the control-character test failed on it).
+
+**Open.**
+- On the snapshot's day after the window, the MES still gets a forced break at $t$ for a worker who did morning work, even if they already had lunch (no recorded break). This is part of the C14$^f$ question in (186).
+- Bridge: report a plan that was not published as an error to the MES. Today only exceptions are reported, so the next step clears the stored message.
+- `shift_repair` crash "int + None" right after rejected plans, probably a repair on a plan that does not cover every operation. Not reproduced.
+- Thesis: does [04] C14 in the modeling chapter need the sentence on earlier days? Only if the chapter discusses snapshots from a system that records no breaks.
+
+---
+
+## 2026-12-09 (186) — Third merge of origin/main into the MES planner branch (PR #4) — 0b33720, cc6945a
+
+**Decided.** User: open a new draft PR for the branch (PR #2 was merged), then rebuild the planner image from the merged head.
+
+**Done.** Merged origin/main (`ed044db`, (185)) into `claude/planner-image`. Only conflict: `mes_bridge/CHANGELOG.md`, both sides added at the top of *Unreleased*; kept both, newest first. Bridge tests after the merge: 246 passed, 1 skipped.
+
+**Found.** The image did not build from the merged head: (185)'s Dockerfile copies `.python-version`, but the root `.dockerignore` whitelists the build context and left it out (`"/.python-version": not found`). Whitelisted in `cc6945a`; the image builds (Python 3.14.11, `simulation` and `mes_bridge.runner` import). (185)'s "the planner image builds" held only for a build context that had the file. No thesis code or `math/` content changed in this pass.
+CP-SAT is INFEASIBLE on the bridge recording `mes_bridge/tests/data/problem_mill_prep.json` (from scratch; the other six recordings solve). A running attended step covers the day's only break slot (12:00) and runs to 20:01, past shift end with no overtime allowed. `planners/cpsat.py` `_calendar` postpones the owed break to 20:01 (C14^f). The next day's night interval `off_{z}_{d}` starts at the end of the frozen work, also 20:01, so the two overlap on the worker's no-overlap: INFEASIBLE, where the checker accepts the SPT rule's plan. A temporary patch (night interval after the postponed break: `prev = max(prev, b + break_length)`) made both variants of the recording solve; reverted, not committed.
+User (2026-12-11): the real problem is the rule, not CP-SAT. A worker still busy at 20:01, after the working day, takes no break that day. ([04](04_workers.md) C14^f has no upper bound: a forced break may land after shift end + overtime, and the checker requires it.) And on the MES side, a step "running" from 10:00 to 20:01 is most likely one nobody finished; the MES expects it to end `FLOOR` (15 min) from now on every request. Decided (user): only the MES change for now. MES `feat/planner-status-and-wake` `01356a0`: `GET /planning/running-past-day-end`, a warning in the Planner tab and Team plan for attended steps still worked on after their worker's day plus overtime. The patch above is not wanted: it would make CP-SAT accept the 20:01 break.
+
+**Open.** Whether C14^f should end with the working day (shift end + max overtime; a break owed past it lapses). That would be a model change: [04](04_workers.md), checker, DES, rules, repair, CP-SAT. With it, CP-SAT places no break in this case and the recording solves. Not decided. Until then CP-SAT stays infeasible on snapshots like this one, and the bridge falls back to the SPT rule.
+
+---
+
+## 2026-12-09 (192) — [thesis] Section 4.1 reviewed claim by claim; fixes applied — 25724d9
 
 Decided (user 2026-12-09): the SRS was drafted by the author with advice from the company; whether it is mentioned at all is decided after chapter 4. "Patient-specific" and "every order has both part kinds" are cleared and true. A worker composes blanks during data preparation. The oven run is a machine run (the SRS wording differs). Rework count 2 is cleared for the experiments on the case route; the name of the main-experiment route file is not used in the thesis. Timeplan D1 holds (BRKGA is the contribution).
 Done:
@@ -20,17 +50,17 @@ Open: GA reproducibility with several workers (verify todo); crefs to chapters 5
 
 ---
 
-## 2026-12-09 (188) — Removal change (2275bd3) is not the cause of the high tardiness in the (O12) sweep — uncommitted
+## 2026-12-09 (191) — Removal change (2275bd3) is not the cause of the high tardiness in the (O12) sweep — 54cb77e
 
 - **Decided:** none (check by the session "Timo Vision Experimente", no user decision).
-- **Done:** in (187) every CP-SAT run misses all 20 measured orders. The rule reaches 59 measured tardy days on average; in the (O11) short test of (174) it reached 20.7. The two configurations differ only in the removal data of 2275bd3 (setup 5 → removal 5 on `rework`, `mill_flipped`, route `attended`) and in `days.measure` 5 vs 3. Rule rerun on the (O12) sweep configuration with the data from before 2275bd3 (route `results/removal-check/route-old.json`, config `results/removal-check/removal-check-old-data.json`), seeds 1 and 2, local, commit 41d3c06+dirty.
+- **Done:** in (190) every CP-SAT run misses all 20 measured orders. The rule reaches 59 measured tardy days on average; in the (O11) short test of (174) it reached 20.7. The two configurations differ only in the removal data of 2275bd3 (setup 5 → removal 5 on `rework`, `mill_flipped`, route `attended`) and in `days.measure` 5 vs 3. Rule rerun on the (O12) sweep configuration with the data from before 2275bd3 (route `results/removal-check/route-old.json`, config `results/removal-check/removal-check-old-data.json`), seeds 1 and 2, local, commit 41d3c06+dirty.
 - **Found:** with the old data the rule reaches measured tardy days 62 / 52 (seeds 1 / 2; with the new data 65 / 53), with 19 / 18 of 20 measured orders tardy. The removal change adds at most a few days. The rise comes from the longer measurement: at load 95 the tardiness per measured day grows with the length of the run, so backlog builds up. Not separated further.
 - **Decided (user 2026-12-09):** "Nein, wir verfolgen das nicht weiter": the backlog question at load 95 is not checked further.
 - **Open:** none. Whether load 95 exceeds the capacity over 10 measured days (main runs 245340) stays unchecked.
 
 ---
 
-## 2026-12-09 (187) — (O12) sweep: results of the local runs — uncommitted
+## 2026-12-09 (190) — (O12) sweep: results of the local runs — 54cb77e
 
 **Decided:** nothing new; configuration as decided in (179) (user via the session "Timo Vision Experimente").
 
@@ -67,7 +97,7 @@ The θ_O sweep is not separable with 2 seeds. `results/o12-sweep/` is not commit
 
 ---
 
-## 2026-12-09 (186) — math/ fixes from the thesis review of 4.2 (todo-thesis-review) — uncommitted
+## 2026-12-09 (189) — math/ fixes from the thesis review of 4.2 (todo-thesis-review) — 54cb77e
 
 Decided (user 2026-12-09): recheck every item of `math/todo-thesis-review.md`, then apply the fixes ("Apply fixes"). Left to the user: the rename of mod(t) (notation.md), the labels C14^b/C15^b (README, thesis appendix), the Zotero item of Davenport et al. (T67B96FW: typed journalArticle, pages missing), the thesis-repo items (Timeplan D2/D5, Outline l.83 and l.126, seipl27/CLAUDE.md "NSGA-II").
 Done:

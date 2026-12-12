@@ -62,6 +62,9 @@ class MesFactory:
         self._breaks: tuple[Break, ...] = ()
         self.rejected: list[list[Violation]] = []  # plans not published (decision 23), newest last
         self.published = 0
+        # the last step's plan was not published: the next one plans anew, since repairing the factory's plan, which may
+        # not cover every operation, crashed (found live 2026-12-12)
+        self.replan = False
         self.publication: UUID | None = None  # id of the last publication in the MES
         self.last_published_at: datetime | None = None  # `_clock()` at the last publish (None: not since the start)
         self._known: set[tuple[str, str]] | None = None  # the operations of the instance the plan covers
@@ -118,6 +121,14 @@ class MesFactory:
         # in; a repair keeps the old breaks, so it is a complete rescheduling as well
         changed_calendar = self._calendar is not None and self.ci.calendar != self._calendar
         self._calendar = self.ci.calendar
+        # a worker the plan names is gone (retired, or no longer planned in the MES): the repair cannot keep their
+        # work, so it is a complete rescheduling as well. Over the plan, not the last instance, so a resume sees it.
+        # Their work and breaks leave the plan, which the planners get as a hint and look its workers up in (the MES
+        # keeps a worker in the problem while they hold a started step, so no started operation is dropped).
+        if gone := {w for a in self._plan for w in a.workers} - set(self.ci.worker_ids):
+            self._plan = [a for a in self._plan if not gone & set(a.workers)]
+            self._breaks = tuple(b for b in self._breaks if b.worker not in gone)
+        changed_workers = bool(gone)
         changed_ops = before != self._known
         # a nesting renames the assumed carriers' operations: the plan is mapped onto the real ones (task 7.4), the
         # step repairs it (`step`), nothing is re-optimized
@@ -126,7 +137,7 @@ class MesFactory:
             if mapped is not None:
                 self._plan = sorted(mapped, key=lambda a: self.ci.op_index[a.order_id, a.op_id])
                 self.mapped, changed_ops = True, False
-        return changed_ops or changed_pins or changed_machines or changed_calendar
+        return changed_ops or changed_pins or changed_machines or changed_calendar or changed_workers
 
     def restore(self, plan: Sequence[Assignment], breaks: Sequence[Break], publication: UUID | None) -> None:
         """Continue from a saved state (decision 22): the plan it published, over the operations that plan covers."""
@@ -276,7 +287,7 @@ def step(
     A changed set of operations (or the first turn) is `adapt_plan`'s `arrived` case: a complete rescheduling at once,
     accepted regardless of the budget, planned by `arrival` if given (slice 8), else the policy's planner. A planner plan the checker rejects (facts that break a model rule, see the
     known unknowns) is recorded in `factory.rejected`; the factory keeps its plan."""
-    changed = factory.refresh()
+    changed = factory.refresh() or factory.replan
     if factory.ci is None:  # nothing has arrived
         return None
     if anchor is None:
@@ -288,8 +299,10 @@ def step(
         changed = True  # the mapped plan does not pass the checker: plan the instance anew
     if changed and arrival is not None:
         policy = replace(policy, planner=arrival)
+    before = len(factory.rejected)
     try:
-        return adapt_plan(factory.ci, factory, policy, decisions, anchor, arrived=changed)
+        anchor = adapt_plan(factory.ci, factory, policy, decisions, anchor, arrived=changed)
     except PlanNotExecutable as e:
         factory.rejected.append([Violation(constraint="planner", ops=(), message=str(e))])
-        return anchor
+    factory.replan = len(factory.rejected) > before
+    return anchor

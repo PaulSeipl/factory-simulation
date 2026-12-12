@@ -24,6 +24,8 @@ import psycopg
 from app.core.config import settings
 
 HERE = Path(__file__).resolve().parent
+
+
 def secrets_of(name: str) -> Path:
     """Per database, so the scenario (`mes_demo_scenario`) never overwrites the demo's file (`demo.ps1` reads
     `mes_demo_secrets.ps1`): a demo pointed elsewhere would rebuild `mes_demo`."""

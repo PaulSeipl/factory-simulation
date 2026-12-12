@@ -4,6 +4,33 @@
 
 ## Unreleased
 
+- `publish.py` (2026-12-12): `uv run mes_bridge/publish.py v1.2.3` checks, tests, builds, pushes and tags the
+  planner image in one command (`--build-only` for a local build); PUBLISH.md *Every release* uses it.
+- A plan the checker rejects now shows in the MES (2026-12-12, found live): `Runner` keeps the newest rejection
+  (`not_published`, first violation plus the count of the others) and `Runners` reports it as the scheduler error until
+  a plan goes through. A rejection raises nothing, so the next step used to report no error and clear the message.
+- After a rejected plan the next step plans completely instead of repairing (`MesFactory.replan`, 2026-12-12, found
+  live: `shift_repair` "int + None" on the steps after a rejection). The factory keeps its last published plan,
+  which may not cover every operation, or there is none: repairing it crashed (`KeyError` in `_unaffected` in the
+  test). Test `test_a_plan_not_published_shows_in_the_mes_until_one_goes_through`.
+- The checker owes no break on a day before the snapshot's day (2026-12-12, simulation `1e52655`, protocol (187)): the
+  MES records no breaks taken, so from the second working day of a week every plan was rejected.
+- `.dockerignore` lets `.python-version` into the build context (2026-12-09): the Dockerfile copies it since the uv
+  0.13.13 entry below, but the whitelist kept it out, so the image did not build from a clean checkout.
+- A worker who leaves the problem no longer wedges the planner (2026-12-09, found on the dev stack: `KeyError` in
+  `repair_plan` on every step since a worker was retired): `MesFactory.refresh` counts a worker the plan names but the
+  problem no longer has as an instance change, so the step plans completely (the arrival profile) instead of
+  repairing a plan that uses them. Their work and breaks leave the old plan first: CP-SAT gets it as a hint and
+  failed on the lookup too (`tuple.index(x): x not in tuple`, then the SPT fallback). Checked over the plan, so a
+  resume with a saved plan sees it too. The MES's new
+  *Planned* switch per worker (MES `feat/planner-status-and-wake`) takes workers out the same way; a machine switched
+  off was already a change (its options). `tests/test_resource_removed.py`.
+- Step result reported to the MES (2026-12-09, user: a failing planner was visible only in its log): after each wake
+  `Runners` sends `PUT /planning/scheduler/status` with why the step failed (per message the variants it failed,
+  e.g. `BOUND, FREE: the print has no plannable machine`) or None once both went through, only when the result
+  changed; a failed report is logged and not retried until the result changes again (an older MES answers 404). The
+  MES shows it with the plan (MES branch `feat/planner-status-and-wake`); its *Run scheduler now* posts an ordinary
+  event, so this image needs no change for that. Publish as `v0.2.0`.
 - Dockerfile (2026-12-08, user): uv in the build stage from `ghcr.io/astral-sh/uv:0.13.13` (was 0.12.6), the version
   used locally. The build-backend pin is `uv_build>=0.13.13,<0.14.0` (was `>=0.12.6,<0.13.0`), here and in the
   thesis `pyproject.toml` (protocol (185)). Image built, `simulation` and `mes_bridge.runner` import.

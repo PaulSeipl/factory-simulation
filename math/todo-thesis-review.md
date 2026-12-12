@@ -2,7 +2,7 @@
 
 Collected 2026-12-08 by the thesis session (seipl27, chapter 4) from seven read-only reviews of thesis section 4.2 against math/, the code and the papers. The thesis text already has these fixes; math/ (and some code docs) do not. Work through the list, tick items off, and log the pass in protocol.md. Line numbers refer to the state of 2026-12-08 (after df2d85a) and may have moved. Items are findings, not decisions: where one conflicts with code, report it (CLAUDE.md), do not silently change either side.
 
-2026-12-09: rechecked and applied, protocol (186). Open boxes need the user or the thesis repo; the Zotero box: math/ texts fixed, the Zotero item is still to be corrected.
+2026-12-09: rechecked and applied, protocol (189). Open boxes need the user or the thesis repo; the Zotero box: math/ texts fixed, the Zotero item is still to be corrected.
 
 Also open in the thesis repo (not math/): tick D2 in `../seipl27/Timeplan.md` (decided by (176)); confirm the labels C14^b/C15^b (175) so the thesis appendix can add them.
 
