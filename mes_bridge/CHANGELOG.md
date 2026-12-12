@@ -4,6 +4,15 @@
 
 ## Unreleased
 
+- A plan the checker rejects now shows in the MES (2026-12-12, found live): `Runner` keeps the newest rejection
+  (`not_published`, first violation plus the count of the others) and `Runners` reports it as the scheduler error until
+  a plan goes through. A rejection raises nothing, so the next step used to report no error and clear the message.
+- After a rejected plan the next step plans completely instead of repairing (`MesFactory.replan`, 2026-12-12, found
+  live: `shift_repair` "int + None" on the steps after a rejection). The factory keeps its last published plan,
+  which may not cover every operation, or there is none: repairing it crashed (`KeyError` in `_unaffected` in the
+  test). Test `test_a_plan_not_published_shows_in_the_mes_until_one_goes_through`.
+- The checker owes no break on a day before the snapshot's day (2026-12-12, simulation `1e52655`, protocol (187)): the
+  MES records no breaks taken, so from the second working day of a week every plan was rejected.
 - `.dockerignore` lets `.python-version` into the build context (2026-12-09): the Dockerfile copies it since the uv
   0.13.13 entry below, but the whitelist kept it out, so the image did not build from a clean checkout.
 - A worker who leaves the problem no longer wedges the planner (2026-12-09, found on the dev stack: `KeyError` in

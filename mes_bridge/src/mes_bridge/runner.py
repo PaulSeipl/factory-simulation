@@ -116,6 +116,9 @@ class Runner:
     store: Store | None = None
     stale_minutes: int | None = None  # the MES's scheduler_stale_minutes as last read (keep-alive deadline)
     _logged: int = 0  # decisions already written to the store
+    # the newest plan not published, for the MES until a plan goes through (a rejection raises nothing, so the next
+    # step would clear it: found live 2026-12-12)
+    not_published: str | None = None
 
     def tick(self, now: datetime, reason: str) -> None:
         """One step for everything that happened since the last one; a requested proposal starts even when the
@@ -143,6 +146,13 @@ class Runner:
                 f = self.factory
                 saved = Saved(f.epoch, self.anchor, list(f.current_plan()), tuple(f.current_breaks()), f.publication)
                 self.store.save(saved)
+        if published:
+            self.not_published = None
+        elif rejected:
+            vs = self.factory.rejected[-1]
+            self.not_published = f"plan not published: [{vs[0].constraint}] {vs[0].message[:300]}" + (
+                f" (and {len(vs) - 1} more)" if len(vs) > 1 else ""
+            )
         kept = self._keep_alive()
         self.log(
             f"{now.isoformat()} {reason}: {len(merged)} events, {published} published, {rejected} not published"
@@ -264,6 +274,9 @@ class Runners:
                 self.failed = True
                 errors[str(e)].append(r.factory.variant)
                 self.log(f"{now.isoformat()} {r.factory.variant} {reason}: step failed: {e}\n{traceback.format_exc()}")
+            else:
+                if r.not_published:
+                    errors[r.not_published].append(r.factory.variant)
         self._report("; ".join(f"{', '.join(vs)}: {m}" for m, vs in errors.items())[:2000] or None)
 
     def _report(self, error: str | None) -> None:
