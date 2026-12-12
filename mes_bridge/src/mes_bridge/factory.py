@@ -118,6 +118,14 @@ class MesFactory:
         # in; a repair keeps the old breaks, so it is a complete rescheduling as well
         changed_calendar = self._calendar is not None and self.ci.calendar != self._calendar
         self._calendar = self.ci.calendar
+        # a worker the plan names is gone (retired, or no longer planned in the MES): the repair cannot keep their
+        # work, so it is a complete rescheduling as well. Over the plan, not the last instance, so a resume sees it.
+        # Their work and breaks leave the plan, which the planners get as a hint and look its workers up in (the MES
+        # keeps a worker in the problem while they hold a started step, so no started operation is dropped).
+        if gone := {w for a in self._plan for w in a.workers} - set(self.ci.worker_ids):
+            self._plan = [a for a in self._plan if not gone & set(a.workers)]
+            self._breaks = tuple(b for b in self._breaks if b.worker not in gone)
+        changed_workers = bool(gone)
         changed_ops = before != self._known
         # a nesting renames the assumed carriers' operations: the plan is mapped onto the real ones (task 7.4), the
         # step repairs it (`step`), nothing is re-optimized
@@ -126,7 +134,7 @@ class MesFactory:
             if mapped is not None:
                 self._plan = sorted(mapped, key=lambda a: self.ci.op_index[a.order_id, a.op_id])
                 self.mapped, changed_ops = True, False
-        return changed_ops or changed_pins or changed_machines or changed_calendar
+        return changed_ops or changed_pins or changed_machines or changed_calendar or changed_workers
 
     def restore(self, plan: Sequence[Assignment], breaks: Sequence[Break], publication: UUID | None) -> None:
         """Continue from a saved state (decision 22): the plan it published, over the operations that plan covers."""

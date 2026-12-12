@@ -12,6 +12,7 @@ class FakeMes:
     def __init__(self, problem: dict, password: str = "pw"):
         self.problem, self.password, self.token = problem, password, "tok"
         self.published: list[ScheduleIn] = []
+        self.statuses: list[str | None] = []  # PUT /planning/scheduler/status, in order
         self.outs: list[dict] = []  # the stored publications, as GET /planning/schedule serves them
         self.logins = 0
         self.stale_minutes = 30  # scheduler_stale_minutes of GET /planning/settings
@@ -98,6 +99,9 @@ class FakeMes:
             out["steps"] = [dict(st) for st in out["steps"]]
             self.outs.append(out)
             return 201, out
+        if (method, path) == ("PUT", "/api/v1/planning/scheduler/status"):
+            self.statuses.append(body["error"])
+            return 204, None
         if (method, path) == ("GET", "/api/v1/planning/schedule"):
             latest = {}
             for o in self.outs:

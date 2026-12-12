@@ -90,8 +90,11 @@ def test_the_mapping_keeps_every_steps_worker_and_machine_and_moves_nothing_earl
     after = {s.key: s for s in fake.published[-1].steps}
     common = before.keys() & after.keys()
     assert len(common) > 40
-    changed = [k for k in common if (before[k].worker_id, before[k].equipment_id) != (after[k].worker_id,
-                                                                                       after[k].equipment_id)]
+    changed = [
+        k
+        for k in common
+        if (before[k].worker_id, before[k].equipment_id) != (after[k].worker_id, after[k].equipment_id)
+    ]
     assert changed == []
     assert [k for k in common if after[k].start < before[k].start] == []
 
