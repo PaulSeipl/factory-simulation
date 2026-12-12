@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- `publish.py` (2026-12-12): `uv run mes_bridge/publish.py v1.2.3` checks, tests, builds, pushes and tags the
+  planner image in one command (`--build-only` for a local build); PUBLISH.md *Every release* uses it.
 - A plan the checker rejects now shows in the MES (2026-12-12, found live): `Runner` keeps the newest rejection
   (`not_published`, first violation plus the count of the others) and `Runners` reports it as the scheduler error until
   a plan goes through. A rejection raises nothing, so the next step used to report no error and clear the message.
