@@ -240,3 +240,32 @@ def test_every_rule_plan_from_a_disturbed_calendar_snapshot_is_accepted(name, se
             new = dispatch_plan(ci, SEQUENCING_RULES[seq], ASSIGNMENT_RULES[asg] if asg else None, snap)
             assert check_schedule(ci, new.assignments, snap, new.breaks) == [], (t, seq, asg)
         sim.update_plan(*dispatch_plan(ci, spt, snapshot=snap))  # the DES accepts it
+
+
+# --- a past day is history: no break owed there (MES snapshots record no breaks, 2026-12-12) ----------------------
+
+def two_days():
+    """A does X on Monday 08:00-10:00 and Y on Tuesday from 10:00 (30 minutes, released Tuesday 09:00)."""
+    return compile_instance(Instance.model_validate({
+        "schema_version": "0.8", "name": "two-days", "machines": ["M"], "workers": ["A"], "calendar": {},
+        "orders": [
+            {"id": "k", "operations": [{"id": "x", "step": "x", "duration": 120,
+                                        "worker": {"whole": True, "qualified": ["A"]}}]},
+            {"id": "l", "release": DAY + 60, "operations": [{"id": "y", "step": "y", "duration": 30,
+                                                             "worker": {"whole": True, "qualified": ["A"]}}]},
+        ]}))
+
+
+TWO_DAYS = [Assignment(order_id="k", op_id="x", machine=None, start=0, end=120, workers=("A",)),
+            Assignment(order_id="l", op_id="y", machine=None, start=DAY + 120, end=DAY + 150, workers=("A",))]
+
+
+def test_no_break_owed_on_a_day_before_the_snapshot():
+    # Tuesday 09:00, Monday's break not in the snapshot (the MES records none): Monday is history, Tuesday is owed
+    ci = two_days()
+    monday, tuesday = Break(worker="A", start=240), Break(worker="A", start=DAY + 240)
+    snap = run_to(ci, TWO_DAYS, (monday, tuesday), DAY + 60).snapshot().model_copy(update={"breaks": ()})
+    assert check_schedule(ci, TWO_DAYS, snap, (tuesday,)) == []
+    assert [v.message for v in check_schedule(ci, TWO_DAYS, snap, ())] == ["A: no break on day 1"]
+    # without a snapshot both days are checked
+    assert [v.message for v in check_schedule(ci, TWO_DAYS, breaks=(tuesday,))] == ["A: no break on day 0"]
