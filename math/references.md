@@ -19,7 +19,7 @@
   Used for: the labels p-batch / s-batch (β6: batch length = max / sum of the processing times, p. 4) ([terminology.md](terminology.md)).
 
 - Dauzère-Pérès, S., Ding, J., Shen, L., & Tamssaouet, K. (2024). The flexible job shop scheduling problem: A review. *European Journal of Operational Research*, 314(2), 409–432. https://doi.org/10.1016/j.ejor.2023.05.017 (Zotero `ZSNHKWD6`)
-  Used for: problem definition and assumptions of the classical FJSP (§2, p. 410), MILP (1)–(8) (§2.1, p. 410), three-field notation incl. release dates $\beta = r_j$ (Table 1, p. 412), non-linear routes $\beta = bom$ (§6.1, p. 421); basic notation $d_j$, $w_j$, $C_j$, $L_j, E_j, T_j, U_j$ (Table 1, p. 412); batch capacity $b$, batch $B$ (p. 422). Cited in [01](01_basic-fjsp.md), [03](03_carriers.md), [04](04_workers.md), [05](05_rescheduling-frozen-part.md), [06](06_due-dates.md), [11](11_dispatching-rules.md), [12](12_cp-sat.md), [23](23_metrics.md), [notation.md](notation.md) and [terminology.md](terminology.md).
+  Used for: problem definition and assumptions of the classical FJSP (§2, p. 410), MILP (1)–(8) (§2.1, p. 410), three-field notation incl. release dates $\beta = r_j$ (Table 1, p. 412), non-linear routes $\beta = bom$ (§6.1, p. 421); blocking constraints (§5.5, p. 420; job blocking in a limited buffer, not the blocking of a machine by a run); basic notation $d_j$, $w_j$, $C_j$, $L_j, E_j, T_j, U_j$ (Table 1, p. 412); batch capacity $b$, batch $B$ (p. 422). Cited in [01](01_basic-fjsp.md), [03](03_carriers.md), [04](04_workers.md), [05](05_rescheduling-frozen-part.md), [06](06_due-dates.md), [11](11_dispatching-rules.md), [12](12_cp-sat.md), [23](23_metrics.md), [notation.md](notation.md) and [terminology.md](terminology.md).
 
 - Deb, K., Pratap, A., Agarwal, S., & Meyarivan, T. (2002). A fast and elitist multiobjective genetic algorithm: NSGA-II. *IEEE Transactions on Evolutionary Computation*, 6(2), 182–197. https://doi.org/10.1109/4235.996017 (Zotero `F89DBIE7`)
   Used for: NSGA-II, fast non-dominated sorting (pp. 183–184), crowding distance and crowded comparison (p. 185), main loop with parents and children combined (pp. 185–186); constraint domination (p. 192) ([14](14_genetic-algorithm.md) §3a, §3b).
@@ -27,11 +27,11 @@
 - Defersha, F. M., & Rooyani, D. (2020). An efficient two-stage genetic algorithm for a flexible job-shop scheduling problem with sequence dependent attached/detached setup, machine release date and lag-time. *Computers & Industrial Engineering*, 147, 106605. https://doi.org/10.1016/j.cie.2020.106605 (Zotero `3YCCVJP7`)
   Used for: encoding with the sequence only, the machine that completes the operation soonest (p. 2) ([14](14_genetic-algorithm.md)).
 
-- Davenport, A. J., Gefflot, C., & Beck, J. C. (2001). Slack-based techniques for robust schedules. Venue **[uncertain: not in Zotero]** (Zotero `T67B96FW`, year 2001 from Zotero, no venue or DOI)
+- Davenport, A. J., Gefflot, C., & Beck, J. C. (2001). Slack-based techniques for robust schedules. *Proceedings of the Sixth European Conference on Planning (ECP-2001)* (Zotero `T67B96FW`: venue in the publication field, item typed journalArticle, no pages, no DOI; the PDF suggests pp. 43–49 **[uncertain]**; correcting the item in Zotero is the user's)
   Used for: robust schedules absorb unexpected events without rescheduling; temporal slack (p. 1) ([04](04_workers.md), [14](14_genetic-algorithm.md), [32](32_target-data-model.md)).
 
 - Allahverdi, A., Ng, C. T., Cheng, T. C. E., & Kovalyov, M. Y. (2008). A survey of scheduling problems with setup times or costs. *European Journal of Operational Research*, 187(3), 985–1032. https://doi.org/10.1016/j.ejor.2006.06.060 (Zotero `WVMP38QA`)
-  Used for: batch sequence-independent setup times (§3.3, PDF p. 9), anticipatory vs. non-anticipatory setups (PDF p. 4) ([08](08_serial-batches.md) §7); listed as source for setup times in [03](03_carriers.md) §7.
+  Used for: batch sequence-independent setup times (§3.3, PDF p. 9), anticipatory vs. non-anticipatory setups (PDF p. 4), separate removal times: notation $R_{si}$ (p. 988), studies with setup and removal times (pp. 1005–1006) ([08](08_serial-batches.md) §7); listed as source for setup times in [03](03_carriers.md) §7.
 
 - Huertas, J. A., & Van Hentenryck, P. (2025). Constraint programming models for serial batch scheduling with minimum batch size. *Operations Research Perspectives*, 15, 100352. https://doi.org/10.1016/j.orp.2025.100352 (Zotero `V2UY34XA`)
   Used for: s-batch (jobs grouped in batches, processed sequentially within their batch, PDF p. 1); CP models with interval variables, the basis of the CP-SAT slots of the s-batches ([08](08_serial-batches.md) §7).
@@ -43,7 +43,7 @@
   Used for: primary / secondary criterion (lexicographic order) $\gamma_1/\gamma_2$ (p. 7) ([06](06_due-dates.md)); notation $r_j$ release (or ready time), $p_j$, $d_j$, $w_j$, maximum batch size $B$ (p. 4) ([notation.md](notation.md)); p-batch vs. s-batch distinction (p. 1, p. 4) ([03](03_carriers.md), [08](08_serial-batches.md), [terminology.md](terminology.md)).
 
 - Garey, M. R., Johnson, D. S., & Sethi, R. (1976). The complexity of flowshop and jobshop scheduling. *Mathematics of Operations Research*, 1(2), 117–129. https://www.jstor.org/stable/3689278 (Zotero `ASBBUXDY`; DOI 10.1287/moor.1.2.117 **[uncertain]**: not printed in the PDF, none in Zotero)
-  Used for: the 2-machine job shop makespan problem is NP-complete even if input length is measured by the sum of task lengths (Theorem 3, p. 128). Cited in [01](01_basic-fjsp.md).
+  Used for: the decision version (schedule length $\le D$) of the 2-machine job shop is NP-complete, so makespan minimization is NP-hard, even if input length is measured by the sum of task lengths (Theorem 3, p. 128). Cited in [01](01_basic-fjsp.md).
 
 - Gonçalves, J. F., Mendes, J. J. M., & Resende, M. G. C. (2005). A hybrid genetic algorithm for the job shop scheduling problem. *European Journal of Operational Research*, 167(1), 77–95. https://doi.org/10.1016/j.ejor.2004.03.012 (Zotero `I7ICA4HK`)
   Used for: parameterized active schedules, the optimum among the active schedules (p. 79); priorities and delays as genes, $\mathrm{Delay}_g = \mathrm{gene}_g \cdot 1.5 \cdot \mathrm{MaxDur}$ per scheduling iteration (p. 81) ([14](14_genetic-algorithm.md)).
@@ -109,7 +109,7 @@
   Used for: §18.1 Robustness and Reactive Decision Making, pp. 494–498 (confusion caused by regenerated plans, robustness measure with unchanged sequences, idle-time rule). Cited in [05](05_rescheduling-frozen-part.md). Notation: weights $\theta_1, \theta_2$ of objectives $\gamma_1, \gamma_2$ and $\mathrm{Lex}(\gamma_1, \gamma_2)$ (PDF p. 95; printed page not checked) ([06](06_due-dates.md), [notation.md](notation.md)).
 
 - Potts, C. N., & Kovalyov, M. Y. (2000). Scheduling with batching: A review. *European Journal of Operational Research*, 120(2), 228–249. https://doi.org/10.1016/S0377-2217(99)00153-8 (Zotero `26Z9YF55`)
-  Used for: batching machine (p-batch: several jobs at once, capacity, batch time = longest job; ovens) and serial batching (batch time = sum) ([03](03_carriers.md)); maximum batch size $b$ (p. 230) ([notation.md](notation.md)).
+  Used for: batching machine (p-batch: several jobs at once, capacity, batch time = longest job; ovens; p. 229) and serial batching (batch time = sum; p. 238) ([03](03_carriers.md)); maximum batch size $b$ (p. 230) ([notation.md](notation.md)).
 
 - Shiau, J.-Y., Chen, P.-Y., & Fan, C.-Y. (2026). A stability-aware event-triggered rescheduling framework with bounded LLM judgment for production scheduling. Preprint, Research Square. https://doi.org/10.21203/rs.3.rs-11277628/v1 (Zotero `F5VQRD7Z`; not peer-reviewed)
   Used for: frozen horizon (machine and start kept; affected operations released), anti-thrashing ([05](05_rescheduling-frozen-part.md) §6); five stability measures incl. Kendall concordance of machine sequences ([23](23_metrics.md) §6).
@@ -154,4 +154,4 @@
   Used for: review of resource-flexible JSP incl. ergonomics as a trend (p. 2) ([32](32_target-data-model.md) §3); only listed there, not used in the body of 32.
 
 - Xu, J., Xu, X., & Xie, S. Q. (2011). Recent developments in Dual Resource Constrained (DRC) system research. *European Journal of Operational Research*, 215(2), 309–318. https://doi.org/10.1016/j.ejor.2011.03.004 (Zotero `K82ZAAIS`)
-  Used for: DRC review, load smoothing by job release (p. 2) ([32](32_target-data-model.md) §3); **[uncertain]**: only the grep line was read, per [32](32_target-data-model.md).
+  Used for: DRC definition (p. 309), load smoothing (p. 310; printed pages) ([32](32_target-data-model.md) §3).

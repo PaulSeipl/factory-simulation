@@ -38,6 +38,65 @@ User (2026-12-11): the real problem is the rule, not CP-SAT. A worker still busy
 
 ---
 
+## 2026-12-09 (191) — Removal change (2275bd3) is not the cause of the high tardiness in the (O12) sweep — 54cb77e
+
+- **Decided:** none (check by the session "Timo Vision Experimente", no user decision).
+- **Done:** in (190) every CP-SAT run misses all 20 measured orders. The rule reaches 59 measured tardy days on average; in the (O11) short test of (174) it reached 20.7. The two configurations differ only in the removal data of 2275bd3 (setup 5 → removal 5 on `rework`, `mill_flipped`, route `attended`) and in `days.measure` 5 vs 3. Rule rerun on the (O12) sweep configuration with the data from before 2275bd3 (route `results/removal-check/route-old.json`, config `results/removal-check/removal-check-old-data.json`), seeds 1 and 2, local, commit 41d3c06+dirty.
+- **Found:** with the old data the rule reaches measured tardy days 62 / 52 (seeds 1 / 2; with the new data 65 / 53), with 19 / 18 of 20 measured orders tardy. The removal change adds at most a few days. The rise comes from the longer measurement: at load 95 the tardiness per measured day grows with the length of the run, so backlog builds up. Not separated further.
+- **Open:** whether load 95 is above the real capacity over 10 measured days (main runs 245340). Check the tardiness per measured day in the first main results or in the sw-* runs, before the main evaluation relies on load 95.
+
+---
+
+## 2026-12-09 (190) — (O12) sweep: results of the local runs — 54cb77e
+
+**Decided:** nothing new; configuration as decided in (179) (user via the session "Timo Vision Experimente").
+
+**Done:** the 10 runs of `experiments/o12-sweep-daily-load95.json` (config hash `3743d5d34c15`, seeds 1 and 2,
+`--processes 1`, host pauls_notebook) ran locally from 2026-12-08 15:04 to 2026-12-09 13:53. The first start lost
+its `uv run` parent when uv was reinstalled; its pool worker went on until the lid was closed during run 6. I
+stopped the orphaned worker and restarted; `done()` skipped the 5 finished rows, run 6 (`cpsat-o12-half-2`) ran
+again from the start. Rows in `results/o12-sweep/o12-sweep-daily-load95/rows/`, merged into
+`results/o12-sweep/o12-sweep-daily-load95.csv`. The rows carry the commits df2d85a, 4278f0b, ed044db and 41d3c06
+(the HEAD at each run); none of these changes `src/`, `experiments/` or `data/` against df2d85a (only `mes_bridge/`,
+`math/`, the build backend and torch as an optional extra), and the uncommitted `src/` changes at the end differ
+only in docstrings.
+
+**Found:** means over the two seeds (overtime in minutes, all orders; tardy days and measured columns as in the CSV):
+
+| policy | θ_O | overtime | total tardiness | tardy days | measured tardy days | measured lead time |
+|---|---|---|---|---|---|---|
+| rule | – | 232 | 135 905 | 87 | 59.0 | 13 113 |
+| cpsat-o11 | – | 912 | 141 331 | 83 | 62.5 | 13 983 |
+| cpsat-o12-half | 1/720 | 121 | 169 843 | 100 | 70.5 | 14 870 |
+| cpsat-o12-computed | 1/360 | 439 | 164 349 | 93 | 66.0 | 14 332 |
+| cpsat-o12-double | 1/180 | 238 | 160 360 | 97 | 65.5 | 13 825 |
+
+- Any θ_O > 0 cuts overtime against (O11) (912 to 121–439 min) and raises total tardiness by 13–20 %.
+- Across θ_O there is no monotone trend; the cheapest overtime (1/720) gives the least overtime. The seed spread is
+  larger than the differences (cpsat-o12-double: 117 and 77 tardy days), so 2 seeds cannot separate the weights.
+- 55–79 of the 59–83 reschedulings per CP-SAT run hit the wall limit, so the planner does not reach the optimum of
+  its objective; the realized differences are dominated by that and by the disturbances, not by θ_O.
+- The rule keeps the lowest tardiness and has less overtime than (O12) with 1/360.
+- CP-SAT misses all 20 measured orders in every run (rule: 18 and 19).
+
+**Open:** none for (O12); the user decided on 2026-12-09 not to rerun it with more seeds.
+The θ_O sweep is not separable with 2 seeds. `results/o12-sweep/` is not committed.
+
+---
+
+## 2026-12-09 (189) — math/ fixes from the thesis review of 4.2 (todo-thesis-review) — 54cb77e
+
+Decided (user 2026-12-09): recheck every item of `math/todo-thesis-review.md`, then apply the fixes ("Apply fixes"). Left to the user: the rename of mod(t) (notation.md), the labels C14^b/C15^b (README, thesis appendix), the Zotero item of Davenport et al. (T67B96FW: typed journalArticle, pages missing), the thesis-repo items (Timeplan D2/D5, Outline l.83 and l.126, seipl27/CLAUDE.md "NSGA-II").
+Done:
+- Recheck: seven read-only agents, one per subsection 4.2.1–4.2.7 (reports in `review/todo-recheck-2026-12-08/`, git-ignored). 63 items: 42 confirmed, 19 confirmed with a better fix, 2 already fixed (removals on rework/mill_flipped, 2275bd3; README labels wait for the decision), none wrong. Orchestrator check overturned one agent claim: Potts & Kovalyov p. 229 does give batch time = longest job (Zotero 26Z9YF55, PDF p. 2), so that citation stays.
+- Fixes by five agents on disjoint files: 01 (decision vs optimization, zero-length tasks of Garey p. 118, NP-hardness for the makespan over C1–C5, (O11) argument under conditions [uncertain], C5 = add_no_overlap, C1/C2 only for operations with a machine, what C1–C5 become with carriers), 03 (blanks composed by a worker, durations, R without oven runs, carrier → order rule, C10 formula, acyclicity claim replaced by the K1/L1 counterexample and [V2], oven capacity c_s, sources Potts/Allahverdi/Dauzère-Pérès), 04 (C1' as M_o = ∅, C14 with quantifiers and day(br) = ν, common break only (O4)–(O6), working-day cutoff, two open points: no general share-vs-break check, no `qualified` on attended setup/removal shares), 05 (repair/complete rescheduling split from Ouelhadj & Petrovic p. 419, regeneration Vieira p. 55; started runs not frozen in time; C7 with end, batch id, workers; expected end with removal cases; C7^h base plan; promises from the first complete rescheduling, γ^c; (O11) order first; rework as two fixed rounds), 06 ((O1') wording; (O11): no reason on file for tardiness strictly above overtime), 07 (packages: given runs only), 08 / 13 / 22 / notation (s-batch members O^sb_j, c_s in units, "the same worker", C15 for members without machine, Potts pages, CP-SAT slots narrower than C15), 12, 14 (machine key live with two mills in fidentis-schoene-welt), 21 (two rework rounds confirmed, clearance open), 22 (rework limits), 32 / references (Xu p. 309/310 printed, Davenport venue, Garey decision version), terminology (carrier separation, s-batch worker, Brucker remark dropped, repair sources).
+- protocol (184): a tab from a mangled `\tau` (p. 128 quote) restored, so `test_no_control_characters` passes again.
+- Code: docstrings `check/feasibility.py` (W_o) and `control/stability.py` (start plan gives no promise); new negative test `test_cross_kind_cycle_rejected` in `tests/test_carrier_kinds.py`.
+Found: the CP-SAT s-batch grouping by identical shares has no effect only if all operations of an s-batch step carry the same share; not checked [uncertain] (12, 08 §6).
+Open: items listed under "Decided" for the user; thesis sections 4.2.1–4.2.7 already carry these fixes (protocol (184)), compare after the commit.
+
+---
+
 ## 2026-12-08 (185) — Build backend uv_build 0.13 — uncommitted
 
 Decided (user 2026-12-08): use uv 0.13.13 everywhere (local, MES planner image) and raise the build-backend pins to match.

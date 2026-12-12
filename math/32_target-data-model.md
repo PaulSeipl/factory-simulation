@@ -54,7 +54,7 @@ Checked in Zotero (collection MA, `text --grep`, 2026-11-04); full entries in [r
 - Lambrechts, Demeulemeester & Herroelen 2011 (`LQFDQ743`), p. 1: explicit idle time against resource breakdowns.
 - Klimek & Łebkowski 2009 (`8SPWPQ6M`), p. 2: predictive-reactive scheduling in two phases; robust buffer allocation.
 - Zhou, Tan & Li 2026 (`EA8QC55F`), p. 1: workload balance and fatigue as constraints in dynamic FJSP.
-- Already in the library: Ouelhadj & Petrovic 2009 (`DG38JM6L`), pp. 2–3, three categories of dynamic scheduling incl. robust pro-active; Aytug et al. 2005 (`DPAZ3QNT`), §4.2 robust scheduling approaches; Berti et al. 2021 (`8F7AYGYK`), ageing workforce, rest allowance and ergonomics in DRC job shops (p. 1); Usman et al. 2026 (`XUBLNB8X`), review of resource-flexible JSP incl. ergonomics as a trend (p. 2); Xu et al. 2011 (`K82ZAAIS`), DRC review: load smoothing by job release (p. 2) **[uncertain: only the grep line read]**.
+- Already in the library: Ouelhadj & Petrovic 2009 (`DG38JM6L`), pp. 2–3, three categories of dynamic scheduling incl. robust pro-active; Aytug et al. 2005 (`DPAZ3QNT`), §4.2 robust scheduling approaches; Berti et al. 2021 (`8F7AYGYK`), ageing workforce, rest allowance and ergonomics in DRC job shops (p. 1); Usman et al. 2026 (`XUBLNB8X`), review of resource-flexible JSP incl. ergonomics as a trend (p. 2); Xu et al. 2011 (`K82ZAAIS`), DRC review: load smoothing by job release (p. 310, printed).
 - Not in the library: Hartmann & Briskorn RCPSP surveys (cited in `EUS4ZZVJ`), Aribi et al., Sun et al.; Guo et al. 2023 dropped (Chinese only).
 
 Own modeling: the three building blocks for attended time, plate sets as reusable resource, capacity interface with free printer gaps.
@@ -68,3 +68,4 @@ Own modeling: the three building blocks for attended time, plate sets as reusabl
 | 2026-11-16 | `d81e079` | Pointer to [33](33_order-release-interface.md) for the placement of the arrival forecast. |
 | 2026-11-17 | `c3c7387` | Priority of s-batches raised (needed for the Fidentis case). |
 | 2026-12-08 | f490ffe | Consistency pass (review/math-2026-12-07): status line and per-bullet status (implemented in the simulation vs target-only); building block 2 marked revised by 04 (`WorkerShare.rest`); calendars, s-batches (08), stability (05 C7$^h$, O8), forecast (33 N4–N6, N7 closed 2026-12-01) updated; `PrintSlot`, `PrintDeadline`, `OrderKind` marked as not in code; §1 rows for s-batches, `hasHandoff`, `batchDurationTable`; plate-set reference §3 → §2. |
+| 2026-12-09 | uncommitted | Xu et al. 2011: [uncertain] dropped, printed page 310 (todo-thesis-review, 4.2.4). |
