@@ -151,3 +151,22 @@ def test_invalid_kinds_rejected(mutate, message):
     mutate(d)
     with pytest.raises(ValidationError, match=message):
         Instance.model_validate(d)
+
+
+def test_cross_kind_cycle_rejected():
+    """Compiled graph is not acyclic in general (03 §3): A and B share blank K1 and plate L1 but route them oppositely."""
+    def carrier_op(op_id, kind, role, preds):
+        op = {"id": op_id, "step": op_id, "scope": "carrier", "carries": kind, "predecessors": preds}
+        return op | ({"role": role} if role else {})
+
+    parts = [{"id": "p", "type": "primary", "times": {"mill": 2}}, {"id": "s", "type": "secondary"}]
+    route_a = [carrier_op("print", "secondary", "form", []), carrier_op("saw", "secondary", "separate", ["print"]),
+               carrier_op("mill", "primary", "form", ["saw"]), carrier_op("separate", "primary", "separate", ["mill"])]
+    route_b = [carrier_op("mill", "primary", "form", []), carrier_op("separate", "primary", "separate", ["mill"]),
+               carrier_op("print", "secondary", "form", ["separate"]),
+               carrier_op("saw", "secondary", "separate", ["print"])]
+    d = data()
+    d["orders"] = [{"id": "A", "parts": parts, "operations": route_a}, {"id": "B", "parts": parts, "operations": route_b}]
+    d["carriers"] = [{"id": "K1", "parts": [["A", "p"], ["B", "p"]]}, {"id": "L1", "parts": [["A", "s"], ["B", "s"]]}]
+    with pytest.raises(ValidationError, match=r"\[V2\] cycle across orders and carriers"):
+        Instance.model_validate(d)

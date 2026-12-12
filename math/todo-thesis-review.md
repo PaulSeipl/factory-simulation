@@ -89,3 +89,9 @@ Also open in the thesis repo (not math/): tick D2 in `../seipl27/Timeplan.md` (d
 - [x] math/06_due-dates.md (O11): no stated reason for tardiness strictly above overtime, although the user said on 2026-11-23 that the two need a balance (Timeplan D2). Record the reason or the supersession.
 - [x] math/notation.md: K^r is registered only in the (O9) row; mention (O11), which uses it too.
 - [ ] Zotero T67B96FW (Davenport et al.): conference paper typed as journalArticle, no pages. Fix in Zotero; math/04 (O7) still says "venue not in Zotero", but the bib export has the venue (ECP-2001).
+
+## From 4.1 (2026-12-09)
+
+- [ ] math/12_cp-sat.md:151 states "One worker by default, so that a run with the same seed is reproducible" as a fact, while :97 marks single-worker reproducibility **[uncertain: not tested]**. Either mark :151 as untested too, or run one CP-SAT call twice with `workers=1` and the same seed and remove the marker on both lines (user 2026-12-09: todo).
+- [ ] math/21_instance-generator.md §4a: say that the main-experiment route (`data/routes/fidentis-schoene-welt.json`) has no setup on `rework1`, `rework2` and `mill_flipped` (setup 0, attended removal only; protocol (180)).
+- [ ] seipl27/CLAUDE.md "Contribution" still names a "problem-specific NSGA-II"; the user confirmed on 2026-12-09 that Timeplan D1 holds (BRKGA is the contribution, NSGA-II only the offline analysis). Thesis-repo file, user edits it.
