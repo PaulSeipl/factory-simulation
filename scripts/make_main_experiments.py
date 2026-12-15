@@ -1,4 +1,4 @@
-"""Writes the main experiments experiments/main-<scenario>-<disturbance>.json (user 2026-12-02, via the session
+"""Writes the main experiments experiments/main2-<scenario>-<disturbance>.json (user 2026-12-02, via the session
 "Timo Vision Experimente": "GA mit Phantome, 3 Configs mit 5 Seeds, 10 Tage").
 
     uv run python scripts/make_main_experiments.py
@@ -12,7 +12,10 @@ names, so the rows of the sw-* configurations stay.
 
 `OBJECTIVE` is (O11) buffer first (math/06; short test of protocol (171), evaluated in (174), fixed by the user
 2026-12-08, protocol (176)). `NORM` is None, release "bind all": the norm failed the criterion of protocol (151)
-(protocol (165), user 2026-12-03) and stays an outlook. Rerun this script after changing it; it overwrites the files."""
+(protocol (165), user 2026-12-03) and stays an outlook. Rerun this script after changing it; it overwrites the files.
+
+`PREFIX` main2 (user 2026-12-15, via "Timo Vision Experimente"): rework and flipped milling with attended setup 3 and
+removal 2; the main-* files stay as job 245340 (tag exp-main-v1) ran them."""
 
 import json
 from pathlib import Path
@@ -39,6 +42,7 @@ OBJECTIVE: dict = {"objective": "buffer_first"}
 # Decided 2026-12-03: None, bind all (protocol (165)). A norm would first need `experiment.measured` to select by
 # acceptance, not release (protocol (153))
 NORM: dict | None = None
+PREFIX = "main2"  # main-*: job 245340 on 2275bd3 (exp-main-v1), removal only; main2-*: setup 3 + removal 2
 OVERTIME_TOLERANCE = 15  # minutes, every policy: the repair keeps planned overtime (user 2026-12-02, protocol (159))
 
 
@@ -48,7 +52,7 @@ def main_config(scenario: str, disturbance: str) -> dict:
                 for k, p in c["policies"].items()}
     arrivals = c["arrivals"] | ({"norm": NORM} if NORM is not None else {})
     days = c["days"] | {"measure": MEASURE} | ({"peak_start": PEAK_START} if scenario == "peak" else {})
-    return c | {"name": f"main-{scenario}-{disturbance}", "seeds": SEEDS, "days": days, "arrivals": arrivals,
+    return c | {"name": f"{PREFIX}-{scenario}-{disturbance}", "seeds": SEEDS, "days": days, "arrivals": arrivals,
                 "time_limit": CALL_TIME_LIMIT, "call_time_limit": CALL_TIME_LIMIT, "call_budget": True,
                 "policies": policies}
 

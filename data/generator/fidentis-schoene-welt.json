@@ -231,8 +231,8 @@
       "unit_time": 3
     },
     "rework": {
-      "setup": 0,
-      "removal": 5,
+      "setup": 3,
+      "removal": 2,
       "unit_time": 16
     },
     "recheck": {
@@ -254,8 +254,8 @@
       "unit_time": 1
     },
     "mill_flipped": {
-      "setup": 0,
-      "removal": 5,
+      "setup": 3,
+      "removal": 2,
       "unit_time": 7
     },
     "separate": {

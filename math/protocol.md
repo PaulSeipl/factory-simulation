@@ -8,6 +8,25 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-12-15 (198) — Schöne Welt: rework and flipped milling with attended setup 3 and removal 2; main2-* configurations — uncommitted
+
+**Decided** (user 2026-12-15, via the session "Timo Vision Experimente"): rework and `mill_flipped` have an attended setup and an attended removal in the Schöne Welt too ("Boah, das sollte aber nicht heißen, dass setup dadurch wegallen darf. Dann soll dafür halt die Regel von min 5 gebrochen werden. rework hat rüsten und removal genauso wie mill_flipped."); split "3 Rüsten + 2 Entnahme", so the 5 minutes of (180) stay and the mill and worker minutes per run and `base_load` 0.78 stay; the 5-minute minimum of [21](21_instance-generator.md) §6 is broken on purpose for these two shares. Main runs: "Neu einreichen, aber die momentan laufenenden nicht beenden"; some runs on the user's PC.
+
+**Done:**
+- `data/routes/fidentis-schoene-welt.json`: `rework1`, `rework2`, `mill_flipped` `attended: ["setup", "removal"]` (was `["removal"]`).
+- `data/generator/fidentis-schoene-welt.json`: `rework` and `mill_flipped` setup 0 → 3, removal 5 → 2. The Fidentis files (`fidentis.json`) are unchanged (15/10 + 5 since (180)).
+- `scripts/make_main_experiments.py`: `PREFIX = "main2"`; `experiments/main2-*.json` (five configurations, seeds 101–105, same policies, (O11), NORM None). They differ from `main-*.json` only in the name and these four values. `main-*.json` stay as job 245340 ran them (tag `exp-main-v1`).
+- Test `test_schoene_welt_rework_and_flipped_milling_attended_setup_and_removal` (`tests/test_carrier_generator.py`): the setup and removal operations of `rework1`, `rework2`, `mill_flipped` have one whole worker and the durations 3 and 2.
+- [21](21_instance-generator.md) §6 (exception to the minimum) and change log. [03](03_carriers.md) gives no durations of these steps, so it is unchanged.
+
+**Found:**
+- The route is referenced by path, so the earlier configurations that read the Schöne-Welt route (`main-*`, `o11-*`, `o12-sweep-*`, `sw-*`) no longer validate in this checkout ([V7]: attended setup of length 0, or attended removal without removal). Their runs stay reproducible from their commits (2275bd3 / tag `exp-main-v1` for `main-*`); the `sw-*` files already failed since 2275bd3.
+- `experiment list --missing` and `run` skip only rows of the same host (`experiment.done`); the lanes of `scripts/slurm-array.sh` skip every row with the configuration hash, whatever the host, but read the rows once at lane start.
+
+**Open:** commit, push, second-model review, job of `main2-*` in its own cluster worktree, the user's local runs.
+
+---
+
 ## 2026-12-12 (187) — No break owed on a day before the snapshot (C14): every MES plan rejected — 1e52655
 
 **Found.** From the second working day of a week the planner published nothing. The checker rejected every plan with one violation: "[C14] <worker>: no break on day 2". Day 2 was the Wednesday before. The worker had finished two shares there before the latest break start, so `break_violations` owed a break for that day. A snapshot from the MES has no breaks (the MES records none taken), and no planner may place one before $t$ (C6$^b$). So no plan could pass until the next Monday. Reproduced offline on the live `/planning/problem`: the fast and the thorough profile, both variants, each with only this violation. In the DES the realized breaks are in the snapshot, so the thesis runs never met it.

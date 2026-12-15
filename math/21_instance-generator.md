@@ -238,6 +238,9 @@ Carriers: `simulation.carrier_generator.CarrierGeneratorParams` (route as `Route
   new bases, those of cleaning and blasting stay (they must be shorter than an operation, [V23]). Result: no share
   below 5; mills $1175 / 1500 = 78\,\%$ without, 66 % with overtime (bottleneck); workers 878 of $3 \cdot 510$,
   57 % (47 % with overtime; upper bound, s-batch setups not merged).
+  Exception (user 2026-12-15): rework and flipped milling have an attended setup of 3 and an attended removal of 2
+  (5 together, as the single removal of 5 before), so these two shares break the minimum on purpose ("Dann soll
+  dafür halt die Regel von min 5 gebrochen werden"); mill and worker minutes per run are unchanged.
 - The parameter file stores the generator parameters, not the generator version; a change of the generator code changes the instance for the same parameters. The tests pin the current behavior only indirectly.
 
 ## 7. Sources
@@ -270,3 +273,4 @@ Own design. Benchmark generators from the literature (e.g. the generation of the
 | 2026-12-08 | f490ffe | Symbol and term decisions (user 2026-12-08): time-scale factor of the Schöne-Welt variant $f$ → $\mathrm{sf}$ (the rows of 2026-11-26 keep $f$); "nesting batch" → nesting time or package (ids `P<batch>…` unchanged). The MES formula with the batch size $B$ and the units $u$ (§4) is quoted and keeps $B$. |
 | 2026-12-08 | 2275bd3 | Removal 5 on `rework1`, `rework2` and `mill_flipped`, attended (user 2026-12-08: these steps have a removal); taken from the setup so the mill and worker time per run stay the same (user): rework setup 20 → 15, flipped milling 15 → 10. Schöne Welt: removal 5 as `mill_carrier` there (not scaled by sf, user), setup 5 → 0, so only the removal is attended (route `attended: ["removal"]`); protocol (180). |
 | 2026-12-09 | uncommitted | Two rework rounds confirmed as modeling choice, clearance open (todo-thesis-review, 4.2.2) |
+| 2026-12-15 | (this commit) | Schöne Welt: rework and flipped milling attended setup 3 + removal 2 (were setup 0, removal 5; user 2026-12-15: "rework hat rüsten und removal genauso wie mill_flipped"), route `attended: ["setup", "removal"]`; the sum 5 and the minutes per run stay; the 5-minute minimum is broken for these two shares (user). Main configurations as `main2-*`; protocol (198). |

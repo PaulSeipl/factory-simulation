@@ -482,3 +482,19 @@ def test_carriers_by_due_date_by_hand(dues, by_due, plates):
     orders = [{"id": f"O{i}", "size": 5, "release": 0, "due_date": d} for i, d in enumerate(dues, start=1)]
     carriers, _ = nest(orders, base)
     assert [[k for k, kind in c["parts"]] for c in carriers if c["id"].startswith("C")] == plates
+
+
+def test_schoene_welt_rework_and_flipped_milling_attended_setup_and_removal():
+    # user 2026-12-15: rework and flipped milling have an attended setup and removal, 3 + 2 (the 5-minute minimum of
+    # math/21 §6 broken on purpose), as the single removal of 5 before
+    base = read_model(ROOT / "data/generator/fidentis-schoene-welt.json", CarrierGeneratorParams)
+    ci = compile_instance(generate_carrier_instance(base.model_copy(update={
+        "n_orders": 1, "count_range": (4, 4), "count_lognormal": None})))
+    found = set()
+    for o, (_, op_id) in enumerate(ci.op_keys):
+        step, _, phase = op_id.rpartition("/")
+        if any(s in step for s in ("rework", "mill_flipped")) and phase in ("setup", "removal"):
+            assert [s.kind for s in ci.shares[o]] == ["whole"], op_id
+            assert {p for _, p in ci.options[o]} == {3 if phase == "setup" else 2}, op_id
+            found.add((next(s for s in ("rework1", "rework2", "mill_flipped") if s in step), phase))
+    assert found == {(s, p) for s in ("rework1", "rework2", "mill_flipped") for p in ("setup", "removal")}
