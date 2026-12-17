@@ -1,5 +1,7 @@
 """Plan stability in the rolling plan: frozen horizon and promised shipping cutoffs (math/05 §6, user 2026-11-28)."""
 
+import pytest
+
 from simulation.calendar import next_cutoff
 from simulation.check.feasibility import check_schedule
 from simulation.control.phantoms import is_phantom, phantom_planner
@@ -138,6 +140,32 @@ def test_zero_disturbance_with_the_stability_rule_and_phantoms():
         last = [p for t, p in history if t <= a.start and (a.order_id, a.op_id) in p][-1]
         assert last[a.order_id, a.op_id] == a.start
     assert set(promises) <= set(ci.order_ids) and promises
+
+
+@pytest.mark.parametrize("planner", ["rule", "cpsat"])
+@pytest.mark.parametrize("late", [105, 125])
+def test_a_pending_removal_keeps_its_forced_time_under_the_horizon(planner, late):
+    """Job 249420 (main2-daily-load95 cpsat-ga-104): the horizon timed a pending oven removal against the current
+    plan's operations and breaks, moved it past the checker's forced end (C7) and kept a successor before it (C3).
+    Here: rule plan, snapshot 10 minutes before the end of the oven run P1C1 [370, 421), whose expected end is `late`
+    minutes later (as after a disturbance); at an arrival the current plan is not repaired."""
+    from simulation.sim.des import Simulation
+
+    ci = compile_instance(nesting().instance())
+    current = dispatch_plan(ci, spt, ect)
+    oven = next(a for a in current.assignments if (a.order_id, a.op_id) == ("P1C1", "oven"))
+    assert (oven.start, oven.end) == (370, 421)
+    sim = Simulation(ci, current.assignments, breaks=current.breaks)
+    sim.run(until=oven.end - 10)
+    snap = sim.snapshot()
+    frozen = tuple(f.model_copy(update={"end": f.end + late}) if (f.machine, f.start) == (oven.machine, oven.start)
+                   else f for f in snap.frozen)
+    pending = tuple(b for b in current.breaks if b not in snap.breaks)
+    snap = snap.model_copy(update={"frozen": frozen, "planned_breaks": pending})
+    inner = dispatch_planner(spt, ect) if planner == "rule" else cpsat_planner(workers=1, deterministic_time=1.0,
+                                                                              time_limit=60)
+    new = stable_planner(inner, {})(ci, snap, current.assignments)
+    assert check_schedule(ci, new.assignments, snap, new.breaks) == []
 
 
 def test_what_no_longer_fits_the_snapshot_stays_free():

@@ -18,6 +18,7 @@ from simulation.calendar import day_index, day_start, is_working_day, minute_of_
 from simulation.check.feasibility import _frozen_worker_time
 from simulation.model.compiled import CompiledInstance, share_interval
 from simulation.model.schedule import Assignment, Plan
+from simulation.planners.repair import forced_removals
 from simulation.sim.snapshot import Snapshot, with_frozen_horizon
 
 
@@ -107,6 +108,35 @@ def _overlaps_window(cal, day: int, a: int, b: int) -> bool:
     return a < day + cal.break_latest + cal.break_length and day + cal.break_earliest < b
 
 
+def with_removals(ci: CompiledInstance, snapshot: Snapshot, current: Sequence[Assignment]) -> Snapshot:
+    """The snapshot with every pending removal of a running operation fixed at its forced time (C7^o, computed on this
+    snapshot as the checker does) with a worker: the current plan's if free then, else the first free one. The frozen
+    horizon adds busy time (the current plan's operations and planned breaks as if taken); a removal left pending
+    would be timed against that and could move past what the checker requires, and a successor fixed from the
+    current plan would then start before it (math/05 §6)."""
+    planned = {ci.op_index[a.order_id, a.op_id]: a for a in current}
+
+    def choose(o: int, free: list[int]) -> int:
+        i = next(i for i, sh in enumerate(ci.shares[o]) if sh.kind == "suffix")
+        a = planned.get(o)
+        w = a.workers[i] if a is not None and i < len(a.workers) else None
+        return ci.worker_ids.index(w) if w in ci.worker_ids and ci.worker_ids.index(w) in free else free[0]
+
+    removals = forced_removals(ci, snapshot, choose)
+    if not removals:
+        return snapshot
+    frozen = []
+    for f in snapshot.frozen:
+        if (r := removals.get(ci.op_index[f.order_id, f.op_id])) is not None:
+            i, s, _, z = r
+            workers = list(f.workers)
+            workers[i] = ci.worker_ids[z]
+            n = ci.shares[ci.op_index[f.order_id, f.op_id]][i].length
+            f = f.model_copy(update={"workers": tuple(workers), "end": s + n})
+        frozen.append(f)
+    return snapshot.model_copy(update={"frozen": tuple(frozen)})
+
+
 def stable_planner(inner: Callable, promises: dict[str, int], days: int = 1):
     """planner(ci, snapshot, current) -> plan with the frozen horizon of `days` working days (0: none) around
     `inner`, which plans with an objective over `promises` (`promise_tardiness`); afterwards every order of the
@@ -117,6 +147,7 @@ def stable_planner(inner: Callable, promises: dict[str, int], days: int = 1):
         cal = ci.calendar
         if days:
             until = same_time_working_days_later(cal, snapshot.t, days)
+            snapshot = with_removals(ci, snapshot, current)  # before the horizon, which must not move them
             # a planned break only if it still fits the started part (it may clash with an overrunning share); for
             # one that does not, the worker's shares in that day's break window stay free, so a break fits there
             busy, n = _frozen_worker_time(ci, snapshot), cal.break_length

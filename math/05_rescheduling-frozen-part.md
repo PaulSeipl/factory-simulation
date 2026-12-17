@@ -170,7 +170,7 @@ started operation's time on its machine, with its workers' started shares or tak
 prefix of its sequence is fixed (a run blocks its machine from setup to removal, C9; a free removal must still fit
 before the next fixed operation), and a planned break is kept only if it fits the started part; for one that does
 not, the worker's shares in that day's break window stay free, so the planner can place the break in its window
-(C14).
+(C14). Before all of this, a pending removal of a running operation is fixed at its forced time (C7$^o$, [04](04_workers.md)), computed on the snapshot as the checker does, with the base plan's worker if free then, else the first free one, and the fit test counts it as started (found 2026-12-17 in job 249420: timed against the horizon's fixed operations and breaks, the removal moved past the time C7$^o$ requires while a successor fixed from the base plan stayed before it; `with_removals`).
 
 (C7$^h$) An operation of the horizon keeps its machine, times and workers from the base plan, the repaired plan (at an order arrival no repair runs, so the base plan is the current plan, `control/rescheduling.py`, `adapt_plan`):
 $$x_{o,m} = \bar x'_{o,m},\quad S_o = \bar S'_o,\quad C_o = \bar C'_o,\quad \text{workers of } o \text{ unchanged} \qquad \forall o \in \mathcal{O}^{\mathrm{fr}}_t$$
@@ -359,3 +359,4 @@ With the OVERDUE event the means are unchanged on mk01 (overruns are seen throug
 | 2026-12-08 | f490ffe | Precedence written with the sets $\operatorname{pred}(o)$, $\operatorname{succ}(o)$ ([notation](notation.md); $o'$ has no fixed role, user 2026-12-08). |
 | 2026-12-08 | d51d10b | A1 decided (user 2026-12-08): slack before overtime, noted in §4; $T^{\mathrm{pr}}$ written with $\Gamma \cap [d^{\mathrm{pr}}_k, C_k)$. |
 | 2026-12-09 | uncommitted | Source split repair / complete rescheduling (Ouelhadj & Petrovic p. 419; Vieira p. 55, 54, 58); started runs not frozen in time; C7 with end, batch id, workers, C2 exemption; expected end with removal cases; C7$^h$ base plan; promises from the first complete rescheduling, $\gamma^{\mathrm{c}}$; (O11) order first in (O8); rework as two fixed rounds (todo-thesis-review, 4.2.6, 4.2.7, 4.2.2). |
+| 2026-12-17 | (this commit) | Frozen horizon: pending removals of running operations fixed first at their forced time (C7$^o$), `control/stability.py` `with_removals`; found in job 249420 (C7/C3 violation of `cpsat-ga-104`), protocol (220). |
