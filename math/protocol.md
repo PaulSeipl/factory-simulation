@@ -8,7 +8,13 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
-## 2026-12-15 (198) — Schöne Welt: rework and flipped milling with attended setup 3 and removal 2; main2-* configurations — uncommitted
+## 2026-12-16 (212) — `experiment run --processes 1` without a Pool, so the GA's workers apply — uncommitted
+- **Found** (user's PC, main2-constant-undisturbed ga/ga-phantoms): joblib warned "Loky-backed parallel loops cannot be called in a multiprocessing, setting n_jobs=1", and only one core was busy. Cause: `run` starts every run in a `multiprocessing.Pool` worker, also with `--processes 1`; Pool workers are daemonic, so joblib/loky there drops the GA's `"workers": 8` to 1. The Slurm lanes call `experiment task` without a Pool and are not affected (jobs 245340, 249420).
+- **Decided** (user 2026-12-16: "ja"): `run` with `--processes 1` runs the tasks in this process.
+- **Done:** `src/simulation/experiment.py` `run`: branch for `processes == 1` (loop over `run_task`, then `merge`); test `test_cli_run_with_one_process_needs_no_pool` (tests/test_experiment.py, `Pool` patched to fail). Suite: 2161 passed, 1 skipped (`test_rl`).
+- **Open:** the PC rows of the aborted `run` were serial; the user reran the 10 ga/ga-phantoms runs with `experiment task` (8 workers) into `results/main2-pc/`. `run` with `--processes` > 1 still runs the GA serially in each worker. Not checked: whether earlier local `run` sweeps with GA `workers` > 1 (e.g. O12, (187)) were serial too.
+
+## 2026-12-15 (198) — Schöne Welt: rework and flipped milling with attended setup 3 and removal 2; main2-* configurations — ee2dac6
 
 **Decided** (user 2026-12-15, via the session "Timo Vision Experimente"): rework and `mill_flipped` have an attended setup and an attended removal in the Schöne Welt too ("Boah, das sollte aber nicht heißen, dass setup dadurch wegallen darf. Dann soll dafür halt die Regel von min 5 gebrochen werden. rework hat rüsten und removal genauso wie mill_flipped."); split "3 Rüsten + 2 Entnahme", so the 5 minutes of (180) stay and the mill and worker minutes per run and `base_load` 0.78 stay; the 5-minute minimum of [21](21_instance-generator.md) §6 is broken on purpose for these two shares. Main runs: "Neu einreichen, aber die momentan laufenenden nicht beenden"; some runs on the user's PC.
 
@@ -23,7 +29,12 @@ the commits and the change logs of the component files and are therefore shorter
 - The route is referenced by path, so the earlier configurations that read the Schöne-Welt route (`main-*`, `o11-*`, `o12-sweep-*`, `sw-*`) no longer validate in this checkout ([V7]: attended setup of length 0, or attended removal without removal). Their runs stay reproducible from their commits (2275bd3 / tag `exp-main-v1` for `main-*`); the `sw-*` files already failed since 2275bd3.
 - `experiment list --missing` and `run` skip only rows of the same host (`experiment.done`); the lanes of `scripts/slurm-array.sh` skip every row with the configuration hash, whatever the host, but read the rows once at lane start.
 
-**Open:** commit, push, second-model review, job of `main2-*` in its own cluster worktree, the user's local runs.
+- Commit ee2dac6, pushed (user 2026-12-15: "Yes, push and submit"). Test suite: 2156 passed, 1 skipped (`test_rl`, torch is the optional extra).
+- Second-model review (CLAUDE.md, Sonnet) of ee2dac6, the configurations, `scripts/slurm-array.sh` (unchanged since da64913) and the commands: **CLEAN**; precondition push first; note that PC runs of indices 135-144 duplicate cluster runs and must not be merged into the cluster table (scripts/README.md rule 3). Job 245340 keeps running (user), so both jobs keep abakus21/22 busy longer.
+- Cluster: worktree `~/simulation/.worktrees/main2` at ee2dac6 (`.worktrees/main` untouched), `uv sync --frozen`, `slurm-logs/`, `experiment list`: 145 runs; the DRY run of the lanes fails on the login node at the core check (12 CPUs), not tried further; `sbatch scripts/slurm-array.sh main2-*` (five configurations): job **249420**, pending.
+- Split (user 2026-12-15: "Cluster all 5, PC extra"): the cluster runs all of `main2-*`; the PC runs `main2-constant-undisturbed` ga and ga-phantoms (indices 135-144, about 2 h from the cluster wall times) into its own `--out results/main2-pc`, a separate table.
+- Annotated tag `exp-main2-v1` on ee2dac6, pushed (user 2026-12-16: "Ja, taggen + pushen"), like `exp-main-v1` on 2275bd3 for job 245340.
+**Open:** the runs of job 249420 and the PC runs.
 
 ---
 

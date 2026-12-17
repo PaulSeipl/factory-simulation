@@ -553,6 +553,13 @@ def run(configs: list[ExperimentConfig], out: Path, processes: int | None = None
     """The selected runs in parallel (without `restart`: only those this host has not done), then merge."""
     todo = select(configs, policies, seeds, None if restart else out)
     print(f"{len(todo)} runs to do", file=sys.stderr)  # noqa: T201
+    if processes == 1:
+        # in this process: Pool workers are daemonic, so joblib/loky in them falls back to n_jobs=1 and
+        # the GA's `workers` would be ignored (UserWarning "Loky-backed parallel loops cannot be called ...")
+        for _, c, p, s in todo:
+            run_task(c, p, s, out)
+        merge(configs, out)
+        return
     with Pool(processes) as pool:
         # chunksize=1: the default hands each worker a block of ~len/(4*processes) neighbouring runs, so the
         # hindsight runs (neighbours in `tasks`) queue behind one worker while the others idle

@@ -122,6 +122,21 @@ def test_cli_run_continues_missing_runs_of_this_host(tmp_path, capsys):
         main(["list", str(path), "--policy", "hindsight", "--seed", "7"])
 
 
+def test_cli_run_with_one_process_needs_no_pool(tmp_path, monkeypatch):
+    """`--processes 1` runs in this process: in a daemonic Pool worker joblib would drop the GA's workers to 1."""
+    import simulation.experiment as ex
+
+    def no_pool(*args, **kwargs):
+        raise AssertionError("Pool used")
+
+    monkeypatch.setattr(ex, "Pool", no_pool)
+    path = tmp_path / "tiny.json"
+    path.write_text(config().model_dump_json(), encoding="utf-8")
+    out = tmp_path / "results"
+    ex.main(["run", str(path), "--out", str(out), "--processes", "1", "--policy", "rule"])
+    assert (out / "tiny" / "rows" / "rule-1.json").exists()
+
+
 def test_cli_unknown_configuration_rejected():
     import pytest
 
