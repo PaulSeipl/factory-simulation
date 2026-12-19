@@ -15,7 +15,11 @@ names, so the rows of the sw-* configurations stay.
 (protocol (165), user 2026-12-03) and stays an outlook. Rerun this script after changing it; it overwrites the files.
 
 `PREFIX` main2 (user 2026-12-15, via "Timo Vision Experimente"): rework and flipped milling with attended setup 3 and
-removal 2; the main-* files stay as job 245340 (tag exp-main-v1) ran them."""
+removal 2; the main-* files stay as job 245340 (tag exp-main-v1) ran them.
+
+main2-rule-<scenario>-<disturbance>.json (user 2026-12-18): the rule baseline alone, its start plan by the rule too
+(SPT + ECT) instead of CP-SAT. Files of their own: the configuration hash covers the whole file, so changing the policy
+in main2-* would invalidate the finished rows of the other policies."""
 
 import json
 from pathlib import Path
@@ -57,9 +61,17 @@ def main_config(scenario: str, disturbance: str) -> dict:
                 "policies": policies}
 
 
+def rule_config(c: dict) -> dict:
+    """The rule policy of the main configuration `c` alone, with the rule's own start plan."""
+    return {k: v for k, v in c.items() if k != "trigger_time_limit"} | {
+        "name": c["name"].replace(PREFIX, f"{PREFIX}-rule", 1),
+        "policies": {"rule": c["policies"]["rule"] | {"start": "rule"}}}
+
+
 if __name__ == "__main__":
     for scenario, disturbance in CONFIGS:
         c = main_config(scenario, disturbance)
         assert len(c["policies"]) == (5 if disturbance == "undisturbed" else 7)
-        (ROOT / "experiments" / f"{c['name']}.json").write_text(json.dumps(c, indent=2) + "\n", encoding="utf-8")
-        print(c["name"])  # noqa: T201
+        for x in (c, rule_config(c)):
+            (ROOT / "experiments" / f"{x['name']}.json").write_text(json.dumps(x, indent=2) + "\n", encoding="utf-8")
+            print(x["name"])  # noqa: T201

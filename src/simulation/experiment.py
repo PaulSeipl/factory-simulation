@@ -66,7 +66,7 @@ from simulation.objectives import (
 from simulation.planners.buffer import inflate, quantile_factor, shorten
 from simulation.planners.by_trigger import by_trigger
 from simulation.planners.cpsat import CpSatResult, cpsat_planner, solve
-from simulation.planners.dispatching import dispatch_planner, ect, spt
+from simulation.planners.dispatching import dispatch_plan, dispatch_planner, ect, spt
 from simulation.planners.ga import GaParams, ga_planner, solve_ga
 from simulation.planners.mcts import MctsParams, mcts_planner
 from simulation.sim.scenario import sample_scenario
@@ -95,8 +95,8 @@ class PolicyConfig(BaseModel):
     generations: PositiveInt | None = None
     # MCTS only, and required there: iterations per decision N^it (decide the result, as generations do)
     iterations: PositiveInt | None = None
-    # the start plan: CP-SAT (default) or the GA (with `generations`); math/14 section 4c
-    start: Literal["cpsat", "ga"] = "cpsat"
+    # the start plan: CP-SAT (default), the GA (with `generations`; math/14 section 4c) or SPT + ECT (math/07 step 5)
+    start: Literal["cpsat", "ga", "rule"] = "cpsat"
     # GA only: stop after this many generations without a better incumbent (`GaParams.patience`); None: all generations
     patience: PositiveInt | None = None
     # robust GA (math/14 sections 4a, 4b): "expected" scores plans by the expected objective over `n_scenarios` of
@@ -154,6 +154,8 @@ class PolicyConfig(BaseModel):
             raise ValueError("theta_o is required for objective 'tardiness_overtime' and only allowed there")
         if self.theta_o is not None and self.theta_o < 0:
             raise ValueError(f"theta_o must be >= 0, got {self.theta_o}")
+        if self.start == "rule" and self.hindsight:
+            raise ValueError("start 'rule' is for the rolling plan, not hindsight (its plan is CP-SAT's)")
         if self.robust is not None and not ga:
             raise ValueError(f"robust '{self.robust}' needs the GA (planner or start 'ga')")
         if self.robust == "buffer" and self.start != "ga":
@@ -380,6 +382,10 @@ def run_one(config: ExperimentConfig, policy_name: str, seed: int, out: Path) ->
                       deterministic_time=config.hindsight_deterministic_time)
     elif pc.start == "ga":
         start = _ga_start(ci if pc.hindsight else at(0), pc, planner_objective, config, seed)
+    elif pc.start == "rule":
+        plan = dispatch_plan(at(0), spt, ect)
+        start = CpSatResult(status="RULE", schedule=plan.assignments, objective=None, bound=None, wall_time=0.0,
+                            breaks=plan.breaks)
     else:
         start = solve(at(0), objective, level_time, config.workers, seed,
                       deterministic_time=config.deterministic_time, **budget)

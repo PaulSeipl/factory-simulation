@@ -155,6 +155,7 @@ def test_cli_unknown_configuration_rejected():
     {"planner": "rule", "start": "ga", "generations": 1, "robust": "buffer"},  # buffer without alpha
     {"planner": "rule", "start": "ga", "generations": 1, "alpha": 0.8},  # alpha without buffer
     {"planner": "rule", "start": "ga", "generations": 1, "robust": "buffer", "alpha": 1.0},  # alpha outside (0, 1)
+    {"planner": "rule", "start": "rule", "hindsight": True},  # the hindsight plan is CP-SAT's
     {"planner": "rule", "patience": 3},  # patience without the GA
     {"planner": "ga", "generations": 5, "patience": 0},  # patience below one
 ])
@@ -222,6 +223,22 @@ def test_expected_ga_start_and_rescheduling_run_and_repeat(tmp_path):
                                       "n_scenarios": 2}})
     a, b = (run_one(robust, "exp", 1, tmp_path) for _ in range(2))
     assert a["start_status"] == "GA" and a["reschedulings"] >= 1
+    for key in ("wall_time", "planner_time", "commit"):
+        a.pop(key), b.pop(key)
+    assert a == b
+
+
+def test_rule_start_never_calls_cpsat_and_repeats(tmp_path, monkeypatch):
+    import simulation.experiment as ex
+
+    def no_solver(*_, **__):
+        raise AssertionError("CP-SAT called")
+
+    monkeypatch.setattr(ex, "solve", no_solver)
+    c = config(workers=8, policies={"rule": {"planner": "rule", "start": "rule"}})
+    assert c.digest() != config(workers=8, policies={"rule": {"planner": "rule"}}).digest()
+    a, b = (run_one(c, "rule", 1, tmp_path) for _ in range(2))
+    assert a["start_status"] == "RULE" and a["planned_makespan"] > 0 and a["reschedulings"] >= 1
     for key in ("wall_time", "planner_time", "commit"):
         a.pop(key), b.pop(key)
     assert a == b
