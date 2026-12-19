@@ -19,7 +19,10 @@ removal 2; the main-* files stay as job 245340 (tag exp-main-v1) ran them.
 
 main2-rule-<scenario>-<disturbance>.json (user 2026-12-18): the rule baseline alone, its start plan by the rule too
 (SPT + ECT) instead of CP-SAT. Files of their own: the configuration hash covers the whole file, so changing the policy
-in main2-* would invalidate the finished rows of the other policies."""
+in main2-* would invalidate the finished rows of the other policies.
+
+main2-ga30-<scenario>-load95.json (user 2026-12-19, via "Timo Vision Experimente"): `ga` and `ga-phantoms` with
+trigger_time_limit per call after a disturbance, as the CP-SAT policies have it; in main2-* every GA call gets 60 s."""
 
 import json
 from pathlib import Path
@@ -68,10 +71,16 @@ def rule_config(c: dict) -> dict:
         "policies": {"rule": c["policies"]["rule"] | {"start": "rule"}}}
 
 
+def ga30_config(c: dict) -> dict:
+    """The plain GA policies of the main configuration `c` with the GA under trigger_time_limit after a disturbance."""
+    return c | {"name": c["name"].replace(PREFIX, f"{PREFIX}-ga30", 1),
+                "policies": {p: c["policies"][p] | {"triggered": "ga"} for p in ("ga", "ga-phantoms")}}
+
+
 if __name__ == "__main__":
     for scenario, disturbance in CONFIGS:
         c = main_config(scenario, disturbance)
         assert len(c["policies"]) == (5 if disturbance == "undisturbed" else 7)
-        for x in (c, rule_config(c)):
+        for x in (c, rule_config(c), *([ga30_config(c)] if disturbance != "undisturbed" else [])):
             (ROOT / "experiments" / f"{x['name']}.json").write_text(json.dumps(x, indent=2) + "\n", encoding="utf-8")
             print(x["name"])  # noqa: T201

@@ -8,6 +8,14 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-12-19 (233) — main2-ga30-*: the GA with 30 s after a disturbance, on the cluster
+- **Decided** (user 2026-12-19, via the session "Timo Vision Experimente"): "Dokumentieren und die 20 Läufe für meinen PC vorbereiten". The finding behind it is documented by that session. Then, after the comparison PC against cluster below (user 2026-12-19, same session): "Ja, auf dem Cluster einreichen"; no runs of these configurations on the PC.
+- **Done:** `scripts/make_main_experiments.py` (`ga30_config`) writes `experiments/main2-ga30-daily-load95.json` (hash 6de1f3324545) and `main2-ga30-peak-load95.json` (9872b41581e2): policies `ga` and `ga-phantoms` with `triggered: "ga"`, so that the 30 s of `trigger_time_limit` hold for them, seeds 101–105, everything else as in `main2-*`; the `main2-*` files are unchanged. 20 runs, none started.
+- **Code version:** 11c8523, in a worktree of its own. The 20 `ga` rows of main2 ran on ee2dac6; 11c8523 adds only the in-process run of `--processes 1` (4aa2ee8, else the GA's workers are ignored) and the removal fix of (220) (without it a run can stop with an error). Both configurations load there with the same hash.
+- **Found:** `triggered: "ga"` also sets `target=0`, which has no effect: in all 4,574 recorded GA calls after a disturbance (main2 load95, four policies with the GA) the value is at least 7034, since the last level of (O11), total completion, is positive. The objective, the patience and the seed of the call are the same. 1,462 of the 2,224 calls after a disturbance of `ga` and `ga-phantoms` reached the 60 s.
+- **Found (PC against cluster):** in `main2-peak-undisturbed` a GA call stopped at 60 s evaluates 2,815 plans on the PC (median) and about 6,000 on the cluster. At 30 s the PC's GA therefore searches about half as much as the cluster's: the new rows are not comparable with the cluster's `cpsat*` rows at equal wall clock.
+- **Open:** submission after the second-model review; the thesis is written with the main2 rows until these are in.
+
 ## 2026-12-18 (229) — Rule policy with its own start plan (`start: "rule"`); cause of the run-to-run differences confirmed — bcfc77e
 - **Decided** (user 2026-12-18: "Ja, einbauen"): the rule baseline builds its start plan itself (SPT + ECT) instead of CP-SAT.
 - **Done:** `PolicyConfig.start` `"rule"` (`experiment.py`, `dispatch_plan` on the orders known at 0; rejected with `hindsight`); `scripts/make_main_experiments.py` also writes `main2-rule-<scenario>-<disturbance>.json` (five files, the rule alone). Files of their own, because the configuration hash covers the whole file: the `main2-*` files and their finished rows stay valid. Tests: `test_rule_start_never_calls_cpsat_and_repeats`, one rejected setting. [07](07_order-arrivals.md) step 5. Suite: 2168 passed, 1 skipped.
