@@ -157,6 +157,7 @@ def test_cli_unknown_configuration_rejected():
     {"planner": "rule", "start": "ga", "generations": 1, "robust": "buffer", "alpha": 1.0},  # alpha outside (0, 1)
     {"planner": "rule", "start": "rule", "hindsight": True},  # the hindsight plan is CP-SAT's
     {"planner": "rule", "patience": 3},  # patience without the GA
+    {"planner": "cpsat", "rule": "edd"},  # a rule where none plans
     {"planner": "ga", "generations": 5, "patience": 0},  # patience below one
 ])
 def test_robust_settings_rejected(policy):
@@ -242,6 +243,19 @@ def test_rule_start_never_calls_cpsat_and_repeats(tmp_path, monkeypatch):
     for key in ("wall_time", "planner_time", "commit"):
         a.pop(key), b.pop(key)
     assert a == b
+
+
+def test_edd_rule_plans_start_and_reschedulings(tmp_path, monkeypatch):
+    import simulation.experiment as ex
+
+    def no_spt(*_):
+        raise AssertionError("SPT used")
+
+    monkeypatch.setattr(ex, "spt", no_spt)
+    c = config(policies={"edd": {"planner": "rule", "start": "rule", "rule": "edd"}})
+    row = run_one(c, "edd", 1, tmp_path)
+    assert row["start_status"] == "RULE" and row["reschedulings"] >= 1
+    assert c.digest() != config(policies={"edd": {"planner": "rule", "start": "rule"}}).digest()
 
 
 def test_buffered_ga_start_runs(tmp_path):

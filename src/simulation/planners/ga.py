@@ -28,10 +28,13 @@ from typing import TYPE_CHECKING
 
 from joblib import Parallel, delayed
 
+from simulation.check.feasibility import check_schedule
 from simulation.model.compiled import CompiledInstance
 from simulation.model.schedule import Assignment, Plan
 from simulation.objectives import MAKESPAN, Objective
-from simulation.planners.dispatching import ASSIGNMENT_RULES, SEQUENCING_RULES, dispatch_plan
+from simulation.planners.by_trigger import disturbed
+from simulation.planners.dispatching import ASSIGNMENT_RULES, SEQUENCING_RULES, dispatch_plan, ect, edd
+from simulation.sim.snapshot import with_frozen_horizon
 
 if TYPE_CHECKING:
     from simulation.sim.snapshot import Snapshot
@@ -90,6 +93,11 @@ class GaResult:
     evaluations: int  # decoded plans (rule plans and chromosomes)
     history: tuple[int, ...]  # incumbent's value after the seeding and after every generation
     timed_out: bool = False  # the time limit ended the search (not the generation limit or the patience)
+    # what the search adds to its starting plans (math/14 §3b): the best plan of the first population, random vectors
+    # included (value history[0]); the best rule plan alone (None: the time limit came first); rule plans decoded
+    start_plan: Plan | None = None
+    rule_plan: Plan | None = None
+    rule_plans: int = 0
 
 
 def delay(key: float, delay_max: int) -> int:
@@ -209,10 +217,14 @@ def solve_ga(
         best_rank, best_plan = population[0][0], population[0][2]
     else:
         best_rank, best_plan = 1 << 62, None
+    rule_rank, rule_plan, n_rules = 1 << 62, None, 0  # the rule plans alone, for the report
     for plan in rule_plans(ci, snapshot):
         if best_plan is not None and out_of_time():
             break
-        if (r := rank(plan)) < best_rank:
+        n_rules += 1
+        if (r := rank(plan)) < rule_rank:
+            rule_rank, rule_plan = r, plan
+        if r < best_rank:
             best_rank, best_plan = r, plan
         if len(population) < params.population and not out_of_time():
             population.append(scored(encode(ci, plan.assignments)))
@@ -231,6 +243,7 @@ def solve_ga(
         history.append(best_rank)
 
     improve()
+    start_plan = best_plan
     n_el, n_mut = params.n_elite, params.n_mutants
 
     def stop() -> bool:
@@ -255,21 +268,48 @@ def solve_ga(
             generation += 1
         improve()
     assert best_plan is not None  # the first rule plan is always decoded
-    return GaResult(best_plan, best_rank, generation, evaluations, tuple(history), out_of_time())
+    return GaResult(best_plan, best_rank, generation, evaluations, tuple(history), out_of_time(), start_plan, rule_plan,
+                    n_rules)
+
+
+def repaired_plan(ci: CompiledInstance, snapshot: Snapshot, current: Sequence[Assignment]) -> Plan | None:
+    """The current (repaired) plan with its breaks, and the operations it lacks (phantoms, math/33) placed around it
+    by EDD + ECT; None if that is no feasible plan from the snapshot (math/14 §3b)."""
+    held = with_frozen_horizon(snapshot, current, until=1 << 62)  # every operation and planned break of the plan
+    plan = Plan(list(current), held.breaks) if len(current) == ci.n_ops else dispatch_plan(ci, edd, ect, held)
+    return None if check_schedule(ci, plan.assignments, snapshot, plan.breaks) else plan
 
 
 def ga_planner(objective: Objective = MAKESPAN, params: GaParams | None = None):
     """Planner for the complete rescheduling: planner(ci, snapshot, current_plan) -> new complete plan. The current
-    (repaired) plan is the warm start. Use a time limit in the DES."""
+    (repaired) plan is the warm start, and after a disturbance it is kept if the GA finds nothing better: its encoding
+    loses delays and overtime, so the GA alone can end worse. At an arrival the plan is not repaired and lacks the new
+    orders, so it is only the warm start. Use a time limit in the DES."""
     if params is not None:
         warm_workers(params.workers)
 
     def planner(ci: CompiledInstance, snapshot: Snapshot, current: Sequence[Assignment]) -> Plan:
         result = solve_ga(ci, objective, params, snapshot, current)
+        scored = objective if objective.with_snapshot is None else objective.with_snapshot(snapshot)
+
+        def levels(plan: Plan | None) -> list[int] | None:
+            """The value per level, highest first, as in CP-SAT's report: the weights of `value` differ by instance."""
+            return None if plan is None else [f.evaluate(ci, plan.assignments, plan.breaks)
+                                              for f in scored.levels or (scored,)]
+
+        found = levels(result.plan)
         planner.last = {"generations": result.generations, "evaluations": result.evaluations,
                         "value": result.value,
                         # the time limit stopped it (as CP-SAT's wall_limited)
-                        "wall_limited": result.timed_out}
+                        "wall_limited": result.timed_out,
+                        # best rule plan, best of the first population, the GA's own result, the plan returned
+                        "rule_plans": result.rule_plans, "rule_levels": levels(result.rule_plan),
+                        "start_levels": levels(result.start_plan), "ga_levels": found, "levels": found}
+        if disturbed(snapshot) and (kept := repaired_plan(ci, snapshot, current)) is not None:
+            planner.last["repaired_levels"] = levels(kept)
+            if (value := scored.evaluate(ci, kept.assignments, kept.breaks)) < result.value:
+                planner.last |= {"value": value, "levels": planner.last["repaired_levels"], "kept": True}
+                return kept
         return result.plan
 
     return planner

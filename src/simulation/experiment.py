@@ -66,7 +66,7 @@ from simulation.objectives import (
 from simulation.planners.buffer import inflate, quantile_factor, shorten
 from simulation.planners.by_trigger import by_trigger
 from simulation.planners.cpsat import CpSatResult, cpsat_planner, solve
-from simulation.planners.dispatching import dispatch_plan, dispatch_planner, ect, spt
+from simulation.planners.dispatching import dispatch_plan, dispatch_planner, ect, edd, spt
 from simulation.planners.ga import GaParams, ga_planner, solve_ga
 from simulation.planners.mcts import MctsParams, mcts_planner
 from simulation.sim.scenario import sample_scenario
@@ -87,6 +87,8 @@ class PolicyConfig(BaseModel):
     max_night_loss: NonNegativeInt | None = None
     early_finish: PositiveInt | None = None
     max_buffer_loss: NonNegativeInt | None = None
+    # an order missing more shipping cutoffs than in the anchor by more than this (math/05 §3, user 2026-12-20)
+    max_tardiness_increase: NonNegativeInt | None = None
     # minutes by which the repair may extend a worker's planned overtime of a day, never overtime on a day without
     # (math/05 §3, user 2026-12-01). None: 0
     overtime_tolerance: NonNegativeInt | None = None
@@ -95,8 +97,10 @@ class PolicyConfig(BaseModel):
     generations: PositiveInt | None = None
     # MCTS only, and required there: iterations per decision N^it (decide the result, as generations do)
     iterations: PositiveInt | None = None
-    # the start plan: CP-SAT (default), the GA (with `generations`; math/14 section 4c) or SPT + ECT (math/07 step 5)
+    # the start plan: CP-SAT (default), the GA (with `generations`; math/14 section 4c) or the rule (math/07 step 5)
     start: Literal["cpsat", "ga", "rule"] = "cpsat"
+    # the sequencing rule of planner and start "rule", always with ECT; None: SPT (user 2026-12-20)
+    rule: Literal["edd"] | None = None
     # GA only: stop after this many generations without a better incumbent (`GaParams.patience`); None: all generations
     patience: PositiveInt | None = None
     # robust GA (math/14 sections 4a, 4b): "expected" scores plans by the expected objective over `n_scenarios` of
@@ -154,6 +158,8 @@ class PolicyConfig(BaseModel):
             raise ValueError("theta_o is required for objective 'tardiness_overtime' and only allowed there")
         if self.theta_o is not None and self.theta_o < 0:
             raise ValueError(f"theta_o must be >= 0, got {self.theta_o}")
+        if self.rule is not None and "rule" not in (self.planner, self.start):
+            raise ValueError("rule needs planner 'rule' or start 'rule'")
         if self.start == "rule" and self.hindsight:
             raise ValueError("start 'rule' is for the rolling plan, not hindsight (its plan is CP-SAT's)")
         if self.robust is not None and not ga:
@@ -310,6 +316,8 @@ class ExperimentConfig(BaseModel):
                                      if getattr(p, f) is None}  # added 2026-12-01
             unset["policies"][k] |= {"objective"} if p.objective is None else set()  # added 2026-12-02
             unset["policies"][k] |= {"theta_o"} if p.theta_o is None else set()  # added 2026-12-08
+            unset["policies"][k] |= {f for f in ("rule", "max_tardiness_increase")
+                                     if getattr(p, f) is None}  # added 2026-12-20
         if self.load_target is None:
             unset["base_load"] = True
         return hashlib.sha256(self.model_dump_json(exclude=unset).encode()).hexdigest()[:12]
@@ -370,6 +378,7 @@ def run_one(config: ExperimentConfig, policy_name: str, seed: int, out: Path) ->
     planner_objective = objective if pc.robust != "expected" else expected(objective, planner_scenarios(
         config.sigma, range(PLANNER_SEEDS * (seed + 1), PLANNER_SEEDS * (seed + 1) + pc.n_scenarios), config.q,
         config.max_early, config.max_late))
+    sequencing = edd if pc.rule == "edd" else spt
     # CP-SAT seconds of a full call: per level, or with call_budget for the whole call
     budget = {"call_budget": True} if config.call_budget else {}
     level_time = pc.time_limit or (config.call_time_limit if config.call_budget else
@@ -383,7 +392,7 @@ def run_one(config: ExperimentConfig, policy_name: str, seed: int, out: Path) ->
     elif pc.start == "ga":
         start = _ga_start(ci if pc.hindsight else at(0), pc, planner_objective, config, seed)
     elif pc.start == "rule":
-        plan = dispatch_plan(at(0), spt, ect)
+        plan = dispatch_plan(at(0), sequencing, ect)
         start = CpSatResult(status="RULE", schedule=plan.assignments, objective=None, bound=None, wall_time=0.0,
                             breaks=plan.breaks)
     else:
@@ -395,7 +404,7 @@ def run_one(config: ExperimentConfig, policy_name: str, seed: int, out: Path) ->
         "cpsat": lambda: cpsat_planner(level_time, config.workers, seed, objective=objective,
                                        deterministic_time=config.deterministic_time, **budget,
                                        symmetry=phantom_symmetry if pc.phantoms else None),
-        "rule": lambda: dispatch_planner(spt, ect),
+        "rule": lambda: dispatch_planner(sequencing, ect),
         "ga": lambda: ga_planner(planner_objective, GaParams(generations=pc.generations, time_limit=config.time_limit,
                                                      seed=seed, patience=pc.patience, workers=config.workers)),
         "mcts": lambda: mcts_planner(objective, MctsParams(iterations=pc.iterations, time_limit=config.time_limit)),
@@ -423,6 +432,7 @@ def run_one(config: ExperimentConfig, policy_name: str, seed: int, out: Path) ->
     policy = ReschedulingPolicy(planner=planner, max_makespan_change=pc.max_makespan_change,
                                 max_shift=pc.max_shift, period=pc.period, max_work_shift=pc.max_work_shift,
                                 max_night_loss=pc.max_night_loss, early_finish=pc.early_finish,
+                                max_tardiness_increase=pc.max_tardiness_increase,
                                 overtime_tolerance=pc.overtime_tolerance or 0, **buffer_loss)
     def scenario_for(instance):  # keyed with nesting: an operation's draws do not depend on the packages (math/22)
         return sample_scenario(instance, config.sigma, seed, config.q, config.max_early, config.max_late,

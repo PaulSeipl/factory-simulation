@@ -17,8 +17,19 @@ from simulation.model.instance import Instance
 from simulation.objectives import MAKESPAN, OVERTIME, overtime
 from simulation.planners.cpsat import solve
 from simulation.planners.dispatching import dispatch_plan, ect, spt
-from simulation.planners.ga import N_KEYS, GaParams, decode, delay, encode, ga_planner, rule_plans, solve_ga
+from simulation.planners.ga import (
+    N_KEYS,
+    GaParams,
+    decode,
+    delay,
+    encode,
+    ga_planner,
+    repaired_plan,
+    rule_plans,
+    solve_ga,
+)
 from simulation.sim.des import replay
+from simulation.sim.snapshot import Snapshot
 
 DATA = Path(__file__).parents[1] / "data"
 FAST = GaParams(population=20, generations=15, time_limit=None)
@@ -246,6 +257,58 @@ def test_warm_start_decodes_the_current_plan_first():
     assert result.plan == decode(ci, encode(ci, current), 100)
     # without a current plan the first rule plan is the fallback
     assert solve_ga(ci, MAKESPAN, tiny).evaluations == 1
+
+
+def waiting_plan(ci):
+    """The plan of `test_hand_chromosome_waits_and_batches` (makespan 10), which its encoding loses (delay keys 0: 11)."""
+    seq = {("J1", "a"): 0.1, ("J2", "a"): 0.2, ("J2", "b"): 0.3, ("J1", "b"): 0.4}
+    return decode(ci, [seq[k] for k in ci.op_keys] + [0.5] * (2 * ci.n_ops) + [0.0] * (2 * ci.n_ops), 100).assignments
+
+
+@pytest.mark.parametrize(("triggers", "value"), [
+    ({"work_shift"}, 10),  # after a disturbance the repaired plan stays, since the GA found nothing better
+    ({"arrival"}, 11),  # at an arrival the current plan is not repaired: only the warm start
+])
+def test_ga_planner_keeps_the_repaired_plan_after_a_disturbance(triggers, value):
+    ci = wait_for_batch()
+    current = waiting_plan(ci)
+    planner = ga_planner(params=GaParams(population=10, time_limit=1e-9))  # only the encoded plan is decoded
+    plan = planner(ci, Snapshot(instance=ci.name, t=0, frozen=(), triggers=frozenset(triggers)), current)
+    assert MAKESPAN.evaluate(ci, plan.assignments) == value == planner.last["value"]
+    assert planner.last.get("kept", False) == (value == 10)
+    # MAKESPAN has no levels: one value each; the GA's own result stays visible when the repaired plan is kept
+    assert planner.last["ga_levels"] == [11] and planner.last["levels"] == [value]
+    assert planner.last.get("repaired_levels") == ([10] if value == 10 else None)
+    assert planner.last["rule_plans"] == 0 and planner.last["rule_levels"] is None  # the limit came before the rules
+
+
+def test_ga_reports_the_levels_of_its_starting_plans():
+    from simulation.objectives import TOTAL_COMPLETION, lexicographic
+
+    # the completion level counts the orders with a due date
+    ci, objective = replace(wait_for_batch(), due_date=(20, 20)), lexicographic(MAKESPAN, TOTAL_COMPLETION)
+    planner = ga_planner(objective, FAST)
+    plan = planner(ci, Snapshot(instance=ci.name, t=0, frozen=()), waiting_plan(ci)[:1])
+    last, result = planner.last, solve_ga(ci, objective, FAST, Snapshot(instance=ci.name, t=0, frozen=()),
+                                          waiting_plan(ci)[:1])
+    weight = TOTAL_COMPLETION.spread(ci) + 1
+    assert weight * last["start_levels"][0] + last["start_levels"][1] == result.history[0]
+    assert weight * last["levels"][0] + last["levels"][1] == last["value"] == result.value
+    assert last["levels"] == last["ga_levels"] <= last["start_levels"] <= last["rule_levels"]
+    assert last["rule_plans"] == N_RULES and last["rule_levels"][0] == 11 and last["levels"][0] == 10
+    assert last["levels"] == [f.evaluate(ci, plan.assignments) for f in (MAKESPAN, TOTAL_COMPLETION)]
+
+
+def test_repaired_plan_places_missing_operations_around_the_plan():
+    ci = toy("toy-3x3.json")
+    plan = dispatch_plan(ci, spt, ect).assignments
+    late = [a for a in plan if (a.order_id, a.op_id) != ("J3", "2")]
+    completed = repaired_plan(ci, Snapshot(instance=ci.name, t=0, frozen=()), late)
+    assert len(completed.assignments) == ci.n_ops
+    starts = {(a.order_id, a.op_id): a.start for a in completed.assignments}
+    assert all(starts[a.order_id, a.op_id] == a.start for a in late)
+    # a plan that contradicts the snapshot (an operation before t) is not kept
+    assert repaired_plan(ci, Snapshot(instance=ci.name, t=1, frozen=()), plan) is None
 
 
 def test_encode_puts_operations_missing_from_the_plan_last():

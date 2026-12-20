@@ -14,7 +14,15 @@ from pydantic import ValidationError
 from test_rescheduling import TOY as NO_CALENDAR
 
 from simulation.calendar import working_minutes
-from simulation.control.rescheduling import ReschedulingPolicy, _buffer_loss, _working_change, execute
+from simulation.control.rescheduling import (
+    Anchor,
+    ReschedulingPolicy,
+    _buffer_loss,
+    _tardiness_increase,
+    _working_change,
+    adapt_plan,
+    execute,
+)
 from simulation.experiment import PolicyConfig
 from simulation.model.compiled import compile_instance
 from simulation.model.instance import Instance
@@ -63,7 +71,8 @@ def test_work_shift_trigger_fires_under_disturbances():
     assert any("work_shift" in d["triggers"] for d in result.decisions if d["type"] == "REPLAN")
 
 
-@pytest.mark.parametrize("field", ["max_work_shift", "max_night_loss", "max_buffer_loss"])
+@pytest.mark.parametrize("field", ["max_work_shift", "max_night_loss", "max_buffer_loss",
+                                   "max_tardiness_increase"])
 def test_negative_thresholds_rejected(field):
     with pytest.raises(ValidationError):
         PolicyConfig(planner="rule", **{field: -1})
@@ -116,3 +125,63 @@ def test_buffer_loss_needs_a_calendar():
             for a in dispatch_plan(NO_CALENDAR, spt).assignments]
     with pytest.raises(ValueError, match="needs a calendar"):
         _buffer_loss(NO_CALENDAR, plan, plan, 120)
+
+
+def test_tardiness_increase_by_hand():
+    # both orders due Monday 12:00 (t = 240); the next cutoff is Tuesday 12:00 (t = 1680)
+    anchor = [pack("k1", 200), pack("k2", 110)]
+    late = [pack("k1", 250), pack("k2", 110)]
+    # k1 had 40 minutes of buffer and misses Monday's cutoff: 0 -> 1, where the buffer trigger sees nothing
+    assert _tardiness_increase(TOY, anchor, late) == 1
+    assert _buffer_loss(TOY, anchor, late, 120) == 0
+    assert _tardiness_increase(TOY, late, [pack("k1", 400), pack("k2", 110)]) == 0  # later, still Tuesday's cutoff
+    assert _tardiness_increase(TOY, late, [pack("k1", 1700), pack("k2", 110)]) == 1  # 1 -> 2
+    assert _tardiness_increase(TOY, late, anchor) == 0  # 1 -> 0: a gain
+    # per order: k1's gain does not hide k2's loss
+    assert _tardiness_increase(TOY, late, [pack("k1", 200), pack("k2", 250)]) == 1
+
+
+def test_tardiness_trigger_fires_once_per_increase(monkeypatch):
+    """`adapt_plan` with the repair replaced by given plans and a planner that changes nothing: k1's end goes 200 ->
+    250 (0 -> 1 missed cutoff) -> 300 (still 1) -> 1700 (1 -> 2) -> 100 (gain)."""
+    import simulation.control.rescheduling as rs
+
+    class Shop:
+        plan, t = [pack("k1", 200), pack("k2", 110)], 0
+
+        def snapshot(self):
+            return SimpleNamespace(t=self.t, frozen=())
+
+        def current_plan(self):
+            return self.plan
+
+        def current_breaks(self):
+            return ()
+
+        def update_plan(self, plan, _breaks=None):
+            self.plan = plan
+
+    def reschedule(_ci, _snap, repaired, breaks, _policy, _decisions, triggers):
+        fired.append(triggers)
+        return repaired, breaks
+
+    fired, shop = [], Shop()
+    policy = ReschedulingPolicy(planner=lambda *_: None, max_tardiness_increase=0, max_buffer_loss=60, buffer=120)
+    monkeypatch.setattr(rs, "_unaffected", lambda *_: False)
+    monkeypatch.setattr(rs, "_reschedule", reschedule)
+    anchor, seen = Anchor(shop.plan, 0), []
+    for t, end in enumerate((250, 300, 1700, 100), start=1):
+        shop.t = t
+        monkeypatch.setattr(rs, "repair_plan", lambda *_, end=end, **__: ([pack("k1", end), pack("k2", 110)], ()))
+        anchor = adapt_plan(TOY, shop, policy, [], anchor)
+        seen.append(len(fired))
+    assert fired == [["tardiness"], ["tardiness"]] and seen == [1, 1, 2, 2]
+
+
+def test_tardiness_trigger_rejects_bad_settings():
+    with pytest.raises(ValueError, match="non-negative"):
+        ReschedulingPolicy(max_tardiness_increase=-1)
+    plan = [Assignment(order_id=a.order_id, op_id=a.op_id, machine=a.machine, start=a.start, end=a.end)
+            for a in dispatch_plan(NO_CALENDAR, spt).assignments]
+    with pytest.raises(ValueError, match="needs a calendar"):
+        _tardiness_increase(NO_CALENDAR, plan, plan)

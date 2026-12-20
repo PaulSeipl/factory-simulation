@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from operator import attrgetter
 from typing import NamedTuple, Protocol, runtime_checkable
 
-from simulation.calendar import next_cutoff, working_minutes
+from simulation.calendar import days_late, next_cutoff, working_minutes
 from simulation.check.feasibility import check_schedule
 from simulation.control.nesting import Nesting
 from simulation.metrics import plan_metrics
@@ -73,6 +73,9 @@ class ReschedulingPolicy:
     # buffer before the shipping cutoff than in the anchor (one-sided, per order; user 2026-11-29)
     max_buffer_loss: int | None = None
     buffer: int | None = None  # B of the cutoff buffer (math/04 (O7)), required with max_buffer_loss
+    # with a calendar: trigger if an order misses more shipping cutoffs in the repaired plan than in the anchor by more
+    # than this (one-sided, per order; 0: every further missed cutoff; user 2026-12-20)
+    max_tardiness_increase: int | None = None
     objective: Objective | None = None  # with max_objective_change: trigger on this objective (e.g. the planner's)
     max_objective_change: int | None = None  # trigger if objective(repaired) deviates from objective(anchor) by more
     period: int | None = None  # safety net: complete rescheduling at the latest this many minutes after the last one
@@ -95,6 +98,8 @@ class ReschedulingPolicy:
             raise ValueError("max_buffer_loss and buffer must be given together")
         if self.buffer is not None and not 0 < self.buffer < 1440:
             raise ValueError(f"buffer must lie in (0, 1440), got {self.buffer}")
+        if self.max_tardiness_increase is not None and self.max_tardiness_increase < 0:
+            raise ValueError(f"max_tardiness_increase must be non-negative, got {self.max_tardiness_increase}")
         if self.overtime_tolerance < 0:
             raise ValueError(f"overtime_tolerance must be non-negative, got {self.overtime_tolerance}")
 
@@ -229,6 +234,8 @@ def adapt_plan(
             record["work_shift_deviation"], record["night_loss"] = _working_change(ci, anchor.plan, repaired, snap)
         if policy.max_buffer_loss is not None:
             record["buffer_loss"] = _buffer_loss(ci, anchor.plan, repaired, policy.buffer)
+        if policy.max_tardiness_increase is not None:
+            record["tardiness_increase"] = _tardiness_increase(ci, anchor.plan, repaired)
         if policy.objective is not None:
             record["objective_deviation"] = (policy.objective.evaluate(ci, repaired, repaired_breaks)
                                              - policy.objective.evaluate(ci, anchor.plan, anchor.breaks))
@@ -349,6 +356,16 @@ def _buffer_loss(ci: CompiledInstance, before: Sequence[Assignment], after: Sequ
                 if d is not None and new[k] <= d), default=0)
 
 
+def _tardiness_increase(ci: CompiledInstance, before: Sequence[Assignment], after: Sequence[Assignment]) -> int:
+    """Largest growth of an order's missed shipping cutoffs from the anchor to the repaired plan, at least 0 (math/05
+    section 3); it covers the orders that become or are late, which `_buffer_loss` leaves out."""
+    if (cal := ci.calendar) is None:
+        raise ValueError("max_tardiness_increase needs a calendar")
+    old, new = _order_ends(ci, before), _order_ends(ci, after)
+    return max([0, *(days_late(cal, d, new[k]) - days_late(cal, d, old[k]) for k, d in enumerate(ci.due_date)
+                     if d is not None and new[k] > d)])
+
+
 def _triggers(policy: ReschedulingPolicy, record: dict) -> list[str]:
     """Names of the thresholds the repair exceeded."""
     return [name for name, limit, value in (
@@ -358,6 +375,7 @@ def _triggers(policy: ReschedulingPolicy, record: dict) -> list[str]:
         ("work_shift", policy.max_work_shift, record.get("work_shift_deviation", 0)),
         ("night_loss", policy.max_night_loss, record.get("night_loss", 0)),
         ("buffer_loss", policy.max_buffer_loss, record.get("buffer_loss", 0)),
+        ("tardiness", policy.max_tardiness_increase, record.get("tardiness_increase", 0)),
         ("objective", policy.max_objective_change, abs(record.get("objective_deviation", 0))),
     ) if limit is not None and value > limit]
 

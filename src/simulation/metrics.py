@@ -79,6 +79,20 @@ def plan_metrics(ci: CompiledInstance, plan: Sequence[Assignment]) -> dict[str, 
     return out
 
 
+def near_term_changes(before: Sequence[Assignment], after: Sequence[Assignment], started: set[tuple[str, str]],
+                      until: int) -> dict[str, int]:
+    """(M11) What a complete rescheduling changes in the near term (math/23): over the operations not started and
+    planned to start before `until` in the plan it replaces (`before`, the repaired plan, so that the repair's own
+    shifts do not count), how many get another machine, start or worker in `after`, in total and by kind."""
+    new = {(a.order_id, a.op_id): a for a in after}
+    near = [(a, new[a.order_id, a.op_id]) for a in before if (a.order_id, a.op_id) not in started and a.start < until]
+    return {"near": len(near),
+            "changed": sum((a.machine, a.start, a.workers) != (b.machine, b.start, b.workers) for a, b in near),
+            "changed_machine": sum(a.machine != b.machine for a, b in near),
+            "changed_start": sum(a.start != b.start for a, b in near),
+            "changed_workers": sum(a.workers != b.workers for a, b in near)}
+
+
 def _worker_metrics(ci: CompiledInstance, result: ExecutionResult) -> dict[str, int]:
     """Oven overstay and swaps from the factory log; with a calendar overtime, overruns past shift end + max
     overtime, and break postponement and spread, from the realized share intervals and breaks."""

@@ -85,3 +85,21 @@ def test_plan_metrics_by_hand():
     assert plan_metrics(ci, PLAN) == {"makespan": 11, "total_tardiness": 4}
     # a plan without B and C (e.g. not arrived yet): only A counts
     assert plan_metrics(ci, [a for a in PLAN if a.order_id == "A"]) == {"makespan": 8, "total_tardiness": 0}
+
+
+def test_near_term_changes_by_hand():
+    from simulation.metrics import near_term_changes
+    from simulation.model.schedule import Assignment
+
+    def plan(*rows):
+        return [Assignment(order_id="A", op_id=op, machine=m, start=s, end=s + 5, workers=w) for op, m, s, w in rows]
+
+    before = plan(("1", "M1", 0, ("W",)),  # started: does not count, although it changes
+                  ("2", "M1", 10, ("W",)),  # kept
+                  ("3", "M1", 20, ("W",)),  # other machine and start: one changed operation, two kinds
+                  ("4", "M1", 30, ("W",)),  # other worker
+                  ("5", "M1", 40, ("W",)))  # starts at the end of the window: outside, although it moves
+    after = plan(("1", "M1", 1, ("W",)), ("2", "M1", 10, ("W",)), ("3", "M2", 25, ("W",)), ("4", "M1", 30, ("V",)),
+                 ("5", "M1", 50, ("W",)), ("6", "M1", 12, ("W",)))  # 6 arrived: inserted, not changed
+    assert near_term_changes(before, after, {("A", "1")}, 40) == {
+        "near": 3, "changed": 2, "changed_machine": 1, "changed_start": 1, "changed_workers": 1}
