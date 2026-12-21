@@ -26,7 +26,9 @@ trigger_time_limit per call after a disturbance, as the CP-SAT policies have it;
 
 `FROZEN_HORIZON` (user 2026-12-21): the stability rule's frozen horizon of every policy in the files this script
 writes, half a shift within the current one and full p-batch runs fixed (math/05 §6). Set here, not in `main_config`,
-so the ablation and the o12 sweep, which build on `main_config`, keep the one-day horizon they ran with."""
+so the ablation and the o12 sweep, which build on `main_config`, keep the one-day horizon they ran with.
+
+main2-edd-<scenario>-<disturbance>.json (user 2026-12-20): as main2-rule-*, with EDD + ECT instead of SPT + ECT."""
 
 import json
 from pathlib import Path
@@ -55,6 +57,14 @@ OBJECTIVE: dict = {"objective": "buffer_first"}
 NORM: dict | None = None
 PREFIX = "main2"  # main-*: job 245340 on 2275bd3 (exp-main-v1), removal only; main2-*: setup 3 + removal 2
 FROZEN_HORIZON = "half_shift"
+# under disturbance, every policy of the files this script writes, the rules included: the tardiness trigger at 0
+# (protocol (238), as the ablation), and the GA policies plan the calls after a disturbance in trigger_time_limit as
+# the CP-SAT policies do (user 2026-12-02, protocol (232)), so main2-ga30-* is no longer written (2026-12-21)
+TARDINESS_TRIGGER = {"max_tardiness_increase": 0}
+# the rerun's files get names of their own, so its rows never overwrite or mix with the main2-* rows (user 2026-12-21);
+# the rule baselines are main3-rule-* (SPT + ECT) and main3-edd-* (EDD + ECT), each with its own start plan, and the
+# `rule` policy is no longer part of main3-* (it started from a CP-SAT plan with another objective, protocol (229))
+RERUN_PREFIX = "main3"
 OVERTIME_TOLERANCE = 15  # minutes, every policy: the repair keeps planned overtime (user 2026-12-02, protocol (159))
 
 
@@ -76,6 +86,13 @@ def rule_config(c: dict) -> dict:
         "policies": {"rule": c["policies"]["rule"] | {"start": "rule"}}}
 
 
+def edd_config(c: dict) -> dict:
+    """As `rule_config`, with EDD instead of SPT for the start plan and the planner."""
+    r = rule_config(c)
+    return r | {"name": c["name"].replace(PREFIX, f"{PREFIX}-edd", 1),
+                "policies": {"edd": r["policies"]["rule"] | {"rule": "edd"}}}
+
+
 def ga30_config(c: dict) -> dict:
     """The plain GA policies of the main configuration `c` with the GA under trigger_time_limit after a disturbance."""
     return c | {"name": c["name"].replace(PREFIX, f"{PREFIX}-ga30", 1),
@@ -85,8 +102,14 @@ def ga30_config(c: dict) -> dict:
 if __name__ == "__main__":
     for scenario, disturbance in CONFIGS:
         c = main_config(scenario, disturbance)
-        c["policies"] = {k: p | {"frozen_horizon": FROZEN_HORIZON} for k, p in c["policies"].items()}
+        disturbed = disturbance != "undisturbed"
+        c["policies"] = {k: p | {"frozen_horizon": FROZEN_HORIZON} | (TARDINESS_TRIGGER if disturbed else {})
+                         | ({"triggered": "ga"} if disturbed and k in ("ga", "ga-phantoms") else {})
+                         for k, p in c["policies"].items()}
         assert len(c["policies"]) == (5 if disturbance == "undisturbed" else 7)
-        for x in (c, rule_config(c), *([ga30_config(c)] if disturbance != "undisturbed" else [])):
+        baselines = rule_config(c), edd_config(c)
+        c["policies"] = {k: p for k, p in c["policies"].items() if k != "rule"}
+        for x in (c, *baselines):
+            x = x | {"name": x["name"].replace(PREFIX, RERUN_PREFIX, 1)}
             (ROOT / "experiments" / f"{x['name']}.json").write_text(json.dumps(x, indent=2) + "\n", encoding="utf-8")
             print(x["name"])  # noqa: T201
