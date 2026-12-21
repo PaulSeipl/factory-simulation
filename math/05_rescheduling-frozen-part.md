@@ -170,7 +170,14 @@ started operation's time on its machine, with its workers' started shares or tak
 prefix of its sequence is fixed (a run blocks its machine from setup to removal, C9; a free removal must still fit
 before the next fixed operation), and a planned break is kept only if it fits the started part; for one that does
 not, the worker's shares in that day's break window stay free, so the planner can place the break in its window
-(C14). Before all of this, a pending removal of a running operation is fixed at its forced time (C7$^o$, [04](04_workers.md)), computed on the snapshot as the checker does, with the base plan's worker if free then, else the first free one, and the fit test counts it as started (found 2026-12-17 in job 249420: timed against the horizon's fixed operations and breaks, the removal moved past the time C7$^o$ requires while a successor fixed from the base plan stayed before it; `with_removals`).
+(C14).
+
+*Half-shift horizon* (user 2026-12-21, for the schöne-Welt experiments; policy field `frozen_horizon: "half_shift"`,
+default `"day"` the rule above). At most half a shift is fixed, and only within the current one:
+$$t^{\mathrm{fr}} = \begin{cases} \max\{t + 30,\ \min\{t + (h^{\mathrm{E}} - h^{\mathrm{S}})/2,\ \text{regular shift end } h^{\mathrm{E}} \text{ of the day of } t\}\} & t \text{ in the regular shift } [h^{\mathrm{S}}, h^{\mathrm{E}}) \text{ of a working day} \\ t & \text{otherwise (overtime, night, weekend): no horizon} \end{cases}$$
+(dental calendar: 285 minutes at most, less late in the shift, but at least 30 minutes, user 2026-12-21: at 17:29 the horizon reaches 17:59, into the overtime; `MIN_HORIZON`). An operation planned to start before $t^{\mathrm{fr}}$ is fixed also when it ends after it (as in the one-day rule). A p-batch run whose current plan holds as many carriers as the capacity $c_s$ ([03](03_carriers.md) C10) is full: no carrier can join it, so it is fixed like any operation, with all its carriers or not at all (as an s-batch); a run below its capacity stays open, as before. All other conditions above hold unchanged. The stability metric (M11) keeps its window of one working day ([23](23_metrics.md); user 2026-12-21): with the window of the horizon it would be 0 almost by construction.
+
+Before all of this, a pending removal of a running operation is fixed at its forced time (C7$^o$, [04](04_workers.md)), computed on the snapshot as the checker does, with the base plan's worker if free then, else the first free one, and the fit test counts it as started (found 2026-12-17 in job 249420: timed against the horizon's fixed operations and breaks, the removal moved past the time C7$^o$ requires while a successor fixed from the base plan stayed before it; `with_removals`).
 
 (C7$^h$) An operation of the horizon keeps its machine, times and workers from the base plan, the repaired plan (at an order arrival no repair runs, so the base plan is the current plan, `control/rescheduling.py`, `adapt_plan`):
 $$x_{o,m} = \bar x'_{o,m},\quad S_o = \bar S'_o,\quad C_o = \bar C'_o,\quad \text{workers of } o \text{ unchanged} \qquad \forall o \in \mathcal{O}^{\mathrm{fr}}_t$$
@@ -275,6 +282,15 @@ With the OVERDUE event the means are unchanged on mk01 (overruns are seen throug
   horizon's end stay (rule and CP-SAT), zero-disturbance with the rule, phantoms and promises; what no longer
   fits the snapshot stays free (`test_what_no_longer_fits_the_snapshot_stays_free`), and after a free operation
   its machine stays free (`test_after_a_free_operation_its_machine_stays_free`).
+- **Half-shift horizon (2026-12-21, user):** `stable_planner(..., half_shift=True)` takes $t^{\mathrm{fr}}$ from
+  `half_shift_end` and passes `full_batches=True` to `frozen_keys`, which then groups p-batch runs by their key
+  (`model.compiled.batch_key`, C10) and fixes a run that reaches its capacity only whole; `until <= t` means no
+  horizon (no removal fixing, no breaks kept, as with `days=0`). Set per policy by `PolicyConfig.frozen_horizon`
+  (`experiment.py`; `"day"` is left out of the configuration hash, so older configurations keep their rows). Tests
+  `tests/test_stability.py`: `test_half_shift_end_by_hand`,
+  `test_half_shift_fixes_a_full_p_batch_run_whole_and_leaves_one_below_capacity_open`,
+  `test_stable_planner_with_the_half_shift_horizon` (09:40 and overtime 18:00), and the zero-disturbance test with both
+  horizons.
 
 ## 6. Assumptions and open points
 
@@ -290,8 +306,9 @@ With the OVERDUE event the means are unchanged on mk01 (overruns are seen throug
   the rules, a constraint for CP-SAT, an ε-constraint in the sense of Dauzère-Pérès et al., 2024, p. 416; a rank for
   the GA and MCTS). Removed (user): stability is the frozen horizon (C7$^h$) and the promises (O8), §3, the same for
   every planner; stability as an objective term in the sense of Dauzère-Pérès et al. (2024, p. 415) is (O8).
-- **Frozen horizon (implemented 2026-11-28 as (C7$^h$), one working day, p-batches open; still open: the length,
-  and joining further carriers to a fixed oven run instead of leaving it open):** the operations of the plan in force that start before $t^{\mathrm{fr}}$ (the same minute of the next working day, §3) are kept at a complete rescheduling with machine, start times and workers (decided: C7$^h$); new orders and the rest are planned around them. Open: only the length of the horizon. Literature check (2026-10-30):
+- **Frozen horizon (implemented 2026-11-28 as (C7$^h$), one working day, p-batches open; 2026-12-21 the half-shift
+  variant, full p-batch runs fixed, user; still open: joining further carriers to a fixed oven run below its
+  capacity instead of leaving it open):** the operations of the plan in force that start before $t^{\mathrm{fr}}$ (the same minute of the next working day, §3) are kept at a complete rescheduling with machine, start times and workers (decided: C7$^h$); new orders and the rest are planned around them. Open: only the length of the horizon. Literature check (2026-10-30):
   - Zotero (collection MA), check before Shiau et al. (2026) was added: no source used the term. Closest: Pinedo (2022, `5Y6PACF8`, ch. 17, PDF p. 483, 487, exercise 17.7 on PDF p. 493; printed pages not checked) describes interactive systems in which a user freezes single jobs and reoptimizes the rest around them, optionally with tolerances so that frozen jobs may still move a little.
   - Not in the library, found by web search, metadata checked, full text not read **[uncertain]**: Sridharan, V., Berry, W. L., & Udayabhanu, V. (1987). Freezing the master production schedule under rolling planning horizons. *Management Science*, 33(9), 1137–1149. https://doi.org/10.1287/mnsc.33.9.1137 (freezing method, freeze interval length, planning horizon length as decision variables; order-based freezing better than period-based); Blackburn, J. D., Kropp, D. H., & Millen, R. A. (1986). A comparison of strategies to dampen nervousness in MRP systems. *Management Science*, 32(4), 413–429. https://doi.org/10.1287/mnsc.32.4.413 (freezing and change costs dominant). Both are MPS/MRP level, not shop-floor scheduling; to be added to Zotero and read before citing.
   - Industry (no scientific source): an MES/APS vendor documentation describes a "frozen period" in which the replanning tries to keep resource assignments and sequences, not start times, and replans normally if it becomes infeasible (Critical Manufacturing help, Replanning).
@@ -360,3 +377,4 @@ With the OVERDUE event the means are unchanged on mk01 (overruns are seen throug
 | 2026-12-08 | d51d10b | A1 decided (user 2026-12-08): slack before overtime, noted in §4; $T^{\mathrm{pr}}$ written with $\Gamma \cap [d^{\mathrm{pr}}_k, C_k)$. |
 | 2026-12-09 | uncommitted | Source split repair / complete rescheduling (Ouelhadj & Petrovic p. 419; Vieira p. 55, 54, 58); started runs not frozen in time; C7 with end, batch id, workers, C2 exemption; expected end with removal cases; C7$^h$ base plan; promises from the first complete rescheduling, $\gamma^{\mathrm{c}}$; (O11) order first in (O8); rework as two fixed rounds (todo-thesis-review, 4.2.6, 4.2.7, 4.2.2). |
 | 2026-12-17 | (this commit) | Frozen horizon: pending removals of running operations fixed first at their forced time (C7$^o$), `control/stability.py` `with_removals`; found in job 249420 (C7/C3 violation of `cpsat-ga-104`), protocol (220). |
+| 2026-12-21 | uncommitted | Half-shift horizon (user): $t^{\mathrm{fr}}$ half a shift after $t$, at most to the regular shift end, at least 30 minutes, none outside the regular shift; full p-batch runs fixed whole, runs below capacity open; (M11) keeps one working day; `half_shift_end`, `stable_planner(half_shift=...)`, `frozen_keys(full_batches=...)`, `PolicyConfig.frozen_horizon`. |

@@ -331,6 +331,7 @@
       "planner": "rule",
       "stable": true,
       "overtime_tolerance": 15,
+      "frozen_horizon": "half_shift",
       "start": "rule"
     }
   },

@@ -114,6 +114,9 @@ class PolicyConfig(BaseModel):
     phantoms: Literal["empty", "loaded"] | None = None
     # the stability rule of math/05 §3: frozen horizon of one working day and promised shipping cutoffs (O8)
     stable: bool = False
+    # its frozen horizon: "day" one working day, p-batches open; "half_shift" half a shift within the current one,
+    # none outside it, full p-batch runs fixed (user 2026-12-21, math/05 §6)
+    frozen_horizon: Literal["day", "half_shift"] = "day"
     # the planner of a rescheduling after a disturbance (triggers, none an arrival; user 2026-11-30), with the
     # configuration's trigger_time_limit per call and only the tardiness levels (real orders, then promises).
     # None: `planner` for every call
@@ -318,6 +321,7 @@ class ExperimentConfig(BaseModel):
             unset["policies"][k] |= {"theta_o"} if p.theta_o is None else set()  # added 2026-12-08
             unset["policies"][k] |= {f for f in ("rule", "max_tardiness_increase")
                                      if getattr(p, f) is None}  # added 2026-12-20
+            unset["policies"][k] |= {"frozen_horizon"} if p.frozen_horizon == "day" else set()  # added 2026-12-21
         if self.load_target is None:
             unset["base_load"] = True
         return hashlib.sha256(self.model_dump_json(exclude=unset).encode()).hexdigest()[:12]
@@ -426,7 +430,7 @@ def run_one(config: ExperimentConfig, policy_name: str, seed: int, out: Path) ->
         forecast = dict.fromkeys(arrivals.nesting_days, (days.size,) * days.orders)
         planner = phantom_planner(planner, nesting, forecast, truncation=pc.phantoms)
     if pc.stable:  # outermost: the promises come from the plan with the phantoms (user 2026-11-28)
-        planner = stable_planner(planner, promises)
+        planner = stable_planner(planner, promises, half_shift=pc.frozen_horizon == "half_shift")
     buffer_loss = ({"max_buffer_loss": pc.max_buffer_loss, "buffer": config.buffer}
                    if pc.max_buffer_loss is not None else {})
     policy = ReschedulingPolicy(planner=planner, max_makespan_change=pc.max_makespan_change,

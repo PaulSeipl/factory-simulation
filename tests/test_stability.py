@@ -1,19 +1,25 @@
 """Plan stability in the rolling plan: frozen horizon and promised shipping cutoffs (math/05 §6, user 2026-11-28)."""
 
 import pytest
+from test_phantoms import BASE, FORECAST, nesting
 
 from simulation.calendar import next_cutoff
 from simulation.check.feasibility import check_schedule
 from simulation.control.phantoms import is_phantom, phantom_planner
 from simulation.control.rescheduling import ReschedulingPolicy, execute
-from simulation.control.stability import frozen_keys, order_ends, same_time_working_days_later, stable_planner
+from simulation.control.stability import (
+    frozen_keys,
+    half_shift_end,
+    order_ends,
+    same_time_working_days_later,
+    stable_planner,
+)
 from simulation.model.compiled import compile_instance
 from simulation.objectives import phantom_objective, promise_tardiness
 from simulation.planners.cpsat import cpsat_planner
 from simulation.planners.dispatching import dispatch_plan, dispatch_planner, ect, mwkr, spt
 from simulation.sim.scenario import sample_scenario
 from simulation.sim.snapshot import Snapshot, with_frozen_horizon
-from test_phantoms import BASE, FORECAST, nesting
 
 CAL = BASE.calendar  # t = 0 is Monday 08:00, Saturday and Sunday off
 
@@ -115,11 +121,12 @@ def test_cpsat_with_promises_keeps_them_when_the_hint_does():
                if (a.order_id, a.op_id) in frozen_keys(ci, snap, plan, until))
 
 
-def test_zero_disturbance_with_the_stability_rule_and_phantoms():
+@pytest.mark.parametrize("half_shift", [False, True])
+def test_zero_disturbance_with_the_stability_rule_and_phantoms(half_shift):
     """No disturbance: the factory follows the last plan; the horizon and promises change nothing about that."""
     n = nesting(3)
     promises: dict[str, int] = {}
-    planner = stable_planner(phantom_planner(dispatch_planner(spt, ect), n, FORECAST), promises)
+    planner = stable_planner(phantom_planner(dispatch_planner(spt, ect), n, FORECAST), promises, half_shift=half_shift)
     plans = []
 
     def logged(ci, s, cur):
@@ -202,3 +209,65 @@ def test_an_s_batch_is_fixed_only_with_all_its_members():
     late = members[-1]  # as if one member were planned after the horizon: the others stay free too
     moved = [a.model_copy(update={"start": until}) if a is late else a for a in plan]
     assert not {(a.order_id, a.op_id) for a in members} & frozen_keys(ci, snap, moved, until)
+
+
+def test_half_shift_end_by_hand():
+    # user 2026-12-21: half a shift (570 / 2 = 285 minutes) within the current shift [08:00, 17:30); none outside it
+    assert half_shift_end(CAL, 0) == 285  # Monday 08:00 -> 12:45
+    assert half_shift_end(CAL, 400) == 570  # Monday 14:40 -> the shift end 17:30, not 19:25
+    assert half_shift_end(CAL, 1440 + 100) == 1440 + 385  # Tuesday 09:40 -> 14:25
+    assert half_shift_end(CAL, 550) == 580  # Monday 17:10 -> 17:40: at least 30 minutes, past the shift end
+    assert half_shift_end(CAL, 569) == 599  # Monday 17:29 -> 17:59
+    assert half_shift_end(CAL, 545) == 575  # 17:05: the shift end 17:30 would leave 25 minutes
+    assert half_shift_end(CAL, 535) == 570  # 16:55: 35 minutes to the shift end, no minimum needed
+    for t in (570, 600, 1380, 5 * 1440 + 100):  # shift end, overtime 18:00, Tuesday 07:00, Saturday 09:40
+        assert half_shift_end(CAL, t) == t
+
+
+def test_half_shift_fixes_a_full_p_batch_run_whole_and_leaves_one_below_capacity_open():
+    # rule plan: oven runs [370, 421) with P1C1 and P1C2 (capacity 2, full) and [421, 472) with one carrier
+    ci, plan = setup()
+    snap = Snapshot(instance=ci.name, t=0, frozen=())
+    oven = {(a.order_id, a.op_id): a.start for a in plan if ci.batch_capacity[ci.op_index[a.order_id, a.op_id]] > 1}
+    full = {k for k, s in oven.items() if s == 370}
+    below = {k for k, s in oven.items() if s == 421}
+    assert len(full) == 2 and len(below) == 1
+    assert not set(oven) & frozen_keys(ci, snap, plan, 422)  # the one-day rule: every p-batch open
+    keep = frozen_keys(ci, snap, plan, 422, full_batches=True)
+    assert full <= keep and not below & keep
+    # a full run only with all its carriers: one carrier's predecessor free, the whole run stays free
+    pred = ci.op_keys[ci.predecessors[ci.op_index[sorted(full)[1]]][0]]
+    assert not full & frozen_keys(ci, snap, plan, 422, frozenset({pred}), full_batches=True)
+
+
+@pytest.mark.parametrize("planner_kind", ["rule", "cpsat"])
+@pytest.mark.parametrize("until_t", [100, 600])
+def test_stable_planner_with_the_half_shift_horizon(until_t, planner_kind):
+    """At Monday 09:40 the horizon ends 14:25: what starts before it keeps its plan, also when it ends later, the
+    full oven run [14:10, 15:01) included; at 18:00 (overtime) there is none."""
+    from simulation.sim.des import Simulation
+
+    ci = compile_instance(nesting().instance())
+    current = dispatch_plan(ci, spt, ect)
+    sim = Simulation(ci, current.assignments, breaks=current.breaks)
+    sim.run(until=until_t)
+    snap = sim.snapshot()
+    snap = snap.model_copy(update={"planned_breaks": tuple(b for b in current.breaks if b not in snap.breaks)})
+    # a full oven run fixed before it starts: new for the planners (before, frozen runs came from started ones)
+    inner = (dispatch_planner(mwkr, ect) if planner_kind == "rule"
+             else cpsat_planner(workers=1, deterministic_time=1.0, time_limit=60))
+    planner = stable_planner(inner, {}, half_shift=True)
+    new = planner(ci, snap, current.assignments)
+    assert check_schedule(ci, new.assignments, snap, new.breaks) == []
+    until = half_shift_end(CAL, snap.t)
+    if until_t == 600:
+        assert until == snap.t and planner.frozen == 0
+        return
+    assert until == 385
+    keep = frozen_keys(ci, snap, current.assignments, until, full_batches=True)
+    before = {(a.order_id, a.op_id): (a.machine, a.start, a.workers) for a in current.assignments}
+    after = {(a.order_id, a.op_id): (a.machine, a.start, a.workers) for a in new.assignments}
+    assert planner.frozen == len(keep) and all(after[k] == before[k] for k in keep)
+    assert all(before[k][1] < until for k in keep)
+    assert {("P1C1", "oven"), ("P1C2", "oven")} <= keep  # full run, starts in the horizon, ends after it
+    assert any(a.end > until for a in current.assignments if (a.order_id, a.op_id) in keep)

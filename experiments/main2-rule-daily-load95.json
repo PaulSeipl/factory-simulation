@@ -335,6 +335,7 @@
       "max_buffer_loss": 60,
       "stable": true,
       "overtime_tolerance": 15,
+      "frozen_horizon": "half_shift",
       "start": "rule"
     }
   },

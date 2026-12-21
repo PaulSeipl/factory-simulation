@@ -22,7 +22,11 @@ main2-rule-<scenario>-<disturbance>.json (user 2026-12-18): the rule baseline al
 in main2-* would invalidate the finished rows of the other policies.
 
 main2-ga30-<scenario>-load95.json (user 2026-12-19, via "Timo Vision Experimente"): `ga` and `ga-phantoms` with
-trigger_time_limit per call after a disturbance, as the CP-SAT policies have it; in main2-* every GA call gets 60 s."""
+trigger_time_limit per call after a disturbance, as the CP-SAT policies have it; in main2-* every GA call gets 60 s.
+
+`FROZEN_HORIZON` (user 2026-12-21): the stability rule's frozen horizon of every policy in the files this script
+writes, half a shift within the current one and full p-batch runs fixed (math/05 §6). Set here, not in `main_config`,
+so the ablation and the o12 sweep, which build on `main_config`, keep the one-day horizon they ran with."""
 
 import json
 from pathlib import Path
@@ -50,6 +54,7 @@ OBJECTIVE: dict = {"objective": "buffer_first"}
 # acceptance, not release (protocol (153))
 NORM: dict | None = None
 PREFIX = "main2"  # main-*: job 245340 on 2275bd3 (exp-main-v1), removal only; main2-*: setup 3 + removal 2
+FROZEN_HORIZON = "half_shift"
 OVERTIME_TOLERANCE = 15  # minutes, every policy: the repair keeps planned overtime (user 2026-12-02, protocol (159))
 
 
@@ -80,6 +85,7 @@ def ga30_config(c: dict) -> dict:
 if __name__ == "__main__":
     for scenario, disturbance in CONFIGS:
         c = main_config(scenario, disturbance)
+        c["policies"] = {k: p | {"frozen_horizon": FROZEN_HORIZON} for k, p in c["policies"].items()}
         assert len(c["policies"]) == (5 if disturbance == "undisturbed" else 7)
         for x in (c, rule_config(c), *([ga30_config(c)] if disturbance != "undisturbed" else [])):
             (ROOT / "experiments" / f"{x['name']}.json").write_text(json.dumps(x, indent=2) + "\n", encoding="utf-8")
