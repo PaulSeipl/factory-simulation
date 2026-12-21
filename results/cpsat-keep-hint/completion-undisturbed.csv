@@ -1,0 +1,11 @@
+call,ops,free,hinted,status,s,value,no_calendar_hint,no_slot_hint,neither,checker
+101-011760-arrival,724,196,550,OPTIMAL,5.5,0.0,,,,
+101-013200-arrival,803,176,724,OPTIMAL,1.1,0.0,,,,
+101-014640-arrival,1001,244,803,FEASIBLE,12.1,8.0,,,,
+101-016080-arrival,1144,282,1001,OPTIMAL,5.1,0.0,,,,
+101-020400-arrival,1287,302,1144,OPTIMAL,8.3,2.0,,,,
+101-021840-arrival,1382,274,1287,OPTIMAL,10.7,9.0,,,,
+101-023280-arrival,1509,286,1382,FEASIBLE,12.3,9.0,,,,
+101-024720-arrival,1560,225,1509,OPTIMAL,1.8,9.0,,,,
+101-030480-arrival,1651,160,1560,OPTIMAL,2.4,9.0,,,,
+101-033360-arrival,1833,163,1742,OPTIMAL,2.7,9.0,,,,

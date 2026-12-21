@@ -118,7 +118,7 @@ def test_hint_with_several_s_batches_per_family_gives_a_solution_at_once():
 
 def test_a_lexicographic_level_without_solution_keeps_the_previous_one():
     # 2026-11-26: a later level found nothing within the limit although the previous solution is hinted, and solve
-    # raised; now it returns that solution as FEASIBLE with the levels solved so far. One day of the schöne Welt,
+    # raised; now it returns that solution as FEASIBLE. One day of the schöne Welt,
     # one worker, a work limit (deterministic) small enough that the third level gets no solution.
     from pathlib import Path
 
@@ -135,7 +135,7 @@ def test_a_lexicographic_level_without_solution_keeps_the_previous_one():
     objective = lexicographic(TOTAL_TARDINESS, OVERTIME, ACTIVE_MAKESPAN)
     result = solve(ci, objective, time_limit=60, workers=1, deterministic_time=0.05, hint=rule.assignments)
     # depends on OR-Tools: if a version solves level 3 within 0.05, lower the limit until it does not
-    assert len(result.levels) == 2, f"level 3 got a solution ({result.levels}): the fallback is not exercised"
+    assert result.level_statuses[2] == "UNKNOWN", f"level 3 got a solution ({result.levels}): nothing is kept"
     assert result.status == "FEASIBLE"
     assert check_schedule(ci, result.schedule, breaks=result.breaks) == []
     assert result.bound <= result.objective == objective.evaluate(ci, result.schedule, result.breaks)

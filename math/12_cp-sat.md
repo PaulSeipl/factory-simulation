@@ -45,7 +45,7 @@ The objective is a parameter (`simulation.objectives.Objective`): a pair of an e
 
 ## 5. Implementation in code
 
-`simulation.planners.cpsat.solve(ci, objective=MAKESPAN, time_limit=10.0, workers=8, seed=0, hint=None, snapshot=None, deterministic_time=None, horizon_cap=None, symmetry=(), stop=None, call_budget=False) -> CpSatResult` with `status` (CP-SAT status name, or `STOPPED`), `schedule` (list of `Assignment`, empty without solution), `objective`, `bound` (best proven lower bound), `wall_time`, `breaks` (§7b), `levels` (the solver's value per level), `wall_limited` and `hint_completion` (§6). Parameters beyond the first four:
+`simulation.planners.cpsat.solve(ci, objective=MAKESPAN, time_limit=10.0, workers=8, seed=0, hint=None, snapshot=None, deterministic_time=None, horizon_cap=None, symmetry=(), stop=None, call_budget=False, complete_only=False) -> CpSatResult` with `status` (CP-SAT status name, `KEPT` (§6) or `STOPPED`), `schedule` (list of `Assignment`, empty without solution), `objective`, `bound` (best proven lower bound), `wall_time`, `breaks` (§7b), `levels` (the solver's value per level), `wall_limited` and `hint_completion` (§6). Parameters beyond the first four:
 
 - `hint`: a complete plan as solution hint (§6); `snapshot`: the model is built from the snapshot (§7).
 - `deterministic_time`: work-based limit per level, so that the result does not depend on the machine's load (one worker, test in `tests/test_cpsat.py`); `CpSatResult.wall_limited` is true if the wall clock stopped an unproven level instead.
@@ -133,6 +133,26 @@ level still finds no solution, `cpsat_planner` returns the rule plan (SPT + ECT)
 FALLBACK instead of raising, only with workers and a calendar (the interface has no current breaks to fall back on; otherwise the planner keeps the current plan, §7); the
 rolling runs had stopped at that point. Test: `test_cpsat_without_solution_falls_back_to_the_rule_plan` (fails on
 the code before).
+
+**A level without solution, first level included** (2026-12-20, own). Until then a first level that ended UNKNOWN made
+`solve` return no plan, although the hint completion had a feasible one: in 243 of the 244 rule fallbacks after a
+disturbance in `main2-daily-load95`, policy `cpsat`, the completion was OPTIMAL. Cause (search log): CP-SAT confirms at
+once that the complete hint is feasible, but reports it as a solution only after presolve, and presolve outlasts the
+level's share (a fifth of the budget with five levels: 6 of 30 s). Level 1 alone with 150 s, eight calls of a rolling
+`main2-daily-load95` run on the laptop (8 threads): first solution, the hint, after 0.9 s at 550 operations, 7.6 s at
+867, 11 to 24 s from 1001 to 1651. In the logs most of it is the presolve step `Probe`, run up to three times; it counts
+hardly any deterministic time (0.02 units for 3.4 s), so `deterministic_time` does not bound it. The solver can also stop
+before its limit ("Stopped after presolve" after 4.8 of 6 s).
+
+Now a level without a solution keeps the solution before it (the completed hint at the first level), and the levels
+below still run from there (user 2026-12-20; before, the solve ended at that level). For a kept level $i$ the bound of the
+next levels is the kept value, so no level gets worse; the result is feasible, but not proven optimal, and the kept
+level has lower bound 0. The fixed solve that rebuilds the kept solution has a limit of its own (`KEEP_TIME`) and counts
+against the call budget. `level_statuses` holds CP-SAT's status per level. If no level finds a solution, the status is
+KEPT and there is no bound. Without a completed hint a first level without solution still gives no plan. Tests
+(`tests/test_cpsat.py`): `test_the_levels_below_a_failed_one_still_run`,
+`test_a_kept_hint_reports_its_value_for_a_single_objective`,
+`test_without_a_completed_hint_the_first_level_still_fails`, `test_a_stop_before_the_hint_is_kept_ends_the_solve`.
 
 **Symmetry pairs** (2026-11-26, for phantoms, [33](33_order-release-interface.md) (N6) lever 4). `solve(symmetry=[(a, b), ...])` adds $S_a \le S_b$ for every pair of free operations (pairs with a frozen operation are skipped); `cpsat_planner(symmetry=f)` computes the pairs from each instance with `f(ci)`. The caller must ensure that every plan has a mirror image meeting the pairs; then the optimum is unchanged. Test: `tests/test_phantoms.py`. A pair the hint breaks ($S_a > S_b$ in the hint) is left out for that call (2026-11-27, own): with it the fixed model of the hint completion is INFEASIBLE although the hint is a feasible plan. This occurred in 1–4 calls of every rolling run with phantoms: the truncation cut two phantoms of one day to different lengths in one call (different signatures, no pair, CP-SAT ordered them freely) and to equal lengths in the next (equal signatures, the pair added, the previous phantoms hinted against it). Leaving pairs out keeps the optimum: a plan meeting all pairs meets every subset, so only the symmetry breaking of that call gets weaker. Test: `test_a_hint_breaking_a_symmetry_pair_is_completed` (fails on the code before the fix: INFEASIBLE).
 
@@ -243,13 +263,52 @@ and the full calls get `call_time_limit`, the triggered CP-SAT calls `trigger_ti
 whole call; the main experiments set it. Tests `test_call_budget_passes_the_whole_call`,
 `test_call_budget_needs_call_time_limit_and_keeps_old_hashes` (`tests/test_experiment_schoene_welt.py`).
 
+## 7d. CP-SAT with EDD start (2026-12-20)
+
+User decision (2026-12-20): CP-SAT continues from the better of the kept plan and the EDD plan; the name is "CP-SAT with
+EDD start", because the result is no longer CP-SAT's alone. `cpsat_planner` builds two start plans per call:
+
+1. the current plan (after a disturbance the repaired one) with its planned breaks. Operations it lacks (new orders,
+   phantoms) are placed around it twice, by EDD + ECT and by the hint completion of §6 (`solve(complete_only=True)`,
+   one level's share, outside the budget as before), and the better placement is taken. It counts only if the checker accepts it from the snapshot. At an arrival
+   no repair runs ([05](05_rescheduling-frozen-part.md), `adapt_plan`), so it can contradict the snapshot: a running
+   operation is late, or an operation planned before $t$ has not started (6 of 58 captured arrivals);
+2. the EDD + ECT plan from the snapshot ([11](11_dispatching-rules.md)), always feasible.
+
+The lexicographically smaller one under the call's objective is the start plan (a tie keeps the current plan). It is the
+hint of `solve`, and it is returned unless CP-SAT finds a strictly smaller plan. So the planner always returns a plan, and
+never a worse one than its start plan. This replaces the fallback to SPT + ECT of §6, §7 and §7b, also
+under phantoms, where a FALLBACK no longer drops them ([33](33_order-release-interface.md)). The start
+plan of a run (`experiment.run_one`, `solve` without a hint) is not affected by it.
+
+**Report** (`planner.last`, in the plan history of every full and triggered call): `start` (`repaired` or `edd`), the values
+per level of the objective `repaired_levels` (null if infeasible), `edd_levels`, `start_levels` and `levels` (the plan
+returned), `improved` (CP-SAT strictly better than the start plan), `level_statuses` (CP-SAT's status per level) and
+`status` (KEPT if no level found a solution; FALLBACK, with `solver_status`, if CP-SAT could not
+even complete the start plan in its model, e.g. INFEASIBLE). `levels` was the solver's value per level solved before.
+
+**Measured** (laptop, 8 threads; calls captured from rolling `main2-daily-load95` runs planned by SPT or by EDD): the EDD
+plan is the start plan in 141 of 143 calls after a disturbance from 800 operations on. After a disturbance (14 calls, 30 s, 550 to 1651 operations) CP-SAT
+improved the start plan in the three smallest; the 11 calls from 1001 operations on returned the EDD plan (KEPT). At load
+95 arrivals (6 calls, 60 s) it improved 4, none in tardy days. Against the code before, on the 18 arrival calls of one
+`main2-daily-undisturbed` run (seed 101, 60 s): tardy days fewer in 2, equal in 14, more in 2 (by one day), over all
+levels better in 11, equal in 2, worse in 5. With the new orders placed by EDD alone tardy days were more in 3 (5 against
+1), so CP-SAT's placement stays. Single calls; whole runs are not compared. With phantoms the EDD plan can push real
+orders back: 18 of 57 calls of one run had more tardy days than EDD without phantoms, none fewer (from 800 operations on
+1.7 days more on average, at a level of 75). Rows: `results/cpsat-keep-hint/`.
+
+Implementation: `repaired_plan` in `planners/dispatching.py`, `planners/cpsat.py` `cpsat_planner`. Tests
+(`tests/test_cpsat.py`): `test_the_planner_returns_the_better_start_plan_if_cpsat_finds_nothing`,
+`test_an_infeasible_current_plan_starts_from_edd`, `test_a_current_plan_without_the_new_operation_is_completed_by_edd`;
+with phantoms `test_a_kept_start_plan_plans_the_phantoms_too`, `test_cpsat_without_solution_returns_the_edd_plan`.
+
 ## 8. Assumptions and open points
 
 - Warm start: for the makespan the horizon cap gives "not worse than the hint" (§3, §6, 2026-11-19); for the other objectives there is no guarantee (§6).
 - Horizon: the serial bound $H_0$ (with a calendar `serial_end`, §7b); tighter only for the makespan with a hint (cap at the hint's end, §3). A tighter horizon for the other objectives is not built.
 - Time limit and number of workers are fixed for the table above; the dependency on both, and the variance between runs, are not studied systematically.
 - Objectives: makespan, total tardiness, number of tardy orders (§4), the worker objectives (§7b) and (O9)–(O11) (§7c); the objective of the Fidentis experiments is (O11) buffer first (user 2026-12-08, [06](06_due-dates.md) (O11)).
-- **Open (uncertain):** `solve` repeats a capped solve with the full horizon for every status other than OPTIMAL, FEASIBLE and STOPPED (cpsat.py `solve`), so also for UNKNOWN (time limit without a solution), not only for an infeasible hint. The wall clock can then double and exceed `call_budget`. Not verified whether this is intended.
+- **Open (uncertain):** `solve` repeats a capped solve with the full horizon for every status other than OPTIMAL, FEASIBLE, KEPT and STOPPED (cpsat.py `solve`), so also for UNKNOWN (time limit without a solution), not only for an infeasible hint. The wall clock can then double and exceed `call_budget`. Not verified whether this is intended.
 
 ## 9. Sources
 
@@ -297,3 +356,4 @@ whole call; the main experiments set it. Tests `test_call_budget_passes_the_whol
 | 2026-12-08 | f490ffe | Consistency pass (review/math-2026-12-07): scope of title and §1 (static and snapshot, C1–C15); `solve` parameters and result fields in §5; "12 dispatching combinations" now 15 (old table marked as computed with 12, before EDD); §7a heading, p-batch/s-batch wording and C11 row; $H_0$/$H_t$; `serial_end`; section references (05 §4 (O8), 08 §6/§6a, 01 §4); (O11) next to (O10) in §7c; FALLBACK only with workers and calendar; change budget marked removed; §8 stale open points replaced (budget, warm start guarantee, horizon); "job" → operation; commit hashes and date order in this log. |
 | 2026-12-08 | f490ffe | (O11) buffer first fixed as the objective of the Fidentis experiments (user 2026-12-08); stale "objective open" passages replaced (protocol (176)). |
 | 2026-12-09 | uncommitted | §1: NP-hardness limited to makespan; §2: s-batch slots narrower than C15 (todo-thesis-review, 4.2.1, 4.2.5) |
+| 2026-12-20 | uncommitted | CP-SAT with EDD start (§7d, user): hint and fallback are the better of the current and the EDD + ECT plan. A level without solution, the first included, keeps the solution before it and the next ones still run (§6); status KEPT, `level_statuses`. Cause measured: presolve outlasts the level's share. |

@@ -1,0 +1,4 @@
+trigger ops 0-800 n 42 | mean tardy days SPT 6.8 EDD 5.5 hint 7.0 | better/equal/worse (O11): EDD to SPT 22/17/3 SPT to hint 18/6/18 EDD to hint 25/9/8 | violations 0 | max s 0.06
+trigger ops 800-9999 n 60 | mean tardy days SPT 100.8 EDD 92.3 hint 102.5 | better/equal/worse (O11): EDD to SPT 58/0/2 SPT to hint 37/0/23 EDD to hint 58/0/2 | violations 0 | max s 0.08
+arrival ops 0-800 n 13 | mean tardy days SPT 5.8 EDD 4.5 hint 0.0 | better/equal/worse (O11): EDD to SPT 7/6/0 SPT to hint 0/0/0 EDD to hint 0/0/0 | violations 0 | max s 0.03
+arrival ops 800-9999 n 14 | mean tardy days SPT 100.1 EDD 91.2 hint 0.0 | better/equal/worse (O11): EDD to SPT 14/0/0 SPT to hint 0/0/0 EDD to hint 0/0/0 | violations 0 | max s 0.1

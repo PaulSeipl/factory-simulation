@@ -1,0 +1,6 @@
+102-023269-trigger violations of the hint 0
+   default OPTIMAL 0.3 s
+   {'cp_model_probing_level': 0} INFEASIBLE 0.3 s
+   {'cp_model_probing_level': 0, 'random_seed': 102} INFEASIBLE 0.3 s
+   {'cp_model_probing_level': 0, 'num_workers': 1} OPTIMAL 0.3 s
+   {'cp_model_presolve': False} OPTIMAL 1.9 s

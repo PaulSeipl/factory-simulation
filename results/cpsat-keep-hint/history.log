@@ -1,0 +1,10 @@
+main2-daily-load95 FALLBACK after CP-SAT plan n 38 change of tardy days: mean 0.47 median 3.0 better 14 equal 1 worse 23
+main2-daily-load95 FALLBACK after rule plan n 206 change of tardy days: mean 2.35 median 1.0 better 64 equal 28 worse 114
+main2-daily-load95 FEASIBLE after CP-SAT plan n 371 change of tardy days: mean 1.22 median 0 better 69 equal 173 worse 129
+main2-daily-load95 FEASIBLE after rule plan n 27 change of tardy days: mean 9.48 median 11 better 1 equal 6 worse 20
+main2-daily-load95 OPTIMAL after CP-SAT plan n 44 change of tardy days: mean 0.39 median 0.0 better 0 equal 36 worse 8
+main2-peak-load95 FALLBACK after CP-SAT plan n 24 change of tardy days: mean 0.33 median -3.0 better 13 equal 0 worse 11
+main2-peak-load95 FALLBACK after rule plan n 252 change of tardy days: mean 2.79 median 1.0 better 65 equal 59 worse 128
+main2-peak-load95 FEASIBLE after CP-SAT plan n 375 change of tardy days: mean 1.39 median 0 better 54 equal 188 worse 133
+main2-peak-load95 FEASIBLE after rule plan n 21 change of tardy days: mean 10.43 median 10 better 0 equal 4 worse 17
+main2-peak-load95 OPTIMAL after CP-SAT plan n 35 change of tardy days: mean 0.17 median 0 better 0 equal 33 worse 2

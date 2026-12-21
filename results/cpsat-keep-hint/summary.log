@@ -1,0 +1,12 @@
+arrival new 60 | calls 7 | old FALLBACK 6 | KEPT 2 | solved by a level 1 | no plan 4 | fewer tardy days than the hint 0 | tardy days less/equal/more than rule 2 0 1 | violations 0 | median s 23.7
+arrival new 90 | calls 7 | old FALLBACK 4 | KEPT 1 | solved by a level 3 | no plan 3 | fewer tardy days than the hint 0 | tardy days less/equal/more than rule 3 0 1 | violations 0 | median s 37.0
+arrival noprobe 60 | calls 7 | old FALLBACK 2 | KEPT 0 | solved by a level 5 | no plan 2 | fewer tardy days than the hint 0 | tardy days less/equal/more than rule 3 0 2 | violations 0 | median s 75.0
+trigger continue 30 | calls 14 | old FALLBACK 0 | KEPT 0 | solved by a level 14 | no plan 0 | fewer tardy days than the hint 1 | tardy days less/equal/more than rule 1 0 13 | violations 0 | median s 14.75
+trigger iter1 30 | calls 14 | old FALLBACK 11 | KEPT 11 | solved by a level 3 | no plan 0 | fewer tardy days than the hint 2 | tardy days less/equal/more than rule 1 0 13 | violations 0 | median s 8.149999999999999
+trigger level1 30 | calls 14 | old FALLBACK 1 | KEPT 1 | solved by a level 13 | no plan 0 | fewer tardy days than the hint 5 | tardy days less/equal/more than rule 3 0 11 | violations 0 | median s 32.900000000000006
+trigger new 30 | calls 14 | old FALLBACK 12 | KEPT 12 | solved by a level 2 | no plan 0 | fewer tardy days than the hint 1 | tardy days less/equal/more than rule 1 0 13 | violations 0 | median s 7.8
+trigger new 45 | calls 14 | old FALLBACK 11 | KEPT 11 | solved by a level 3 | no plan 0 | fewer tardy days than the hint 1 | tardy days less/equal/more than rule 1 0 13 | violations 0 | median s 8.85
+trigger new 60 | calls 14 | old FALLBACK 10 | KEPT 10 | solved by a level 4 | no plan 0 | fewer tardy days than the hint 1 | tardy days less/equal/more than rule 1 0 13 | violations 0 | median s 13.649999999999999
+trigger new 90 | calls 14 | old FALLBACK 8 | KEPT 8 | solved by a level 6 | no plan 0 | fewer tardy days than the hint 3 | tardy days less/equal/more than rule 2 1 11 | violations 0 | median s 17.200000000000003
+trigger noprobe 30 | calls 14 | old FALLBACK 0 | KEPT 0 | solved by a level 14 | no plan 0 | fewer tardy days than the hint 4 | tardy days less/equal/more than rule 1 0 13 | violations 0 | median s 34.1
+trigger noprobe-level1 30 | calls 13 | old FALLBACK 0 | KEPT 0 | solved by a level 13 | no plan 0 | fewer tardy days than the hint 9 | tardy days less/equal/more than rule 2 1 10 | violations 0 | median s 33.5

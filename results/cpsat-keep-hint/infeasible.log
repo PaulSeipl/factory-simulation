@@ -1,0 +1,6 @@
+101-020400-arrival late: [('P10R1', 'setup', 20400, 20401)] | completion: INFEASIBLE | with the planned ends: FEASIBLE
+102-021840-arrival late: [('P5C1', 'recheck2', 21840, 21841), ('P10C5', 'mill_carrier', 21840, 21841)] | completion: INFEASIBLE | with the planned ends: OPTIMAL
+102-026160-arrival late: [('P10B1', 'separate', 26160, 26161)] | completion: INFEASIBLE | with the planned ends: OPTIMAL
+101-021840-arrival late: [('P7C1', 'rework1', 21840, 21841)] | completion: INFEASIBLE | with the planned ends: INFEASIBLE
+102-004560-arrival late: [('P2B1', 'mill_flipped/removal', 4560, 4561)] | completion: INFEASIBLE | with the planned ends: OPTIMAL
+102-010320-arrival late: [('P3C2', 'recheck2', 10320, 10321)] | completion: INFEASIBLE | with the planned ends: OPTIMAL

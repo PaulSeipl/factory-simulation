@@ -36,28 +36,34 @@ from simulation.calendar import day_index, day_start, is_working_day
 from simulation.model.compiled import CompiledInstance, Share, batch_key, share_interval
 from simulation.model.schedule import Assignment, Break, Plan
 from simulation.objectives import MAKESPAN, CalendarVars, Objective, horizon_bound, level_weights, serial_end
-from simulation.planners.dispatching import dispatch_plan, ect, spt
+from simulation.planners.dispatching import dispatch_plan, ect, edd, repaired_plan
 from simulation.planners.repair import forced_removals
 
 if TYPE_CHECKING:
     from simulation.sim.snapshot import FrozenOperation, Snapshot
 
 
+KEEP_TIME = 60.0  # seconds at most to rebuild a known solution in the solver
 STOP_REPEATS = 100  # 10 s of stop_search after a stop: covers building the next level's objective
 
 @dataclass(frozen=True, slots=True)
 class CpSatResult:
-    status: str  # CP-SAT status name: OPTIMAL, FEASIBLE, INFEASIBLE, UNKNOWN, MODEL_INVALID; STOPPED (`stop` was set)
+    # CP-SAT status name: OPTIMAL, FEASIBLE, INFEASIBLE, UNKNOWN, MODEL_INVALID; STOPPED (`stop` was set); KEPT (no
+    # level found a solution, the schedule is the completed hint, math/12 §6)
+    status: str
     schedule: list[Assignment]  # empty unless a solution was found
     objective: int | None  # objective value of the schedule
     bound: int | None  # best proven lower bound on the objective
     wall_time: float  # seconds
     breaks: tuple[Break, ...] = ()  # with workers and a calendar: one per worker and working day of the horizon
-    levels: tuple[int, ...] = ()  # the solver's value per level (one entry for a single objective)
+    # the solver's value per level (one entry for a single objective); a level without a solution of its own has the
+    # value of the solution it kept
+    levels: tuple[int, ...] = ()
     # a level ended unproven before its deterministic limit: the wall clock stopped it, so the result can depend on
     # the machine and its load (math/07 §5); always True for an unproven level without a deterministic limit
     wall_limited: bool = False
     hint_completion: str = ""  # status of the hint completion (math/12 §6); "" without a partial hint
+    level_statuses: tuple[str, ...] = ()  # CP-SAT's status per level; UNKNOWN: the level kept the solution before it
 
 
 def solve(
@@ -73,8 +79,9 @@ def solve(
     symmetry: Sequence[tuple[int, int]] = (),  # (a, b): S_a <= S_b, to break a symmetry (phantoms, math/33)
     stop: threading.Event | None = None,  # set from another thread: the solve ends early with status STOPPED
     call_budget: bool = False,  # time_limit for the whole call; time a level leaves passes on (math/12 §7c)
+    complete_only: bool = False,  # only complete the partial hint (one level's time), no search (math/12 §7d)
 ) -> CpSatResult:
-    if horizon_cap is None and objective is MAKESPAN and hint:
+    if horizon_cap is None and objective is MAKESPAN and hint and not complete_only:
         # the optimal makespan is at most the hint's: a tighter horizon (fewer calendar days, smaller domains). If the
         # hint is not feasible the capped model may be infeasible: then the full horizon
         args = {"objective": objective, "time_limit": time_limit, "workers": workers, "seed": seed, "hint": hint,
@@ -82,7 +89,7 @@ def solve(
                 "deterministic_time": deterministic_time, "symmetry": symmetry, "stop": stop,
                 "call_budget": call_budget}
         capped = solve(ci, **args, horizon_cap=max(a.end for a in hint))
-        if capped.status in ("OPTIMAL", "FEASIBLE", "STOPPED"):
+        if capped.status in ("OPTIMAL", "FEASIBLE", "KEPT", "STOPPED"):
             return capped
         return solve(ci, **args, horizon_cap=0)
     fz = _frozen_part(ci, snapshot)
@@ -125,6 +132,14 @@ def solve(
     solver = new_solver()
     if stop is not None:
         _start_stop_watcher(solver, stop, 2 * time_limit * len(levels) + 1)
+    if complete_only:
+        b.model.minimize(levels[0].cpsat(b.model, ci, b.starts, b.ends, horizon, calendar_vars))
+        status = solver.status_name(solver.solve(_fixed_to_hint(b.model)))
+        if status not in ("OPTIMAL", "FEASIBLE"):
+            return CpSatResult(status, [], None, None, solver.wall_time, hint_completion=status)
+        schedule, breaks = _extract_schedule(ci, solver, b, fz.ops, fz.removal), _extract_breaks(ci, solver, break_vars)
+        return CpSatResult(status, schedule, objective.evaluate(ci, schedule, breaks), None, solver.wall_time, breaks,
+                           hint_completion=status)
     run = _solve_levels(b.model, solver, new_solver, levels,
                         lambda level: level.cpsat(b.model, ci, b.starts, b.ends, horizon, calendar_vars),
                         complete_hint=bool(hint), deterministic_time=deterministic_time, stop=stop,
@@ -133,14 +148,16 @@ def solve(
         return CpSatResult("STOPPED", [], None, None, run.wall, wall_limited=True)
     if run.failed is not None:
         return CpSatResult(run.failed, [], None, None, run.wall, wall_limited=run.wall_limited,
-                           hint_completion=run.completed)
+                           hint_completion=run.completed, level_statuses=tuple(run.level_statuses))
     name = "OPTIMAL" if all(s == cp_model.OPTIMAL for s in run.statuses) else "FEASIBLE"
     # `solver` holds the last solution: of the model, or of its fixed clone (same variable indices) if a level failed
     schedule = _extract_schedule(ci, solver, b, fz.ops, fz.removal)
     breaks = _extract_breaks(ci, solver, break_vars)
     value, bound = _value_and_bound(ci, objective, solver, schedule, breaks, run.statuses, run.values, run.bounds)
+    if not run.found:  # the solver holds the completed hint, solved without an objective, and has no bound
+        name, value, bound = "KEPT", objective.evaluate(ci, schedule, breaks), None
     return CpSatResult(name, schedule, value, bound, run.wall, breaks, tuple(run.values), run.wall_limited,
-                       run.completed)
+                       run.completed, tuple(run.level_statuses))
 
 
 # --- building the model (math/12 sections 1-6), in the order `solve` calls it --------------------------------------
@@ -452,13 +469,15 @@ def _hint_s_batch_slots(b: _Build, hint: Sequence[Assignment] | None) -> None:
 @dataclass(slots=True)
 class _Levels:
     """The outcome of solving the levels of an objective."""
-    statuses: list[int] = field(default_factory=list)  # per level solved (the last FEASIBLE if it kept the previous)
-    values: list[int] = field(default_factory=list)  # the solver's value per level with a solution of its own
+    statuses: list[int] = field(default_factory=list)  # per level (FEASIBLE if it kept the solution before it)
+    level_statuses: list[str] = field(default_factory=list)  # the solver's own status per level
+    values: list[int] = field(default_factory=list)  # the value per level
     bounds: list[int] = field(default_factory=list)
+    found: bool = False  # a level found a solution of its own
     wall: float = 0.0
     wall_limited: bool = False  # see CpSatResult
     completed: str = ""  # status of the hint completion; "" without one
-    failed: str | None = None  # the status name if the first level found no solution
+    failed: str | None = None  # the status name if the first level found no solution and no hint was completed
     stopped: bool = False  # `stop` was set
 
 
@@ -503,15 +522,19 @@ def _solve_level(model: cp_model.CpModel, solver: cp_model.CpSolver, retry_infea
     return status, wall
 
 
-def _keep_previous_level(model: cp_model.CpModel, solver: cp_model.CpSolver, level: Objective) -> float:
-    """No solution of this level within the limit although the previous level's solution is hinted (seen on the
-    schöne Welt, 2026-11-26): keep that solution, by solving the model with every variable fixed to it, so the
-    solver holds it for the output; the lower levels stay unoptimized. Returns the wall time."""
+def _keep_previous_level(model: cp_model.CpModel, solver: cp_model.CpSolver) -> bool:
+    """No solution of this level within the limit although the previous level's solution, or before the first level
+    the completed hint, is hinted: CP-SAT reports a hint only after presolve, which can outlast the level's time
+    (math/12 §6). Keep that solution, by solving the model with every variable fixed to it, so the solver holds it
+    for the next level and the output. The level's limits do not hold for this solve (about a second on 1600
+    operations): the level may have no time left."""
     fixed = _fixed_to_hint(model)
     fixed.clear_objective()
-    if solver.solve(fixed) not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
-        raise RuntimeError(f"level {level.name}: the previous level's solution is lost")
-    return solver.wall_time
+    limits = solver.parameters.max_time_in_seconds, solver.parameters.max_deterministic_time
+    solver.parameters.max_time_in_seconds, solver.parameters.max_deterministic_time = KEEP_TIME, float("inf")
+    status = solver.solve(fixed)
+    solver.parameters.max_time_in_seconds, solver.parameters.max_deterministic_time = limits
+    return status in (cp_model.OPTIMAL, cp_model.FEASIBLE)
 
 
 def _solve_levels(model: cp_model.CpModel, solver: cp_model.CpSolver, new_solver: Callable[[], cp_model.CpSolver],
@@ -521,6 +544,8 @@ def _solve_levels(model: cp_model.CpModel, solver: cp_model.CpSolver, new_solver
     """A lexicographic objective level by level (math/06 (O3)): minimize level i, keep it at most at its value, hint
     the solution to the next level; no weights, so no large coefficients. Exact if every level is solved to optimum.
     `expression(level)` builds a level's term in the model; before the first level a partial hint is completed.
+    A level without a solution of its own keeps the solution before it (the completed hint at the first level), and the
+    levels below still run from there (user 2026-12-20): no level gets worse, but the result is not proven optimal.
     With a `budget` (seconds for all levels, math/12 §7c) level i gets the rest of it split evenly over the levels
     i, ..., n-1, so the time a level proven early leaves goes to the levels below it."""
     run = _Levels()
@@ -546,16 +571,26 @@ def _solve_levels(model: cp_model.CpModel, solver: cp_model.CpSolver, new_solver
         if status in (cp_model.FEASIBLE, cp_model.UNKNOWN):  # stopped by a limit, not by a proof
             run.wall_limited |= (deterministic_time is None
                                  or solver.response_proto.deterministic_time < deterministic_time)
-        if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
-            if i == 0:
-                run.failed = solver.status_name(status)
+        run.level_statuses.append(solver.status_name(status))
+        if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+            run.found = True
+            run.bounds.append(round(solver.best_objective_bound))
+        elif i == 0 and run.completed not in ("OPTIMAL", "FEASIBLE"):
+            run.failed = solver.status_name(status)
+            return run
+        else:
+            kept = _keep_previous_level(model, solver)
+            run.wall += solver.wall_time
+            spent += solver.wall_time
+            if stop is not None and stop.is_set():
+                run.stopped = True
                 return run
-            run.wall += _keep_previous_level(model, solver, level)
-            run.statuses.append(cp_model.FEASIBLE)
-            break
+            if not kept:
+                raise RuntimeError(f"level {level.name}: the solution before it is lost")
+            status = cp_model.FEASIBLE
+            run.bounds.append(0)  # levels >= 0
         run.statuses.append(status)
         run.values.append(round(solver.value(expr)))
-        run.bounds.append(round(solver.best_objective_bound))
         if i + 1 < len(levels):
             # only the variables the solution covers: a level without variables is a plain int, `expr <= value` then
             # the Python bool True, and `model.add(True)` adds a constant variable; solver.value of it reads past the
@@ -819,25 +854,44 @@ def cpsat_planner(
 ):
     """Planner for the complete rescheduling: planner(ci, snapshot, current_plan) -> new complete plan.
 
-    The current (repaired) plan is the hint. One worker by default,
+    "CP-SAT with EDD start" (user 2026-12-20, math/12 §7d): the start plan is the better, by the objective, of the
+    current plan (`repaired_plan`, if it is feasible from the snapshot) and the EDD + ECT plan. Operations the current
+    plan lacks (new orders, phantoms) are placed by EDD + ECT or by CP-SAT, whichever is better. The start plan is the
+    hint, and it is returned unless CP-SAT finds a strictly better plan. One worker by default,
     so that runs with the same seed are reproducible.
     """
 
     def planner(ci: CompiledInstance, snapshot: Snapshot, current: Sequence[Assignment]) -> Plan:
-        result = solve(ci, objective, time_limit, workers, seed, hint=current, snapshot=snapshot,
-                       deterministic_time=deterministic_time,
-                       symmetry=symmetry(ci) if symmetry else (), stop=stop, call_budget=call_budget)
+        def levels(plan: Plan) -> list[int]:
+            return [f.evaluate(ci, plan.assignments, plan.breaks) for f in objective.levels or (objective,)]
+
+        settings = {"snapshot": snapshot, "deterministic_time": deterministic_time, "stop": stop,
+                    "symmetry": symmetry(ci) if symmetry else (), "call_budget": call_budget}
+        edd_plan = dispatch_plan(ci, edd, ect, snapshot)
+        repaired, completion = repaired_plan(ci, snapshot, current) if current else None, None
+        if current and len(current) < ci.n_ops:
+            completion = solve(ci, objective, time_limit, workers, seed, hint=current, complete_only=True, **settings)
+            completed = Plan(completion.schedule, completion.breaks)
+            if completion.schedule and (repaired is None or levels(completed) < levels(repaired)):
+                repaired = completed
+        edd_levels, repaired_levels = levels(edd_plan), None if repaired is None else levels(repaired)
+        from_edd = repaired_levels is None or edd_levels < repaired_levels
+        start, start_levels = (edd_plan, edd_levels) if from_edd else (repaired, repaired_levels)
+        result = solve(ci, objective, time_limit, workers, seed, hint=start.assignments, **settings)
         if result.status == "STOPPED":
             raise Stopped("the solve was stopped")
-        # the report of the last call, read by the rescheduling right after it (math/07 §5)
-        planner.last = {"status": result.status, "levels": list(result.levels), "bound": result.bound,
-                        "wall_limited": result.wall_limited, "hint_completion": result.hint_completion}
-        if not result.schedule and ci.calendar is not None and ci.worker_ids:
-            # no solution within the limit (2026-11-26: a full rolling model, the hint without the new orders): the
-            # rule plan from the snapshot, since the interface has no current breaks to fall back on (math/12 §6)
-            planner.last |= {"status": "FALLBACK", "solver_status": result.status}
-            return dispatch_plan(ci, spt, ect, snapshot)
-        # shortcut: without a solution within the time limit the current plan is kept; raise the limit if this occurs
-        return Plan(result.schedule or list(current), result.breaks)
+        found = Plan(result.schedule, result.breaks)
+        improved = bool(result.schedule) and levels(found) < start_levels
+        # the report of the last call, read by the rescheduling right after it (math/07 §5); KEPT: no level found a
+        # solution; FALLBACK: not even the start plan could be completed in the model, `solver_status` says why
+        planner.last = {"status": result.status if result.schedule else "FALLBACK",
+                        "levels": levels(found) if improved else start_levels, "bound": result.bound,
+                        "wall_limited": result.wall_limited, "hint_completion": (completion or result).hint_completion,
+                        "start": "edd" if from_edd else "repaired", "start_levels": start_levels,
+                        "repaired_levels": repaired_levels, "edd_levels": edd_levels, "improved": improved,
+                        "level_statuses": list(result.level_statuses)}
+        if not result.schedule:
+            planner.last["solver_status"] = result.status
+        return found if improved else start
 
     return planner

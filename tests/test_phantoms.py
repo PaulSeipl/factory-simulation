@@ -25,7 +25,7 @@ from simulation.io.json_loader import read_model
 from simulation.model.compiled import compile_instance
 from simulation.objectives import TOTAL_TARDINESS, on_orders, phantom_objective
 from simulation.planners.cpsat import cpsat_planner, solve
-from simulation.planners.dispatching import dispatch_plan, dispatch_planner, ect, spt
+from simulation.planners.dispatching import dispatch_plan, dispatch_planner, ect, edd, spt
 from simulation.sim.scenario import sample_scenario
 from simulation.sim.snapshot import Snapshot
 
@@ -172,16 +172,39 @@ def test_zero_disturbance_with_phantoms_the_factory_follows_the_plan():
         assert last[a.order_id, a.op_id] == a.start
 
 
-def test_cpsat_without_solution_falls_back_to_the_rule_plan():
-    """2026-11-26: the rolling runs stopped with 'CP-SAT found no plan'; now the rule plan from the snapshot."""
+def test_cpsat_without_solution_returns_the_edd_plan():
+    """2026-11-26: the rolling runs stopped with 'CP-SAT found no plan'; now the rule plan from the snapshot, since
+    2026-12-20 by EDD + ECT (math/12 §7d)."""
     n = nesting()
     ci = compile_instance(n.instance())
     planner = cpsat_planner(objective=phantom_objective(60, is_phantom), workers=1, deterministic_time=1e-6,
                             time_limit=60)
-    plan = planner(ci, snap(ci, 0), [])  # no hint and almost no work: nothing found
-    assert planner.last["status"] == "FALLBACK"
-    rule = dispatch_plan(ci, spt, ect, snap(ci, 0))
+    plan = planner(ci, snap(ci, 0), [])  # no current plan and almost no work: nothing found
+    assert (planner.last["status"], planner.last["start"], planner.last["solver_status"]) == ("FALLBACK", "edd", "UNKNOWN")
+    rule = dispatch_plan(ci, edd, ect, snap(ci, 0))
     assert plan.assignments == rule.assignments and check_schedule(ci, plan.assignments, breaks=plan.breaks) == []
+
+
+def test_a_kept_start_plan_plans_the_phantoms_too(monkeypatch):
+    """math/12 §7d: CP-SAT finds nothing; the start plan, here the current plan with the phantoms placed around it or
+    the EDD plan of all orders, is the plan and the phantoms stay for the reserve (N1)."""
+    from simulation.planners import cpsat
+
+    def timeout(model, solver, retry_infeasible):
+        solver.parameters.max_time_in_seconds = 0.0
+        return solver.solve(model), 0.0
+
+    monkeypatch.setattr(cpsat, "_solve_level", timeout)
+    n = nesting()
+    ci = compile_instance(n.instance())
+    current = dispatch_plan(ci, spt, ect).assignments
+    planner = phantom_planner(cpsat_planner(objective=phantom_objective(60, is_phantom), workers=1, time_limit=60,
+                                            symmetry=phantom_symmetry), n, FORECAST, days=1)
+    plan = planner(ci, snap(ci, 0), current)
+    assert planner.last["status"] == "KEPT" and planner.phantoms
+    assert check_schedule(ci, plan.assignments, breaks=plan.breaks) == []
+    assert planner.last["repaired_levels"] is not None  # the phantoms fit around the current plan
+    assert planner.last["levels"] == min(planner.last["repaired_levels"], planner.last["edd_levels"])
 
 
 def test_a_loaded_shop_cuts_at_least_as_much_as_an_empty_one():
@@ -227,20 +250,6 @@ def test_the_hint_holds_the_real_orders_alone():
 def test_an_unknown_truncation_is_rejected():
     with pytest.raises(ValueError, match="truncation must be"):
         phantom_planner(dispatch_planner(spt, ect), nesting(), FORECAST, truncation="full")
-
-
-def test_a_fallback_of_the_inner_planner_plans_the_real_orders_alone():
-    n = nesting()
-    ci = compile_instance(n.instance())
-
-    def inner(c, s, cur):  # gives up like cpsat_planner without a solution: the rule plan of everything
-        inner.last = {"status": "FALLBACK"}
-        return dispatch_plan(c, spt, ect, s)
-
-    planner = phantom_planner(inner, n, FORECAST)
-    plan = planner(ci, snap(ci, 0), [])
-    assert planner.last["status"] == "FALLBACK" and planner.phantoms == []
-    assert plan.assignments == dispatch_plan(ci, spt, ect, snap(ci, 0)).assignments
 
 
 def test_ga_with_phantoms_gives_a_feasible_plan_of_the_real_orders():

@@ -9,6 +9,7 @@ from simulation.io.brandimarte_loader import load_fjs
 from simulation.io.json_loader import read_model
 from simulation.model.compiled import CompiledInstance, compile_instance
 from simulation.model.instance import Instance
+from simulation.model.schedule import Plan
 from simulation.objectives import MAKESPAN
 from simulation.planners.cpsat import solve
 from simulation.planners.dispatching import best_dispatch
@@ -258,3 +259,181 @@ def test_call_budget_keeps_the_lexicographic_optimum():
         by_call = solve(ci, objective, time_limit=20, workers=1, call_budget=True)
         assert by_call.status == by_level.status == "OPTIMAL" and by_call.levels == by_level.levels
         assert_feasible(ci, by_call.schedule)
+
+
+def _without_levels(monkeypatch, *failing):
+    """The given levels (0: the first) end with UNKNOWN, as when presolve outlasts their time (math/12 §6)."""
+    from simulation.planners import cpsat
+
+    real, calls = cpsat._solve_level, []
+
+    def solve_level(model, solver, retry_infeasible):
+        calls.append(0 if not retry_infeasible else calls[-1] + 1)
+        if calls[-1] in failing:
+            limit, solver.parameters.max_time_in_seconds = solver.parameters.max_time_in_seconds, 0.0
+            status = solver.solve(model)
+            solver.parameters.max_time_in_seconds = limit
+            return status, 0.0
+        return real(model, solver, retry_infeasible)
+
+    monkeypatch.setattr(cpsat, "_solve_level", solve_level)
+
+
+def _toy_call():
+    """A snapshot of the toy at t = 5 and its optimal plan (makespan 12, `test_optimum_from_a_snapshot`)."""
+    ci = compiled(TOYS[1])
+    return ci, solve(ci, time_limit=10, workers=1, snapshot=TOY_SNAPSHOT).schedule
+
+
+def _later(plan, minutes):
+    """The plan with every operation not in the snapshot that much later: feasible, but worse."""
+    return [a if a.op_id in ("a1", "a2", "b1") else a.model_copy(
+        update={"start": a.start + minutes, "end": a.end + minutes}) for a in plan]
+
+
+@pytest.mark.parametrize("call_budget", [False, True])
+def test_the_planner_returns_the_better_start_plan_if_cpsat_finds_nothing(monkeypatch, call_budget):
+    """math/12 §7d (user 2026-12-20): until then 243 of 244 rule fallbacks after a disturbance threw away a feasible
+    plan. The start plan is the better of the current and the EDD + ECT plan, and the report says which."""
+    from simulation.objectives import lexicographic
+    from simulation.planners.cpsat import cpsat_planner
+    from simulation.planners.dispatching import dispatch_plan, ect, edd
+
+    ci, optimal = _toy_call()
+    rule = dispatch_plan(ci, edd, ect, TOY_SNAPSHOT).assignments
+    end = max(a.end for a in rule)
+    assert end > 12  # else the two sources cannot be told apart
+    _without_levels(monkeypatch, 0, 1)
+    planner = cpsat_planner(time_limit=10, objective=lexicographic(MAKESPAN, MAKESPAN), call_budget=call_budget)
+    for current, source, value, expected in ((optimal, "repaired", 12, optimal), (_later(optimal, 50), "edd", end, rule)):
+        plan = planner(ci, TOY_SNAPSHOT, current)
+        assert plan.assignments == expected and check_schedule(ci, plan.assignments, TOY_SNAPSHOT) == []
+        assert planner.last == {
+            "status": "KEPT", "levels": [value] * 2, "bound": None, "wall_limited": True, "hint_completion": "OPTIMAL",
+            "start": source, "start_levels": [value] * 2, "repaired_levels": [12 if source == "repaired" else 62] * 2,
+            "edd_levels": [end] * 2, "improved": False, "level_statuses": ["UNKNOWN"] * 2}
+
+
+def test_an_infeasible_current_plan_starts_from_edd():
+    """At an arrival the plan is not repaired: here c2 starts with its predecessor c1 (C3)."""
+    from simulation.planners.cpsat import cpsat_planner
+    from simulation.planners.dispatching import repaired_plan
+
+    ci, optimal = _toy_call()
+    at = next(a for a in optimal if a.op_id == "c1").start
+    broken = [a.model_copy(update={"start": at, "end": at + a.end - a.start}) if a.op_id == "c2" else a
+              for a in optimal]
+    assert repaired_plan(ci, TOY_SNAPSHOT, broken) is None
+    planner = cpsat_planner(time_limit=10)
+    plan = planner(ci, TOY_SNAPSHOT, broken)
+    assert check_schedule(ci, plan.assignments, TOY_SNAPSHOT) == []
+    last = planner.last
+    assert (last["start"], last["repaired_levels"], last["start_levels"]) == ("edd", None, last["edd_levels"])
+    assert last["improved"] and last["levels"] == [12] < last["start_levels"] and last["status"] == "OPTIMAL"
+
+
+def test_a_current_plan_without_the_new_operation_is_completed_by_edd():
+    """An arrival: b4 is new. It is placed around the current plan, which stays as it is."""
+    from simulation.planners.dispatching import repaired_plan
+
+    ci, optimal = _toy_call()
+    current = [a for a in optimal if a.op_id != "b4"]
+    plan = repaired_plan(ci, TOY_SNAPSHOT, current)
+    assert check_schedule(ci, plan.assignments, TOY_SNAPSHOT) == [] and len(plan.assignments) == ci.n_ops
+    times = {(a.order_id, a.op_id): (a.machine, a.start, a.end) for a in plan.assignments}
+    assert all(times[a.order_id, a.op_id] == (a.machine, a.start, a.end) for a in current)
+
+
+def test_the_levels_below_a_failed_one_still_run(monkeypatch):
+    """User 2026-12-20: a level without solution keeps the plan and its value, and the next ones improve it."""
+    from simulation.objectives import TOTAL_COMPLETION, lexicographic
+
+    instance = read_model(TOYS[1], Instance)  # due dates for the total completion
+    ci = compile_instance(instance.model_copy(update={"orders": tuple(
+        o.model_copy(update={"due_date": 100}) for o in instance.orders)}))
+    _, optimal = _toy_call()
+    late = _later(optimal, 3)
+    objective = lexicographic(MAKESPAN, TOTAL_COMPLETION)
+    _without_levels(monkeypatch, 0)
+    result = solve(ci, objective, time_limit=10, workers=1, hint=late, snapshot=TOY_SNAPSHOT)
+    assert result.level_statuses == ("UNKNOWN", "OPTIMAL") and result.status == "FEASIBLE"
+    assert result.levels[0] == max(a.end for a in late) >= max(a.end for a in result.schedule)
+    assert result.levels[1] == TOTAL_COMPLETION.evaluate(ci, result.schedule) < TOTAL_COMPLETION.evaluate(ci, late)
+    assert check_schedule(ci, result.schedule, TOY_SNAPSHOT) == [] and result.bound <= result.objective
+
+
+def test_new_operations_are_placed_by_cpsat_if_that_is_better(monkeypatch):
+    """An arrival: b4 is new. The kept plan is the better of EDD's and CP-SAT's placement around the current plan."""
+    from simulation.planners import cpsat
+    from simulation.planners.dispatching import repaired_plan
+
+    ci, optimal = _toy_call()
+    current = [a for a in optimal if a.op_id != "b4"]
+    weak = [a.model_copy(update={"start": 14, "end": 16}) if a.op_id == "b4" else a for a in optimal]
+    assert check_schedule(ci, weak, TOY_SNAPSHOT) == [] and repaired_plan(ci, TOY_SNAPSHOT, current) is not None
+    monkeypatch.setattr(cpsat, "repaired_plan", lambda *_: Plan(weak))
+    _without_levels(monkeypatch, 0)
+    planner = cpsat.cpsat_planner(time_limit=10)
+    plan = planner(ci, TOY_SNAPSHOT, current)
+    assert check_schedule(ci, plan.assignments, TOY_SNAPSHOT) == []
+    assert (planner.last["start"], planner.last["repaired_levels"], planner.last["hint_completion"]) == (
+        "repaired", [12], "OPTIMAL")
+
+
+@pytest.mark.parametrize("failing", [(1,), (0, 1), (2,)])
+def test_a_kept_level_binds_the_levels_below_it(monkeypatch, failing):
+    """A level kept in the middle: its value is that of the plan before it, and the next level may not worsen it."""
+    from simulation.objectives import ACTIVE_MAKESPAN, lexicographic
+
+    ci, optimal = _toy_call()
+    _without_levels(monkeypatch, *failing)
+    objective = lexicographic(MAKESPAN, ACTIVE_MAKESPAN, MAKESPAN)
+    result = solve(ci, objective, time_limit=10, workers=1, hint=_later(optimal, 3), snapshot=TOY_SNAPSHOT)
+    assert [s == "UNKNOWN" for s in result.level_statuses] == [i in failing for i in range(3)]
+    final = [f.evaluate(ci, result.schedule) for f in objective.levels]
+    assert all(v <= kept for v, kept in zip(final, result.levels, strict=True))
+    assert check_schedule(ci, result.schedule, TOY_SNAPSHOT) == []
+
+
+def test_a_worse_cpsat_plan_is_not_returned(monkeypatch):
+    from simulation.planners import cpsat
+
+    ci, optimal = _toy_call()
+    worse = cpsat.CpSatResult("FEASIBLE", _later(optimal, 3), 15, 0, 1.0, levels=(15,), level_statuses=("FEASIBLE",))
+    monkeypatch.setattr(cpsat, "solve", lambda *_, **__: worse)
+    planner = cpsat.cpsat_planner(time_limit=10)
+    assert planner(ci, TOY_SNAPSHOT, optimal).assignments == optimal
+    assert (planner.last["improved"], planner.last["levels"], planner.last["status"]) == (False, [12], "FEASIBLE")
+
+
+def test_a_kept_hint_reports_its_value_for_a_single_objective(monkeypatch):
+    ci, optimal = _toy_call()
+    _without_levels(monkeypatch, 0)
+    result = solve(ci, time_limit=10, workers=1, hint=optimal, snapshot=TOY_SNAPSHOT)
+    assert (result.status, result.objective, result.bound, result.levels) == ("KEPT", 12, None, (12,))
+    assert check_schedule(ci, result.schedule, TOY_SNAPSHOT) == []
+
+
+def test_a_stop_before_the_hint_is_kept_ends_the_solve(monkeypatch):
+    """The stop hook: a stop set during level 1 ends with STOPPED, not with the kept hint."""
+    import threading
+
+    from simulation.planners import cpsat
+
+    stop = threading.Event()
+
+    def stopped_level(model, solver, retry_infeasible):
+        stop.set()
+        solver.parameters.max_time_in_seconds = 0.0
+        return solver.solve(model), 0.0
+
+    ci, optimal = _toy_call()
+    monkeypatch.setattr(cpsat, "_solve_level", stopped_level)
+    assert solve(ci, time_limit=10, workers=1, hint=optimal, snapshot=TOY_SNAPSHOT, stop=stop).status == "STOPPED"
+
+
+def test_without_a_completed_hint_the_first_level_still_fails(monkeypatch):
+    _without_levels(monkeypatch, 0)
+    ci = compiled(TOYS[1])
+    result = solve(ci, time_limit=10, workers=1, snapshot=TOY_SNAPSHOT)
+    assert (result.status, result.schedule, result.level_statuses) == ("UNKNOWN", [], ("UNKNOWN",))

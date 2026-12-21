@@ -48,10 +48,12 @@ from functools import cache
 from typing import TYPE_CHECKING
 
 from simulation.calendar import WEEK, day_index, day_start, shift_window
+from simulation.check.feasibility import check_schedule
 from simulation.model.compiled import CompiledInstance, Share, batch_key, s_batch_length, share_interval
 from simulation.model.schedule import Assignment, Break, Plan
 from simulation.objectives import MAKESPAN, Objective
 from simulation.planners.repair import forced_removals
+from simulation.sim.snapshot import with_frozen_horizon
 
 if TYPE_CHECKING:
     from simulation.sim.snapshot import Snapshot
@@ -583,6 +585,14 @@ def best_dispatch(ci: CompiledInstance, objective: Objective = MAKESPAN) -> tupl
     )
     name, plan = min(runs, key=lambda run: objective.evaluate(ci, run[1].assignments, run[1].breaks))
     return name, plan.assignments
+
+
+def repaired_plan(ci: CompiledInstance, snapshot: Snapshot, current: Sequence[Assignment]) -> Plan | None:
+    """The current (repaired) plan with its breaks, and the operations it lacks (new orders, phantoms) placed around it
+    by EDD + ECT; None if that is no feasible plan from the snapshot (at an arrival the plan is not repaired)."""
+    held = with_frozen_horizon(snapshot, current, until=1 << 62)  # every operation and planned break of the plan
+    plan = Plan(list(current), held.breaks) if len(current) == ci.n_ops else dispatch_plan(ci, edd, ect, held)
+    return None if check_schedule(ci, plan.assignments, snapshot, plan.breaks) else plan
 
 
 def dispatch_planner(sequencing: SequencingRule, assignment: AssignmentRule | None = None):

@@ -1,0 +1,19 @@
+calls arrival large edd 14
+calls arrival large edd (current plan infeasible) 2
+calls arrival large repaired 2
+calls arrival small edd 9
+calls arrival small repaired 4
+calls trigger large edd 83
+calls trigger small edd 33
+calls trigger small repaired 8
+calls-edd arrival large edd 7
+calls-edd arrival large edd (current plan infeasible) 2
+calls-edd arrival large repaired 5
+calls-edd arrival small edd 8
+calls-edd arrival small edd (current plan infeasible) 2
+calls-edd arrival small repaired 3
+calls-edd trigger large edd 58
+calls-edd trigger large repaired 2
+calls-edd trigger small edd 25
+calls-edd trigger small repaired 17
+slowest 0.63 s

@@ -1,0 +1,3 @@
+call,ops,free,build_s,vars,constraints,hinted_vars,completion,completion_s,completion_value,level1,level1_s,search_starts_s,first_solution_s,first_solution_by,hint_lines
+static-4,380,380,0.8,6400,10245,3011,OPTIMAL,1.3,0.0,OPTIMAL,14.2,14.22,14.18,best:0     next:[]         complete_hint,"The solution hint is complete and is feasible. Its objective value is 0. | #1      14.18s best:0     next:[]         complete_hint | 'complete_hint':    2  [0,1] | 'fj solution hints':      0        0        0"
+static-7,724,724,1.8,16352,27884,7688,OPTIMAL,6.0,0.0,UNKNOWN,53.3,,,,The solution hint is complete and is feasible. Its objective value is 0.

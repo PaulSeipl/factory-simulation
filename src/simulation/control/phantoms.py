@@ -187,11 +187,6 @@ def phantom_planner(inner: Callable, nesting: Nesting, forecast: dict[int, Seque
         # hint completion was INFEASIBLE; the completion (CP-SAT) or the encoding (GA) places the phantoms itself
         plan = inner(ci_all, snapshot, current)
         planner.last = getattr(inner, "last", None)
-        if (planner.last or {}).get("status") == "FALLBACK":
-            # the inner planner gave up and planned by the rule, which treats the phantoms as real orders and lets
-            # them push real ones back (2026-11-26): the rule plan of the real orders alone
-            planner.phantoms = []
-            return dispatch_plan(ci, spt, ect, snapshot)
         planner.phantoms = [a for a in plan.assignments if is_phantom(a.order_id)]
         return Plan([a for a in plan.assignments if not is_phantom(a.order_id)], plan.breaks)
 
