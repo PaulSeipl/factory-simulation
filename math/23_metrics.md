@@ -63,6 +63,22 @@ and $N^{\mathrm{res},\mathrm{arr}} \le N^{\mathrm{res}}$, the complete reschedul
 
 (M10) Plan metrics (plan history, 2026-11-16, user): for every plan the factory receives (start plan, repairs, reschedulings), with $\mathcal{O}^{\mathrm{pl}}$ its operations, $\bar C_k = \max_{o \in \mathcal{O}_k \cap \mathcal{O}^{\mathrm{pl}}} \bar C_o$ over the orders with operations in it ($\mathcal{K}^{\mathrm{pl}}$; orders not yet arrived do not count): planned makespan $\max_{o \in \mathcal{O}^{\mathrm{pl}}} \bar C_o$, total tardiness $\sum_{k \in \mathcal{K}^{\mathrm{pl}}} \max(0, \bar C_k - d_k)$, and with a calendar the missed cutoffs (as `tardy_days`) and the overtime (as in the worker metrics (M7), on the plan). Plans from CP-SAT, the GA and MCTS also carry the planner's report (`planner.last`): for CP-SAT status, value per level, bound, hint completion, for the GA generations, evaluations, value, for MCTS evaluations, decisions, value, rollout rule; all three report whether the wall clock stopped it (`wall_limited`). In the run row: $N^{\mathrm{res},\mathrm{wall}} \le N^{\mathrm{res}}$, the complete reschedulings stopped by the wall clock (`wall_limited_reschedulings`), and `start_wall_limited` for the start plan.
 
+(M11) Near-term changes (2026-12-20, for the ablation of the rescheduling policy; own definition). For a complete rescheduling
+at $t$, with the repaired plan $'$ it replaces (at an arrival the current plan, [05](05_rescheduling-frozen-part.md)) and the new plan:
+$$\mathcal{O}^{\mathrm{near}}_t = \{o \text{ not started at } t:\ \bar S'_o < t^{\mathrm{fr}}\}, \qquad
+\mathcal{O}^{\mathrm{chg}}_t = \{o \in \mathcal{O}^{\mathrm{near}}_t:\ \text{machine, start or a worker differs in the new plan}\}.$$
+Reported per run: the number of changes $\sum_t \lvert\mathcal{O}^{\mathrm{chg}}_t\rvert$ and the share
+$\sum_t \lvert\mathcal{O}^{\mathrm{chg}}_t\rvert / \sum_t \lvert\mathcal{O}^{\mathrm{near}}_t\rvert$, also by kind. Both, because a policy with fewer
+reschedulings can have the same share and far fewer changes. An operation counts once per rescheduling that changes it. The shifts of
+the repair do not count. With the frozen horizon the share is small by construction (only what the horizon leaves free can
+change), so there it checks the mechanism and is no finding.
+
+(M12) Promises by one rule for every policy (2026-12-20, same purpose): the promise $d^{\mathrm{pr}}_k$ of
+[05](05_rescheduling-frozen-part.md) §3 computed from the plans of a run whether or not the policy plans with it, over the measured orders
+with a promise: orders missing it, missed cutoffs after it ($\sum_k$ as (O8), on the realized schedule), and the cutoffs between
+$d_k$ and $d^{\mathrm{pr}}_k$ where the promise is later than the due date. The last one belongs to it, since a policy with later
+promises breaks fewer.
+
 ## 4. Objective function
 
 Not affected: the metrics evaluate runs; the planners still minimize the makespan ([01](01_basic-fjsp.md) §4).
@@ -73,6 +89,16 @@ Not affected: the metrics evaluate runs; the planners still minimize the makespa
 - `simulation.metrics.plan_metrics(ci, plan) -> dict` (M10): for every plan of the plan history, stored in its record under `"metrics"` (`control/rescheduling.py`, `execute`). Keys `makespan` (not `planned_makespan`; that is the run-row key for the start plan), `total_tardiness`, and with a calendar `tardy_days` and `overtime`. Orders without operations in the plan do not count.
 - **Worker metrics (M7)** (instances with workers, [04](04_workers.md)): keys `overstay` (sum of the OVERSTAY minutes of the factory log), `swaps` (number of SWAP records); with a work calendar in addition `overtime`, `overruns`, `break_postponement`, `break_spread`, computed from the realized share intervals (`check.feasibility.worker_intervals`, realized share lengths) and the realized breaks (`ExecutionResult.breaks`). Hand values (`tests/test_worker_snapshot_metrics.py`): packaging 19:00–19:40 → overtime 130, 1 overrun; A's break at 12:20, B's at 12:00 → postponement 20, spread 20; one swap; one-worker oven removal 3 minutes late → overstay 3; without disturbance all 0.
 - **Run row of the experiment runner** (`experiment.run_one`): the columns `config`, `config_hash`, `commit`, `host`, `policy`, `seed`, `orders`, `operations`, `start_status`, `start_levels`, `start_bound`, `start_wall_limited`, `wall_time` (seconds of the whole run, planner and DES), `bottleneck_load` (M9), then the `run_metrics` keys, with the release during the run `mean_pool_time`, `max_pool_time` (M8'), and with scripted days (`experiment.measured`, over the orders nested between the first and last measured day): `measured_orders` (their number), `measured_tardy` (those that miss at least one cutoff), `measured_tardy_days` (missed cutoffs, summed), `measured_lead_time` (mean minutes from acceptance to completion, rounded to one decimal), `measured_buffer_shortfall` (M8''), and with the stability rule `measured_broken_promises` (orders whose next shipping cutoff after their completion lies after the promise given for them, [33](33_order-release-interface.md)).
+- (M11) `simulation.metrics.near_term_changes(before, after, started, until)`; test `test_near_term_changes_by_hand`.
+  Since 2026-12-21 every run records it: `control/rescheduling.py` `_reschedule` writes it into each REPLAN decision
+  and plan-history record (`near_term`), and `run_metrics` sums it into the row keys `near_term_*` and
+  `near_term_share` (test `test_every_rescheduling_records_its_near_term_changes`); `scripts/run_ablation.py` keeps its
+  own recorder for (M12). (M12) and the
+  sums of (M11) come from `scripts/run_ablation.py`, whose recorder wraps `_reschedule` (the plan history holds repair and
+  rescheduling of one time point as one change): row keys `near_term_near`, `near_term_changed`, `near_term_changed_machine`,
+  `near_term_changed_start`, `near_term_changed_workers`, `near_term_share`, `promise_tardy`, `promise_tardy_days`,
+  `promise_days_after_due`; per rescheduling `stability/<policy>-<seed>.jsonl`. With `stable` the script checks `promise_tardy` against
+  `measured_broken_promises`.
 - The planner time is measured in `_reschedule` around the planner call (`time.perf_counter`) and stored in each `REPLAN` record as `planner_time`. It is the only non-deterministic value of a run.
 - `simulation.io.json_loader.write_csv(rows, path)`: results as CSV, one row per run; the columns are the keys of the first row. `experiment.merge` takes the union of the keys of all rows of a configuration (in task order) and fills a missing key with an empty cell, because columns can differ by policy.
 - Tests (`tests/test_metrics.py`), hand-computed on the toy plan (releases A 0, B 2, C 4):
@@ -130,3 +156,4 @@ CP-SAT, which minimizes the makespan only, has the lowest makespan but a higher 
 | 2026-12-01 | 962075c | (M8'') cutoff-buffer shortfall of the measured orders; realized schedule written per run. |
 | 2026-12-08 | f490ffe | Consistency pass (review/math-2026-12-07): $N_A$ and the change budget marked removed (2026-11-28); (M5) before (M6); (M7) worker metrics defined in §3; (M6) `tardy_days`; code mapping of `plan_metrics` and of the run row (`measured_*`, `wall_time`, `tardy_days`), `write_csv`/`merge` column behaviour; planner report of GA and MCTS; stale tardiness sentence, "(below)", loose "job", hashes and row order of this log. |
 | 2026-12-08 | f490ffe | Symbol and term decisions (user 2026-12-08): counts $N_R$, $N_C$, $N_M$, $N_C^{\mathrm{wall}}$, $N_C^{\mathrm{arr}}$ → $N^{\mathrm{rep}}$, $N^{\mathrm{res}}$, $N^{\mathrm{mc}}$, $N^{\mathrm{res},\mathrm{wall}}$, $N^{\mathrm{res},\mathrm{arr}}$ (the labels $R$, $C$, $M$ clashed with run, completion, machine; the rows of 2026-11-09 and 2026-11-16 keep the old names; code keys unchanged); (M8) 'nesting batch' → package. $N_A$ stays as the historical name of the removed count. (M10): plan written $\mathcal{O}^{\mathrm{pl}}$ (set of its operations), orders $\mathcal{K}^{\mathrm{pl}}$, no longer $\pi$, $\mathcal{K}_\pi$ (user 2026-12-08). |
+| 2026-12-20 | uncommitted | (M11) near-term changes, (M12) promises by one rule, for the ablation of the rescheduling policy (protocol (246)). |

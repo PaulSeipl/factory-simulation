@@ -334,8 +334,8 @@ signal), `printers` $M^{\mathrm{prt}}$, `print_run` $p^{\mathrm{prt}}$ (both req
 runs stay valid. Since the signal is a `ReleaseNorm`, the existing checks hold for it (`due_working_days` needed,
 exclusive with `quota`, hindsight rejected in `ExperimentConfig`, `Nesting` created in `run_one`).
 `Nesting.budget` calls `Nesting._signal` for `"plan"`; `Nesting.phantom_planner` is set by `phantom_planner` (one
-line), its last `phantoms` hold the reserve; if that list is empty (no phantom planner, or a FALLBACK of the inner
-planner) the forecast is the reserve. Phantom nesting times are read from the owner IDs `F<t>...`. Tests
+line), its last `phantoms` hold the reserve; if that list is empty (no phantom planner; until 2026-12-20 also a
+FALLBACK of the inner planner, which since keeps the phantoms of its start plan, [12](12_cp-sat.md) §7d) the forecast is the reserve. Phantom nesting times are read from the owner IDs `F<t>...`. Tests
 `tests/test_nesting.py` (+10): the signal by hand (window [0, 2880) at $\gamma = 240$, used
 $120 + 280 + 300 + 80 = 780$, reserve one forecast order 500: 5.76 of 12 telescopes), no print gap (budget 0), a gap only at night (budget 0), with
 phantoms (today's phantoms ignored, a later one 180 inside the window: 8.32 of 14.56), the norm serializes as before,
