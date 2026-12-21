@@ -133,8 +133,9 @@ def test_a_lexicographic_level_without_solution_keeps_the_previous_one():
         seed=1, base=base, rates={}, window_days=7, due_working_days=5, backlog=0, days=((5,) * 4,))))
     rule = dispatch_plan(ci, spt, ect)
     objective = lexicographic(TOTAL_TARDINESS, OVERTIME, ACTIVE_MAKESPAN)
-    result = solve(ci, objective, time_limit=60, workers=1, deterministic_time=0.05, hint=rule.assignments)
-    # depends on OR-Tools: if a version solves level 3 within 0.05, lower the limit until it does not
+    result = solve(ci, objective, time_limit=60, workers=1, deterministic_time=0.002, hint=rule.assignments)
+    # depends on OR-Tools: if a version solves level 3 within this limit, lower it until it does not (0.05 until
+    # probing was turned off in the level solves, 2026-12-21)
     assert result.level_statuses[2] == "UNKNOWN", f"level 3 got a solution ({result.levels}): nothing is kept"
     assert result.status == "FEASIBLE"
     assert check_schedule(ci, result.schedule, breaks=result.breaks) == []

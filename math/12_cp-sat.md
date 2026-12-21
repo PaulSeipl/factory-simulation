@@ -144,6 +144,19 @@ level's share (a fifth of the budget with five levels: 6 of 30 s). Level 1 alone
 hardly any deterministic time (0.02 units for 3.4 s), so `deterministic_time` does not bound it. The solver can also stop
 before its limit ("Stopped after presolve" after 4.8 of 6 s).
 
+**No probing in the level solves** (user 2026-12-21). Presolve rewrites the model into a smaller equivalent one (on 1651
+operations from 14,371 to 7,369 variables) in up to three rounds; about 90 % of its time is the probing step, which
+`cp_model_probing_level` controls (default 2) and which hardly counts deterministic time (OR-Tools 9.15,
+`sat_parameters.proto`). Each level is a solve of its own, so it presolves anew. On 15 captured calls of 1000 operations
+or more at the call budget, CP-SAT improved the start plan in 1 as it was, in 15 with `cp_model_probing_level = 0`, in 14
+without presolve and in 13 with probing limited (`results/cpsat-presolve/README.md`; repeated runs varied about as much as
+the gaps between the last three). The level solves therefore run with `cp_model_probing_level = 0`; the rest of presolve
+stays. The hint completion keeps the default: there, without probing and with 8 threads, a feasible EDD plan was once
+reported INFEASIBLE (`results/cpsat-keep-hint/spurious.py`); in a level such an error only keeps the plan before it.
+Without probing, the wrong INFEASIBLE of presolve at a level bound (toy-workshop fixture, 2026-11-11, change log) no
+longer occurs; the retry without presolve stays, and `test_later_level_survives_a_wrong_presolve_infeasible` turns
+probing back on to cover it. Test: `test_the_level_solves_run_without_probing`.
+
 Now a level without a solution keeps the solution before it (the completed hint at the first level), and the levels
 below still run from there (user 2026-12-20; before, the solve ended at that level). For a kept level $i$ the bound of the
 next levels is the kept value, so no level gets worse; the result is feasible, but not proven optimal, and the kept
@@ -287,7 +300,13 @@ returned), `improved` (CP-SAT strictly better than the start plan), `level_statu
 `status` (KEPT if no level found a solution; FALLBACK, with `solver_status`, if CP-SAT could not
 even complete the start plan in its model, e.g. INFEASIBLE). `levels` was the solver's value per level solved before.
 
-**Measured** (laptop, 8 threads; calls captured from rolling `main2-daily-load95` runs planned by SPT or by EDD): the EDD
+**Measured with probing off** (laptop, 8 threads, another measurement running at the same time, so the wall times are
+rough): on the same 14 calls after a disturbance (30 s) and 6 arrival calls (60 s) every call improved its start plan, and
+each plan is lexicographically at least as good as with probing; the gains after a disturbance are mostly in buffer
+shortfall and total completion, at arrivals also in tardy days (13 to 9 in one call). Wall time per call 31 to 36 s at
+30 s and 65 to 78 s at 60 s, the hint completion and the start plans included. Rows: `results/cpsat-keep-hint/check-noprobe.csv`.
+
+**Measured before probing was turned off** (laptop, 8 threads; calls captured from rolling `main2-daily-load95` runs planned by SPT or by EDD): the EDD
 plan is the start plan in 141 of 143 calls after a disturbance from 800 operations on. After a disturbance (14 calls, 30 s, 550 to 1651 operations) CP-SAT
 improved the start plan in the three smallest; the 11 calls from 1001 operations on returned the EDD plan (KEPT). At load
 95 arrivals (6 calls, 60 s) it improved 4, none in tardy days. Against the code before, on the 18 arrival calls of one
@@ -357,3 +376,4 @@ with phantoms `test_a_kept_start_plan_plans_the_phantoms_too`, `test_cpsat_witho
 | 2026-12-08 | f490ffe | (O11) buffer first fixed as the objective of the Fidentis experiments (user 2026-12-08); stale "objective open" passages replaced (protocol (176)). |
 | 2026-12-09 | uncommitted | §1: NP-hardness limited to makespan; §2: s-batch slots narrower than C15 (todo-thesis-review, 4.2.1, 4.2.5) |
 | 2026-12-20 | uncommitted | CP-SAT with EDD start (§7d, user): hint and fallback are the better of the current and the EDD + ECT plan. A level without solution, the first included, keeps the solution before it and the next ones still run (§6); status KEPT, `level_statuses`. Cause measured: presolve outlasts the level's share. |
+| 2026-12-21 | uncommitted | §6: no presolve probing in the level solves (user); measured on captured calls (§7d). |

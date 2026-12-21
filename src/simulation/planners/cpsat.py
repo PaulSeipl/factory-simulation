@@ -140,6 +140,9 @@ def solve(
         schedule, breaks = _extract_schedule(ci, solver, b, fz.ops, fz.removal), _extract_breaks(ci, solver, break_vars)
         return CpSatResult(status, schedule, objective.evaluate(ci, schedule, breaks), None, solver.wall_time, breaks,
                            hint_completion=status)
+    # no presolve probing in the level solves (user 2026-12-21): from about 1000 operations it outlasted a level's share,
+    # so no level found even the hint (math/12 §6, results/cpsat-presolve/); the hint completion keeps it
+    solver.parameters.cp_model_probing_level = 0
     run = _solve_levels(b.model, solver, new_solver, levels,
                         lambda level: level.cpsat(b.model, ci, b.starts, b.ends, horizon, calendar_vars),
                         complete_hint=bool(hint), deterministic_time=deterministic_time, stop=stop,

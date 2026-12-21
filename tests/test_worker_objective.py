@@ -234,7 +234,8 @@ def test_later_level_survives_a_wrong_presolve_infeasible(monkeypatch):
     presolve, solve_once = [], cp_model.CpSolver.solve
 
     def recording(self, model, *args, **kwargs):
-        presolve.append(self.parameters.cp_model_presolve)
+        self.parameters.cp_model_probing_level = 2  # the wrong INFEASIBLE comes from probing, off in the levels since
+        presolve.append(self.parameters.cp_model_presolve)  # 2026-12-21: keep it here, so the retry stays covered
         return solve_once(self, model, *args, **kwargs)
 
     monkeypatch.setattr(cp_model.CpSolver, "solve", recording)

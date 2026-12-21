@@ -437,3 +437,25 @@ def test_without_a_completed_hint_the_first_level_still_fails(monkeypatch):
     ci = compiled(TOYS[1])
     result = solve(ci, time_limit=10, workers=1, snapshot=TOY_SNAPSHOT)
     assert (result.status, result.schedule, result.level_statuses) == ("UNKNOWN", [], ("UNKNOWN",))
+
+
+def test_the_level_solves_run_without_probing(monkeypatch):
+    """User 2026-12-21: probing off in the level solves only; the hint completion keeps CP-SAT's default."""
+    from simulation.planners import cpsat
+
+    seen = {"levels": [], "completion": []}
+    real_level, real_complete = cpsat._solve_level, cpsat._complete_hint
+
+    def level(model, solver, retry_infeasible):
+        seen["levels"].append(solver.parameters.cp_model_probing_level)
+        return real_level(model, solver, retry_infeasible)
+
+    def complete(model, completion):
+        seen["completion"].append(completion.parameters.cp_model_probing_level)
+        return real_complete(model, completion)
+
+    monkeypatch.setattr(cpsat, "_solve_level", level)
+    monkeypatch.setattr(cpsat, "_complete_hint", complete)
+    ci, optimal = _toy_call()
+    solve(ci, time_limit=10, workers=1, hint=[a for a in optimal if a.op_id != "b4"], snapshot=TOY_SNAPSHOT)
+    assert seen["levels"] and set(seen["levels"]) == {0} and set(seen["completion"]) == {2}
