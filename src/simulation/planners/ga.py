@@ -23,16 +23,19 @@ serial one. The time limit is then checked after every generation instead of aft
 import random
 import time
 from collections.abc import Iterator, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from joblib import Parallel, delayed
 
+from simulation.check.feasibility import check_schedule
 from simulation.model.compiled import CompiledInstance
 from simulation.model.schedule import Assignment, Plan
 from simulation.objectives import MAKESPAN, Objective
-from simulation.planners.by_trigger import disturbed
 from simulation.planners.dispatching import ASSIGNMENT_RULES, SEQUENCING_RULES, dispatch_plan, repaired_plan
+from simulation.sim.snapshot import with_frozen_horizon
+
+INSERT_TIME = 2.0  # seconds of the GA run that places only the missing operations (outside the call's budget)
 
 if TYPE_CHECKING:
     from simulation.sim.snapshot import Snapshot
@@ -271,15 +274,17 @@ def solve_ga(
 
 
 def ga_planner(objective: Objective = MAKESPAN, params: GaParams | None = None):
-    """Planner for the complete rescheduling: planner(ci, snapshot, current_plan) -> new complete plan. The current
-    (repaired) plan is the warm start, and after a disturbance it is kept if the GA finds nothing better: its encoding
-    loses delays and overtime, so the GA alone can end worse. At an arrival the plan is not repaired and lacks the new
-    orders, so it is only the warm start. Use a time limit in the DES."""
+    """Planner for the complete rescheduling: planner(ci, snapshot, current_plan) -> new complete plan. The start plan
+    is the current (repaired) plan with the operations it lacks (new orders, phantoms) placed around it by EDD + ECT,
+    as for CP-SAT (`repaired_plan`, user 2026-12-21): it is the warm start, and it is kept if the GA finds nothing
+    better, since its encoding loses delays and overtime. If it is infeasible from the snapshot (an arrival after a
+    disturbance: the plan is not repaired there), the current plan is only the warm start. Use a time limit in the
+    DES. If the current plan lacks operations, a short GA run (`INSERT_TIME`) with the whole current plan held fixed
+    places them, as CP-SAT's hint completion does; the better of it and the EDD placement is the start plan."""
     if params is not None:
         warm_workers(params.workers)
 
     def planner(ci: CompiledInstance, snapshot: Snapshot, current: Sequence[Assignment]) -> Plan:
-        result = solve_ga(ci, objective, params, snapshot, current)
         scored = objective if objective.with_snapshot is None else objective.with_snapshot(snapshot)
 
         def levels(plan: Plan | None) -> list[int] | None:
@@ -287,6 +292,18 @@ def ga_planner(objective: Objective = MAKESPAN, params: GaParams | None = None):
             return None if plan is None else [f.evaluate(ci, plan.assignments, plan.breaks)
                                               for f in scored.levels or (scored,)]
 
+        kept = edd_placed = repaired_plan(ci, snapshot, current) if current else None
+        inserted, insert_time = None, None
+        if kept is not None and len(current) < ci.n_ops:  # place the missing operations by a GA run of their own
+            t0 = time.perf_counter()
+            held = with_frozen_horizon(snapshot, current, until=1 << 62)
+            # one process: the time limit is then checked after every decode (in parallel only per generation)
+            plan = solve_ga(ci, objective, replace(params or GaParams(), time_limit=INSERT_TIME, workers=1), held).plan
+            inserted = None if check_schedule(ci, plan.assignments, snapshot, plan.breaks) else plan
+            insert_time = round(time.perf_counter() - t0, 2)
+            if inserted is not None and levels(inserted) < levels(kept):
+                kept = inserted
+        result = solve_ga(ci, objective, params, snapshot, kept.assignments if kept is not None else current)
         found = levels(result.plan)
         planner.last = {"generations": result.generations, "evaluations": result.evaluations,
                         "value": result.value,
@@ -295,7 +312,10 @@ def ga_planner(objective: Objective = MAKESPAN, params: GaParams | None = None):
                         # best rule plan, best of the first population, the GA's own result, the plan returned
                         "rule_plans": result.rule_plans, "rule_levels": levels(result.rule_plan),
                         "start_levels": levels(result.start_plan), "ga_levels": found, "levels": found}
-        if disturbed(snapshot) and (kept := repaired_plan(ci, snapshot, current)) is not None:
+        if insert_time is not None:  # the EDD placement and the GA placement of the missing operations
+            planner.last |= {"edd_levels": levels(edd_placed), "insert_levels": levels(inserted),
+                             "insert_time": insert_time}
+        if kept is not None:
             planner.last["repaired_levels"] = levels(kept)
             if (value := scored.evaluate(ci, kept.assignments, kept.breaks)) < result.value:
                 planner.last |= {"value": value, "levels": planner.last["repaired_levels"], "kept": True}

@@ -22,7 +22,7 @@ from simulation.io.json_loader import write_jsonl
 from simulation.metrics import near_term_changes
 from simulation.model.schedule import Assignment
 
-REPEAT, REPEAT_SEEDS = "full-repeat", (101, 102)
+REPEAT, REPEAT_SEEDS = "full-repeat", {"ablation-daily-load95": (101, 102), "ablation2-daily-load95": (101,)}
 
 
 class Recorder:
@@ -82,14 +82,16 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, default=Path("results/ablation"))
     parser.add_argument("--smoke", action="store_true")
+    parser.add_argument("--config", default="ablation2-daily-load95")
     args = parser.parse_args()
-    config = experiment.load(["ablation-daily-load95"])[0]
+    config = experiment.load([args.config])[0]
+    repeats = REPEAT_SEEDS[config.name]
     if args.smoke:
         config = config.model_copy(update={
             "name": "ablation-smoke", "seeds": (101,), "time_limit": 5.0, "trigger_time_limit": 3.0,
             "days": config.days.model_copy(update={"warmup": 1, "measure": 1, "runout": 1})})
     arms = [p for p in config.policies if p != REPEAT]
-    todo = [(p, s) for s in config.seeds for p in arms] + [(REPEAT, s) for s in REPEAT_SEEDS if s in config.seeds]
+    todo = [(p, s) for s in config.seeds for p in arms] + [(REPEAT, s) for s in repeats if s in config.seeds]
     for policy, seed in todo:
         if experiment.done(config, policy, seed, args.out):
             continue

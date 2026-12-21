@@ -12,7 +12,10 @@ contribute? Arms, all with the GA (after the CP-SAT findings of protocol (235)):
 
 Same start plan in every arm (EDD + ECT, no solver). 45 s per call after a disturbance, 90 s at an arrival (the 30 to 60
 of the main experiments times 1.5, for the slower home PC). 7 measured and 7 run-out days (user). The rows come from
-the home PC and are compared only with each other."""
+the home PC and are compared only with each other.
+
+ablation2-daily-load95 (user 2026-12-21): the same arms on the code with the dispatcher fix (protocol (263)), every arm
+with the half-shift frozen horizon of main3, and `SEEDS2`; the rows of ablation-daily-load95 (80a3ed3) are not used."""
 
 import json
 
@@ -32,7 +35,19 @@ def ablation_config() -> dict:
                      "no-stability": full | {"stable": False}, "full-repeat": full}}
 
 
-if __name__ == "__main__":
+SEEDS2 = [101, 102, 103, 104, 105, 106]
+
+
+def ablation2_config() -> dict:
+    """30 s / 60 s per call as main3 and 5 measured days (user 2026-12-21); 7 run-out days, since with 5 up to 17 of 23
+    measured orders of `no-triggers` finished after the last arrival in the 80a3ed3 runs, with 7 up to 11."""
     c = ablation_config()
-    (ROOT / "experiments" / f"{c['name']}.json").write_text(json.dumps(c, indent=2) + "\n", encoding="utf-8")
-    print(c["name"])  # noqa: T201
+    return c | {"name": "ablation2-daily-load95", "seeds": SEEDS2, "time_limit": 60.0, "trigger_time_limit": 30.0,
+                "days": c["days"] | {"measure": 5, "runout": 7},
+                "policies": {k: p | {"frozen_horizon": "half_shift"} for k, p in c["policies"].items()}}
+
+
+if __name__ == "__main__":
+    for c in (ablation_config(), ablation2_config()):
+        (ROOT / "experiments" / f"{c['name']}.json").write_text(json.dumps(c, indent=2) + "\n", encoding="utf-8")
+        print(c["name"])  # noqa: T201

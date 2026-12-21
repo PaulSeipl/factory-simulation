@@ -265,21 +265,52 @@ def waiting_plan(ci):
     return decode(ci, [seq[k] for k in ci.op_keys] + [0.5] * (2 * ci.n_ops) + [0.0] * (2 * ci.n_ops), 100).assignments
 
 
-@pytest.mark.parametrize(("triggers", "value"), [
-    ({"work_shift"}, 10),  # after a disturbance the repaired plan stays, since the GA found nothing better
-    ({"arrival"}, 11),  # at an arrival the current plan is not repaired: only the warm start
-])
-def test_ga_planner_keeps_the_repaired_plan_after_a_disturbance(triggers, value):
+@pytest.mark.parametrize("triggers", [{"work_shift"}, {"arrival"}])
+def test_ga_planner_keeps_the_repaired_plan(triggers):
+    # after a disturbance and at an arrival alike (user 2026-12-21: the same start plans as CP-SAT): the GA finds
+    # nothing better than the given plan, so that plan stays
     ci = wait_for_batch()
-    current = waiting_plan(ci)
     planner = ga_planner(params=GaParams(population=10, time_limit=1e-9))  # only the encoded plan is decoded
-    plan = planner(ci, Snapshot(instance=ci.name, t=0, frozen=(), triggers=frozenset(triggers)), current)
-    assert MAKESPAN.evaluate(ci, plan.assignments) == value == planner.last["value"]
-    assert planner.last.get("kept", False) == (value == 10)
+    plan = planner(ci, Snapshot(instance=ci.name, t=0, frozen=(), triggers=frozenset(triggers)), waiting_plan(ci))
+    assert MAKESPAN.evaluate(ci, plan.assignments) == 10 == planner.last["value"] and planner.last["kept"]
     # MAKESPAN has no levels: one value each; the GA's own result stays visible when the repaired plan is kept
-    assert planner.last["ga_levels"] == [11] and planner.last["levels"] == [value]
-    assert planner.last.get("repaired_levels") == ([10] if value == 10 else None)
+    assert planner.last["ga_levels"] == [11] and planner.last["levels"] == planner.last["repaired_levels"] == [10]
     assert planner.last["rule_plans"] == 0 and planner.last["rule_levels"] is None  # the limit came before the rules
+
+
+def test_ga_planner_at_an_arrival_starts_from_the_plan_with_the_new_orders_placed():
+    # J3 arrived: the current plan lacks it; the start plan places J3 around it, and the GA never returns worse
+    ci = toy("toy-3x3.json")
+    current = [a for a in dispatch_plan(ci, spt, ect).assignments if a.order_id != "J3"]
+    snap = Snapshot(instance=ci.name, t=0, frozen=(), triggers=frozenset({"arrival"}))
+    start = repaired_plan(ci, snap, current)
+    planner = ga_planner(params=FAST)
+    plan = planner(ci, snap, current)
+    assert check_schedule(ci, plan.assignments, snap, plan.breaks) == []
+    value = MAKESPAN.evaluate(ci, plan.assignments)
+    assert planner.last["levels"][0] == value <= MAKESPAN.evaluate(ci, start.assignments)
+    # the missing operations are also placed by a GA run of their own; the start plan is the better placement
+    edd, inserted = planner.last["edd_levels"], planner.last["insert_levels"]
+    assert edd == [MAKESPAN.evaluate(ci, start.assignments)] and inserted is not None
+    assert planner.last["repaired_levels"] == min(edd, inserted) and planner.last["insert_time"] >= 0
+    assert planner.last["levels"] <= planner.last["repaired_levels"]
+
+
+def test_ga_planner_runs_no_insertion_when_nothing_is_missing():
+    ci = wait_for_batch()
+    planner = ga_planner(params=FAST)
+    planner(ci, Snapshot(instance=ci.name, t=0, frozen=(), triggers=frozenset({"work_shift"})), waiting_plan(ci))
+    assert "insert_levels" not in planner.last and "insert_time" not in planner.last
+
+
+def test_ga_planner_without_a_feasible_start_plan_plans_from_the_snapshot():
+    # the current plan starts before t (an arrival is not repaired): no start plan to keep, the GA plans alone
+    ci = toy("toy-3x3.json")
+    snap = Snapshot(instance=ci.name, t=1, frozen=(), triggers=frozenset({"arrival"}))
+    planner = ga_planner(params=FAST)
+    plan = planner(ci, snap, dispatch_plan(ci, spt, ect).assignments)
+    assert check_schedule(ci, plan.assignments, snap, plan.breaks) == []
+    assert "repaired_levels" not in planner.last and "kept" not in planner.last
 
 
 def test_ga_reports_the_levels_of_its_starting_plans():
