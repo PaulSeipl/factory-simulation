@@ -20,6 +20,7 @@ numbers in the same order as the serial loop, so with a generation limit and no 
 serial one. The time limit is then checked after every generation instead of after every decode.
 """
 
+import math
 import random
 import time
 from collections.abc import Iterator, Sequence
@@ -217,8 +218,9 @@ def solve_ga(
     if population:
         best_rank, best_plan = population[0][0], population[0][2]
     else:
-        best_rank, best_plan = 1 << 62, None
-    rule_rank, rule_plan, n_rules = 1 << 62, None, 0  # the rule plans alone, for the report
+        # no bound: a lexicographic value can exceed any fixed integer (2026-12-21: above 2^62 on a load-95 call)
+        best_rank, best_plan = math.inf, None
+    rule_rank, rule_plan, n_rules = math.inf, None, 0  # the rule plans alone, for the report
     for plan in rule_plans(ci, snapshot):
         if best_plan is not None and out_of_time():
             break

@@ -313,6 +313,16 @@ def test_ga_planner_without_a_feasible_start_plan_plans_from_the_snapshot():
     assert "repaired_levels" not in planner.last and "kept" not in planner.last
 
 
+def test_values_above_2_to_the_62_still_give_an_incumbent():
+    # a lexicographic value of a large instance exceeds 2^62; without a current plan the rule plans seed the incumbent
+    from simulation.objectives import weighted
+
+    ci = toy("toy-3x3.json")
+    result = solve_ga(ci, weighted((1 << 62, MAKESPAN)), GaParams(population=6, generations=1, time_limit=None))
+    assert result.value == (1 << 62) * MAKESPAN.evaluate(ci, result.plan.assignments)
+    assert result.rule_plan is not None
+
+
 def test_ga_reports_the_levels_of_its_starting_plans():
     from simulation.objectives import TOTAL_COMPLETION, lexicographic
 
