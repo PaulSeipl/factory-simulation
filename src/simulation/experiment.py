@@ -448,6 +448,8 @@ def run_one(config: ExperimentConfig, policy_name: str, seed: int, out: Path) ->
     plans = out / config.name / "plans"
     plans.mkdir(parents=True, exist_ok=True)
     write_jsonl(result.history, plans / f"{policy_name}-{seed}.jsonl")
+    # every repair and rescheduling, also those that leave the plan unchanged, with its planner time (user 2026-12-21)
+    write_jsonl(result.decisions, plans / f"{policy_name}-{seed}-decisions.jsonl")
     # the realized schedule, so that later metrics (e.g. machine hours per day) need no rerun (user 2026-11-26)
     write_jsonl((a.model_dump(mode="json") for a in result.schedule), plans / f"{policy_name}-{seed}-realized.jsonl")
     return {"config": config.name, "config_hash": config.digest(), "commit": commit, "host": socket.gethostname(),

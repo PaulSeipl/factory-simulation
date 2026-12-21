@@ -29,6 +29,10 @@ def test_one_run_writes_its_row_and_plan_history(tmp_path):
     assert row["start_wall_limited"] in (True, False) and 0 <= row["wall_limited_reschedulings"] <= row["reschedulings"]
     history = [json.loads(line) for line in (tmp_path / "tiny" / "plans" / "cpsat-1.jsonl").read_text().splitlines()]
     assert history[0]["type"] == "START" and any("arrival" in h["triggers"] for h in history)
+    decisions = [json.loads(line) for line in (tmp_path / "tiny" / "plans" / "cpsat-1-decisions.jsonl").read_text()
+                 .splitlines()]
+    replans = [d for d in decisions if d["type"] == "REPLAN"]
+    assert len(replans) == row["reschedulings"] and sum(d["planner_time"] for d in replans) == row["planner_time"]
 
 
 def test_same_seed_same_row(tmp_path):
