@@ -185,3 +185,22 @@ def test_tardiness_trigger_rejects_bad_settings():
             for a in dispatch_plan(NO_CALENDAR, spt).assignments]
     with pytest.raises(ValueError, match="needs a calendar"):
         _tardiness_increase(NO_CALENDAR, plan, plan)
+
+
+def test_every_rescheduling_records_its_near_term_changes():
+    """(M11, math/23) in the plan of every run, not only in the ablation's recorder: per REPLAN against the repaired
+    plan, summed in the run row."""
+    from simulation.metrics import run_metrics
+
+    start = dispatch_plan(TOY, spt)
+    sc = sample_scenario(Instance.model_validate(DATA), sigma=0.6, seed=1, q=1.0)
+    result = execute(TOY, start.assignments, sc, ReschedulingPolicy(dispatch_planner(spt), max_work_shift=0),
+                     start.breaks, keep_history=True)
+    replans = [d for d in result.decisions if d["type"] == "REPLAN"]
+    assert replans and all(set(d["near_term"]) == {"near", "changed", "changed_machine", "changed_start",
+                                                   "changed_workers"} for d in replans)
+    assert any("near_term" in r for r in result.history if r["type"] == "REPLAN")  # in the plan history too
+    row = run_metrics(TOY, start.assignments, result)
+    assert row["near_term_near"] == sum(d["near_term"]["near"] for d in replans)
+    assert row["near_term_changed"] == sum(d["near_term"]["changed"] for d in replans)
+    assert 0 <= row["near_term_share"] <= 1

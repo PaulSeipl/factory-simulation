@@ -23,7 +23,8 @@ from typing import NamedTuple, Protocol, runtime_checkable
 from simulation.calendar import days_late, next_cutoff, working_minutes
 from simulation.check.feasibility import check_schedule
 from simulation.control.nesting import Nesting
-from simulation.metrics import plan_metrics
+from simulation.control.stability import same_time_working_days_later
+from simulation.metrics import near_term_changes, plan_metrics
 from simulation.model.compiled import CompiledInstance, compile_instance, compile_visible
 from simulation.model.instance import Instance
 from simulation.model.schedule import Assignment, Break, Plan
@@ -189,7 +190,7 @@ def _record(ci: CompiledInstance, history: list[dict], sent: dict, sim: Simulati
                     "triggers": cause.get("triggers", []) if cause else [],
                     "changed": [{"order_id": k[0], "op_id": k[1], **v} for k, v in changed.items()],
                     "breaks": breaks, "metrics": plan_metrics(ci, sim.current_plan())}
-                   | ({"planner": cause["planner"]} if cause and "planner" in cause else {}))
+                   | {k: cause[k] for k in ("planner", "near_term") if cause and k in cause})
     sent.update(changed)
     sent["breaks"] = breaks
 
@@ -406,5 +407,7 @@ def _reschedule(
                       "inserted": sum((a.order_id, a.op_id) not in machine_before for a in free),
                       "makespan_before": max((a.end for a in repaired), default=0),
                       "makespan_after": max((a.end for a in proposed), default=0),
-                      "planner_time": planner_time} | ({"planner": info} if info else {}))
+                      "planner_time": planner_time} | ({"planner": info} if info else {})
+                     | ({"near_term": near_term_changes(repaired, proposed, frozen, same_time_working_days_later(
+                         ci.calendar, snap.t, 1))} if ci.calendar else {}))  # (M11), math/23
     return Plan(proposed, breaks)

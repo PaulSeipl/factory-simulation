@@ -42,6 +42,10 @@ def run_metrics(ci: CompiledInstance, plan: Sequence[Assignment], result: Execut
     }
     if any("planner" in d for d in replans):  # CP-SAT reports which limit stopped it
         metrics["wall_limited_reschedulings"] = sum(d["planner"]["wall_limited"] for d in replans if "planner" in d)
+    if near := [d["near_term"] for d in replans if "near_term" in d]:  # (M11) over the run, math/23
+        total = {k: sum(c[k] for c in near) for k in near[0]}
+        metrics |= {f"near_term_{k}": v for k, v in total.items()} | {
+            "near_term_share": round(total["changed"] / max(1, total["near"]), 4)}
     if any(ci.arrival):  # order arrivals (math/07): lead time from the acceptance, reschedulings at arrivals
         accepted = dict(zip(ci.order_ids, ci.accepted, strict=True))
         metrics |= {"mean_lead_time": mean(end - accepted[k] for k, end in order_end.items()),

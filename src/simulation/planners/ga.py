@@ -28,13 +28,11 @@ from typing import TYPE_CHECKING
 
 from joblib import Parallel, delayed
 
-from simulation.check.feasibility import check_schedule
 from simulation.model.compiled import CompiledInstance
 from simulation.model.schedule import Assignment, Plan
 from simulation.objectives import MAKESPAN, Objective
 from simulation.planners.by_trigger import disturbed
-from simulation.planners.dispatching import ASSIGNMENT_RULES, SEQUENCING_RULES, dispatch_plan, ect, edd
-from simulation.sim.snapshot import with_frozen_horizon
+from simulation.planners.dispatching import ASSIGNMENT_RULES, SEQUENCING_RULES, dispatch_plan, repaired_plan
 
 if TYPE_CHECKING:
     from simulation.sim.snapshot import Snapshot
@@ -270,14 +268,6 @@ def solve_ga(
     assert best_plan is not None  # the first rule plan is always decoded
     return GaResult(best_plan, best_rank, generation, evaluations, tuple(history), out_of_time(), start_plan, rule_plan,
                     n_rules)
-
-
-def repaired_plan(ci: CompiledInstance, snapshot: Snapshot, current: Sequence[Assignment]) -> Plan | None:
-    """The current (repaired) plan with its breaks, and the operations it lacks (phantoms, math/33) placed around it
-    by EDD + ECT; None if that is no feasible plan from the snapshot (math/14 §3b)."""
-    held = with_frozen_horizon(snapshot, current, until=1 << 62)  # every operation and planned break of the plan
-    plan = Plan(list(current), held.breaks) if len(current) == ci.n_ops else dispatch_plan(ci, edd, ect, held)
-    return None if check_schedule(ci, plan.assignments, snapshot, plan.breaks) else plan
 
 
 def ga_planner(objective: Objective = MAKESPAN, params: GaParams | None = None):
