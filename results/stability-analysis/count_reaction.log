@@ -1,0 +1,6 @@
+full: episodes=333
+   finished late          n= 173 median h= 184.1 p75= 266.8 mean= 201.2
+   recovered REPLAN       n= 160 median h=   1.8 p75=   5.4 mean=   7.8
+no-stability: episodes=54
+   finished late          n=  29 median h=  22.4 p75=  46.4 mean=  34.1
+   recovered REPLAN       n=  25 median h=   0.3 p75=   2.5 mean=   1.9

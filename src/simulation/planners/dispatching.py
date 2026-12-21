@@ -69,6 +69,16 @@ class DispatchState:
     remaining_path: list[int]  # per op: longest path to the end of its order with min_m p (static)
     # per worker: share minutes booked so far, V_z (the dispatcher's own list; for a learned policy, math/16)
     worker_load: list[int] = field(default_factory=list)
+    # per machine: fixed windows of the frozen horizon, sorted (static after the setup; empty without a horizon)
+    windows: list[list[tuple[int, int]]] = field(default_factory=list)
+
+
+def fit_after(windows: Sequence[tuple[int, int]], s: int, n: int) -> int:
+    """Earliest s' >= s at which [s', s' + n) is clear of the sorted fixed windows (math/11 §3)."""
+    for a, e in windows:
+        if a < s + n and s < e:
+            s = e
+    return s
 
 
 # rule(ci, state, o, m, p) -> priority; the smallest wins, ties broken by operation, then machine index
@@ -112,7 +122,8 @@ def ect(ci: CompiledInstance, state: DispatchState, o: int) -> int:
     """Earliest completion time, counting work already queued on the machine; then shorter p, lower index."""
     def completion(mp: tuple[int, int]) -> int:
         m, p = mp
-        return max(state.ready_at[o], state.machine_free[m] + state.backlog[m]) + p
+        s = max(state.ready_at[o], state.machine_free[m] + state.backlog[m])
+        return (fit_after(state.windows[m], s, p) if state.windows and state.windows[m] else s) + p
 
     return min(ci.options[o], key=lambda mp: (completion(mp), mp[1], mp[0]))[0]
 
@@ -158,7 +169,7 @@ class Checkpoint:
     def restore(self) -> tuple:
         s, worker_load = self.state, self.worker_load[:]  # the state and the dispatcher share one list
         return (DispatchState(s.ready_at[:], s.machine_free[:], s.load[:], s.backlog[:], s.work_left[:],
-                              s.remaining_path, worker_load), self.open_preds[:], dict(self.ready),
+                              s.remaining_path, worker_load, s.windows), self.open_preds[:], dict(self.ready),
                 [b[:] for b in self.busy], self.fixed, self.frozen_time, worker_load, self.longest[:], self.max_end,
                 self.log[:],
                 {k: v[:] for k, v in self.cached.items()}, self.out[:], self.zeta, self.ot[:])
@@ -233,12 +244,41 @@ def _dispatch(ci, sequencing, assignment, snapshot, delay, overtime, join, choos
     run_of = {g[0]: g for g in ci.machine_groups}  # first operation -> the whole run
     for head, group in run_of.items():  # the head stands for the run: duration of the run on each machine
         duration[head] = {m: sum(duration[q][m] for q in group) for m in duration[head]}
+    # machine time of the frozen part starting after t (the frozen horizon, math/05 §6; with_frozen_horizon marks it
+    # running): fixed windows the new operations are placed around, in a gap in front of or between them if they fit
+    # whole (C7^h, C9); one started by t blocks its machine up to its end through machine_free. A DES snapshot has
+    # none. Depends only on the snapshot (also on resume).
+    group_of = {q: g[0] for g in ci.machine_groups for q in g}
+    # a run started by t blocks its machine through machine_free up to its last fixed part (C9), as before
+    started_runs = {group_of[o] for f in (snapshot.frozen if snapshot else ())
+                    if f.start <= t0 and (o := ci.op_index[f.order_id, f.op_id]) in group_of}
+
+    def in_window(f) -> bool:
+        o = ci.op_index[f.order_id, f.op_id]
+        return f.machine is not None and f.start > t0 and (o not in group_of or group_of[o] not in started_runs)
+
+    spans: dict[tuple, tuple[int, int, int]] = {}  # a run's fixed parts: one window from setup to its last (C9)
+    for f in snapshot.frozen if snapshot else ():
+        if in_window(f):
+            o = ci.op_index[f.order_id, f.op_id]
+            key = ("run", group_of[o]) if o in group_of else (f.machine, f.start, f.end)  # p-batch members: one
+            m, a, e = spans.get(key, (ci.machine_index[f.machine], f.start, f.end))
+            spans[key] = (m, min(a, f.start), max(e, f.end))
+    windows: list[list[tuple[int, int]]] = [[] for _ in ci.machine_ids]
+    for m, a, e in spans.values():
+        windows[m].append((a, e))
+    windows = [sorted(w) for w in windows]
+
+    def machine_fit(m: int, s: int, n: int) -> int:
+        """Earliest s' >= s at which [s', s' + n) is clear of the fixed windows of machine m."""
+        return fit_after(windows[m], s, n)
+
     # the mutable state (a Checkpoint): fresh, or copied from the checkpoint to resume
     if resume is None:
         worker_load = [0] * len(ci.worker_ids)
         state = DispatchState(
             [max(r, t0) for r in ci.release], [t0] * ci.n_machines, [0] * ci.n_machines, [0] * ci.n_machines,
-            work_left, remaining_path, worker_load,
+            work_left, remaining_path, worker_load, windows,
         )
         open_preds = [len(preds) for preds in ci.predecessors]
         ready: dict[int, tuple[tuple[int, int], ...]] = {}  # ready operation -> machines it may still use
@@ -406,7 +446,8 @@ def _dispatch(ci, sequencing, assignment, snapshot, delay, overtime, join, choos
                                   workers=tuple(workers_of[o]), share_lengths=f.share_lengths, batch=f.batch))
             if f.machine is not None:
                 m = ci.machine_index[f.machine]
-                state.machine_free[m] = max(state.machine_free[m], end)
+                if not in_window(f):  # starting after t: a window (machine_fit), the machine stays usable before
+                    state.machine_free[m] = max(state.machine_free[m], end)
                 state.load[m] += duration[o][m]
             for k in ci.op_orders[o]:
                 state.work_left[k] -= min_p[o]
@@ -417,7 +458,8 @@ def _dispatch(ci, sequencing, assignment, snapshot, delay, overtime, join, choos
         for g in ci.machine_groups:  # a partly started run continues on its machine (C8, C9), parts wait for workers
             if (rest := [q for q in g if q not in frozen]) and len(rest) < len(g):
                 m = ci.machine_index[frozen[g[0]].machine]
-                start = max(t0, state.machine_free[m])
+                # after its frozen parts, also those of the horizon (windows, not in machine_free)
+                start = max(t0, state.machine_free[m], *(end_of.get(q, frozen[q].end) for q in g if q in frozen))
                 for q in rest:
                     start = worker_start(q, start, own[q][m])
                     end = start + own[q][m]
@@ -455,9 +497,28 @@ def _dispatch(ci, sequencing, assignment, snapshot, delay, overtime, join, choos
     # (ready_at is fixed once o is ready, machine_free only grows) and no later booking of a qualified worker overlaps
     # a share of o started at r (each share keeps a free worker at r); otherwise recomputed from the base (same plan)
 
+    def fit_windows(o: int, m: int, r: int, allowance: int | None) -> int:
+        """Earliest start >= r of o on m at which its machine time (a run: setup to removal, parts waiting for their
+        workers as they are placed below, C9) is clear of m's fixed windows and its shares find workers."""
+        group = run_of.get(o)
+        while True:
+            r = machine_fit(m, r, duration[o][m])
+            if ci.shares[o] and (w := worker_start(o, r, own[o][m], allowance)) != r:
+                r = w
+                continue
+            end = r + own[o][m]
+            for q in (group or (o,))[1:]:  # the next part of the run as soon as its workers are free
+                end = worker_start(q, end, own[q][m]) + own[q][m]
+            if (s := machine_fit(m, r, end - r)) == r:
+                return r
+            r = s
+
     def earliest(o: int, m: int | None, allowance: int | None = None) -> int:
         """Earliest start of candidate (o, m); with an allowance: if o's shares may use that much overtime."""
         base = max(state.ready_at[o], state.machine_free[m] if m is not None else 0)
+        if m is not None and windows[m] and base < windows[m][-1][1]:  # a fixed window ahead on m: not cached (a
+            # run's end depends on later bookings); past the last one the plain cached start is exact
+            return fit_windows(o, m, base, allowance)
         if not ci.shares[o]:  # no worker to wait for: worker_start gives the base
             return base
         key = (o, m) if allowance is None else (o, m, allowance)
@@ -510,7 +571,8 @@ def _dispatch(ci, sequencing, assignment, snapshot, delay, overtime, join, choos
                 # the worker must be free for the longer batch at t, inside one shift part (with o's overtime
                 # allowance, none for the rules; free_from rejects longer shares) and clear of its break
                 n = s_batch_length(ci, sorted([*batch, q]), m)
-                if (cal is None or part_fits(n, ot_of(o))) and worker_start(o, t, n) == t:
+                if ((cal is None or part_fits(n, ot_of(o))) and worker_start(o, t, n) == t
+                        and (m is None or machine_fit(m, t, n) == t)):  # the longer batch clear of m's fixed windows
                     batch.append(q)
                     units += ci.units[q]
             batch.sort()  # the first member (smallest index) carries the shares, as in the DES

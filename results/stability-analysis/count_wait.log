@@ -1,0 +1,8 @@
+  full-101 days=19 worker h/day A:1.71 B:2.12 C:1.56 | machine h/day print1:0.10 mill1:0.07 mill2:0.39 oven1:0.11
+  full-102 days=20 worker h/day A:1.67 B:1.87 C:1.53 | machine h/day print1:0.04 mill1:0.15 mill2:0.16 oven1:0.15
+  full-103 days=19 worker h/day A:2.00 B:1.16 C:1.16 | machine h/day print1:0.13 mill1:0.25 mill2:0.23 oven1:0.11
+full           worker-hours/day waiting for the plan (sum of workers) = 4.93 [5.39, 5.08, 4.32] | mill-hours/day = 0.42
+  no-stability-101 days=12 worker h/day A:1.13 B:0.87 C:0.66 | machine h/day print1:0.06 mill1:0.22 mill2:0.15 oven1:0.07
+  no-stability-102 days=14 worker h/day A:0.82 B:0.99 C:1.12 | machine h/day print1:0.05 mill1:0.32 mill2:0.23 oven1:0.06
+  no-stability-103 days=11 worker h/day A:0.69 B:0.89 C:0.90 | machine h/day print1:0.03 mill1:0.15 mill2:0.12 oven1:0.08
+no-stability   worker-hours/day waiting for the plan (sum of workers) = 2.69 [2.67, 2.93, 2.47] | mill-hours/day = 0.40

@@ -286,6 +286,11 @@ With the OVERDUE event the means are unchanged on mk01 (overruns are seen throug
   bridge calls it). The planner sees the repaired plan's breaks not started yet as `Snapshot.planned_breaks` (set by
   `rescheduling._reschedule`; planners ignore them). `objectives.promise_tardiness(promises)`
   (O8), `phantom_objective(..., promises)`. CP-SAT and the rules need no change for (C7$^h$): the frozen part is C7.
+  Except (2026-12-21, protocol (263), (264)): the dispatcher (rules, GA decoder, CP-SAT's EDD start) freed a machine
+  only after its last frozen operation, so gaps in front of the horizon's operations stayed empty although (C7$^h$)
+  allows them; since then a frozen operation starting after $t$ is a fixed window on its machine and new operations
+  go into gaps that hold them whole ([11](11_dispatching-rules.md) §3). The ablation rows of protocol (246) and the
+  main2 rows before the rerun were made without it.
   Fix in `dispatching._dispatch`: a frozen operation is never made ready when its last predecessor is placed (before,
   a frozen s-batch member after an open predecessor was planned twice; from a DES snapshot every predecessor of a
   frozen operation is frozen, so this never occurred). Run modes `-stable` in `notebooks/phantom_runs.py`. Tests
@@ -393,3 +398,4 @@ With the OVERDUE event the means are unchanged on mk01 (overruns are seen throug
 | 2026-12-17 | (this commit) | Frozen horizon: pending removals of running operations fixed first at their forced time (C7$^o$), `control/stability.py` `with_removals`; found in job 249420 (C7/C3 violation of `cpsat-ga-104`), protocol (220). |
 | 2026-12-21 | uncommitted | Half-shift horizon (user): $t^{\mathrm{fr}}$ half a shift after $t$, at most to the regular shift end, at least 30 minutes, none outside the regular shift; full p-batch runs fixed whole, runs below capacity open; (M11) keeps one working day; `half_shift_end`, `stable_planner(half_shift=...)`, `frozen_keys(full_batches=...)`, `PolicyConfig.frozen_horizon`. |
 | 2026-12-21 | (this commit) | $t^{\mathrm{fr}}$ a parameter of the model set by the policy (user: not the whole shift in the formal model); settings `day` and `half_shift`; the p-batch rule (full runs fixed whole, others open) among the membership conditions of $\mathcal{O}^{\mathrm{fr}}_t$. |
+| 2026-12-21 | (this commit) | §5: the dispatcher places new operations in machine gaps in front of the frozen horizon (protocol (264)); before, a machine was free only after its last frozen operation. |
