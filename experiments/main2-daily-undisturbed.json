@@ -329,27 +329,31 @@
     "rule": {
       "planner": "rule",
       "stable": true,
-      "overtime_tolerance": 15
+      "overtime_tolerance": 15,
+      "frozen_horizon": "half_shift"
     },
     "cpsat": {
       "planner": "cpsat",
       "stable": true,
       "overtime_tolerance": 15,
-      "objective": "buffer_first"
+      "objective": "buffer_first",
+      "frozen_horizon": "half_shift"
     },
     "cpsat-phantoms": {
       "planner": "cpsat",
       "phantoms": "loaded",
       "stable": true,
       "overtime_tolerance": 15,
-      "objective": "buffer_first"
+      "objective": "buffer_first",
+      "frozen_horizon": "half_shift"
     },
     "ga": {
       "planner": "ga",
       "patience": 20,
       "stable": true,
       "overtime_tolerance": 15,
-      "objective": "buffer_first"
+      "objective": "buffer_first",
+      "frozen_horizon": "half_shift"
     },
     "ga-phantoms": {
       "planner": "ga",
@@ -357,7 +361,8 @@
       "phantoms": "loaded",
       "stable": true,
       "overtime_tolerance": 15,
-      "objective": "buffer_first"
+      "objective": "buffer_first",
+      "frozen_horizon": "half_shift"
     }
   },
   "call_time_limit": 60.0,

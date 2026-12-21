@@ -338,6 +338,7 @@
       "stable": true,
       "overtime_tolerance": 15,
       "objective": "buffer_first",
+      "frozen_horizon": "half_shift",
       "triggered": "ga"
     },
     "ga-phantoms": {
@@ -351,6 +352,7 @@
       "stable": true,
       "overtime_tolerance": 15,
       "objective": "buffer_first",
+      "frozen_horizon": "half_shift",
       "triggered": "ga"
     }
   },

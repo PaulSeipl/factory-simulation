@@ -336,7 +336,8 @@
       "early_finish": 30,
       "max_buffer_loss": 60,
       "stable": true,
-      "overtime_tolerance": 15
+      "overtime_tolerance": 15,
+      "frozen_horizon": "half_shift"
     },
     "cpsat": {
       "planner": "cpsat",
@@ -347,7 +348,8 @@
       "max_buffer_loss": 60,
       "stable": true,
       "overtime_tolerance": 15,
-      "objective": "buffer_first"
+      "objective": "buffer_first",
+      "frozen_horizon": "half_shift"
     },
     "cpsat-phantoms": {
       "planner": "cpsat",
@@ -359,7 +361,8 @@
       "max_buffer_loss": 60,
       "stable": true,
       "overtime_tolerance": 15,
-      "objective": "buffer_first"
+      "objective": "buffer_first",
+      "frozen_horizon": "half_shift"
     },
     "ga": {
       "planner": "ga",
@@ -370,7 +373,8 @@
       "max_buffer_loss": 60,
       "stable": true,
       "overtime_tolerance": 15,
-      "objective": "buffer_first"
+      "objective": "buffer_first",
+      "frozen_horizon": "half_shift"
     },
     "ga-phantoms": {
       "planner": "ga",
@@ -382,7 +386,8 @@
       "max_buffer_loss": 60,
       "stable": true,
       "overtime_tolerance": 15,
-      "objective": "buffer_first"
+      "objective": "buffer_first",
+      "frozen_horizon": "half_shift"
     },
     "cpsat-ga": {
       "planner": "cpsat",
@@ -394,7 +399,8 @@
       "max_buffer_loss": 60,
       "stable": true,
       "overtime_tolerance": 15,
-      "objective": "buffer_first"
+      "objective": "buffer_first",
+      "frozen_horizon": "half_shift"
     },
     "cpsat-phantoms-ga": {
       "planner": "cpsat",
@@ -407,7 +413,8 @@
       "max_buffer_loss": 60,
       "stable": true,
       "overtime_tolerance": 15,
-      "objective": "buffer_first"
+      "objective": "buffer_first",
+      "frozen_horizon": "half_shift"
     }
   },
   "call_time_limit": 60.0,
