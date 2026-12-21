@@ -155,15 +155,21 @@ same for every planner. The number of operations planned before that run on anot
 (`changed_assignments`). The projected makespan of the new plan is recorded but is deliberately no acceptance criterion: the makespan is not the only relevant objective (see the observation in section 5).
 
 **Stability in the rolling plan** (user 2026-11-28; outside the planner, so the same for CP-SAT, the GA and the
-rules). The next working day should not be thrown over, and a real order's delivery date may move earlier, not
+rules). The near future should not be thrown over, and a real order's delivery date may move earlier, not
 later. Two parts:
 
-*Frozen horizon.* Let $t^{\mathrm{fr}}$ be the same minute of the day as $t$ on the next working day. The fixed
-set $\mathcal{O}^{\mathrm{fr}}_t$ is the largest set of operations not started with $\bar S'_o < t^{\mathrm{fr}}$ such that
-no operation of a p-batch step is in it (further carriers may join an oven run), every predecessor of a member is
-started or a member (the dispatcher, and so the GA, plans forward and cannot keep a fixed successor of an operation
-it still plans), and an s-batch is in it with all its members or not at all (a further member would lengthen it and
-move what follows). Under disturbances, found in the experiment runs (2026-11-28): at an arrival the planning tool
+*Frozen horizon.* Its end $t^{\mathrm{fr}} \ge t$ is a parameter of the model, set by the rescheduling policy at each
+complete rescheduling at $t$ ($t^{\mathrm{fr}} = t$: no horizon); the model itself fixes no length (user 2026-12-21).
+The fixed set $\mathcal{O}^{\mathrm{fr}}_t$ is the largest set of operations not started with
+$\bar S'_o < t^{\mathrm{fr}}$ (also when they end after $t^{\mathrm{fr}}$) such that
+- a p-batch run ([03](03_carriers.md) C10) is in it with all its carriers or not at all, and only if the policy fixes
+  full runs and the run holds as many carriers as the capacity $c_s$ in the base plan: a run below its capacity stays
+  open, so further carriers may join it (a full one can take none);
+- every predecessor of a member is started or a member (the dispatcher, and so the GA, plans forward and cannot keep
+  a fixed successor of an operation it still plans);
+- an s-batch is in it with all its members or not at all (a further member would lengthen it and move what follows).
+
+Under disturbances, found in the experiment runs (2026-11-28): at an arrival the planning tool
 does not repair the current plan, so it may no longer fit the snapshot; an operation is fixed only if it still fits
 the started part (start at or after $t$, after the expected end of every started predecessor, no overlap with a
 started operation's time on its machine, with its workers' started shares or taken breaks), per machine only a
@@ -172,10 +178,18 @@ before the next fixed operation), and a planned break is kept only if it fits th
 not, the worker's shares in that day's break window stay free, so the planner can place the break in its window
 (C14).
 
-*Half-shift horizon* (user 2026-12-21, for the schöne-Welt experiments; policy field `frozen_horizon: "half_shift"`,
-default `"day"` the rule above). At most half a shift is fixed, and only within the current one:
+*Settings of the policy* (policy field `frozen_horizon`; `control/stability.py`):
+- `day` (default; used 2026-11-28 to 2026-12-21, the main-, main2- (before the rerun), ablation and o12 runs):
+  $t^{\mathrm{fr}}$ is the same minute of the day as $t$ on the next working day (`same_time_working_days_later`);
+  no p-batch run is fixed, full or not.
+- `half_shift` (user 2026-12-21, the main2 rerun): at most half a shift, within the current one, at least 30 minutes
+  (`half_shift_end`, `MIN_HORIZON`):
 $$t^{\mathrm{fr}} = \begin{cases} \max\{t + 30,\ \min\{t + (h^{\mathrm{E}} - h^{\mathrm{S}})/2,\ \text{regular shift end } h^{\mathrm{E}} \text{ of the day of } t\}\} & t \text{ in the regular shift } [h^{\mathrm{S}}, h^{\mathrm{E}}) \text{ of a working day} \\ t & \text{otherwise (overtime, night, weekend): no horizon} \end{cases}$$
-(dental calendar: 285 minutes at most, less late in the shift, but at least 30 minutes, user 2026-12-21: at 17:29 the horizon reaches 17:59, into the overtime; `MIN_HORIZON`). An operation planned to start before $t^{\mathrm{fr}}$ is fixed also when it ends after it (as in the one-day rule). A p-batch run whose current plan holds as many carriers as the capacity $c_s$ ([03](03_carriers.md) C10) is full: no carrier can join it, so it is fixed like any operation, with all its carriers or not at all (as an s-batch); a run below its capacity stays open, as before. All other conditions above hold unchanged. The stability metric (M11) keeps its window of one working day ([23](23_metrics.md); user 2026-12-21): with the window of the horizon it would be 0 almost by construction.
+  (dental calendar: 285 minutes at most, less late in the shift, but at least 30 minutes: at 17:29 the horizon
+  reaches 17:59, into the overtime); full p-batch runs are fixed.
+
+The stability metric (M11) keeps its window of one working day under both settings ([23](23_metrics.md); user
+2026-12-21): with the window of the horizon it would be 0 almost by construction.
 
 Before all of this, a pending removal of a running operation is fixed at its forced time (C7$^o$, [04](04_workers.md)), computed on the snapshot as the checker does, with the base plan's worker if free then, else the first free one, and the fit test counts it as started (found 2026-12-17 in job 249420: timed against the horizon's fixed operations and breaks, the removal moved past the time C7$^o$ requires while a successor fixed from the base plan stayed before it; `with_removals`).
 
@@ -308,7 +322,7 @@ With the OVERDUE event the means are unchanged on mk01 (overruns are seen throug
   every planner; stability as an objective term in the sense of Dauzère-Pérès et al. (2024, p. 415) is (O8).
 - **Frozen horizon (implemented 2026-11-28 as (C7$^h$), one working day, p-batches open; 2026-12-21 the half-shift
   variant, full p-batch runs fixed, user; still open: joining further carriers to a fixed oven run below its
-  capacity instead of leaving it open):** the operations of the plan in force that start before $t^{\mathrm{fr}}$ (the same minute of the next working day, §3) are kept at a complete rescheduling with machine, start times and workers (decided: C7$^h$); new orders and the rest are planned around them. Open: only the length of the horizon. Literature check (2026-10-30):
+  capacity instead of leaving it open):** the operations of the plan in force that start before $t^{\mathrm{fr}}$ (a policy parameter, §3: one working day or half a shift) are kept at a complete rescheduling with machine, start times and workers (decided: C7$^h$); new orders and the rest are planned around them. Open: the length of the horizon is a policy setting, chosen per experiment. Literature check (2026-10-30):
   - Zotero (collection MA), check before Shiau et al. (2026) was added: no source used the term. Closest: Pinedo (2022, `5Y6PACF8`, ch. 17, PDF p. 483, 487, exercise 17.7 on PDF p. 493; printed pages not checked) describes interactive systems in which a user freezes single jobs and reoptimizes the rest around them, optionally with tolerances so that frozen jobs may still move a little.
   - Not in the library, found by web search, metadata checked, full text not read **[uncertain]**: Sridharan, V., Berry, W. L., & Udayabhanu, V. (1987). Freezing the master production schedule under rolling planning horizons. *Management Science*, 33(9), 1137–1149. https://doi.org/10.1287/mnsc.33.9.1137 (freezing method, freeze interval length, planning horizon length as decision variables; order-based freezing better than period-based); Blackburn, J. D., Kropp, D. H., & Millen, R. A. (1986). A comparison of strategies to dampen nervousness in MRP systems. *Management Science*, 32(4), 413–429. https://doi.org/10.1287/mnsc.32.4.413 (freezing and change costs dominant). Both are MPS/MRP level, not shop-floor scheduling; to be added to Zotero and read before citing.
   - Industry (no scientific source): an MES/APS vendor documentation describes a "frozen period" in which the replanning tries to keep resource assignments and sequences, not start times, and replans normally if it becomes infeasible (Critical Manufacturing help, Replanning).
@@ -378,3 +392,4 @@ With the OVERDUE event the means are unchanged on mk01 (overruns are seen throug
 | 2026-12-09 | uncommitted | Source split repair / complete rescheduling (Ouelhadj & Petrovic p. 419; Vieira p. 55, 54, 58); started runs not frozen in time; C7 with end, batch id, workers, C2 exemption; expected end with removal cases; C7$^h$ base plan; promises from the first complete rescheduling, $\gamma^{\mathrm{c}}$; (O11) order first in (O8); rework as two fixed rounds (todo-thesis-review, 4.2.6, 4.2.7, 4.2.2). |
 | 2026-12-17 | (this commit) | Frozen horizon: pending removals of running operations fixed first at their forced time (C7$^o$), `control/stability.py` `with_removals`; found in job 249420 (C7/C3 violation of `cpsat-ga-104`), protocol (220). |
 | 2026-12-21 | uncommitted | Half-shift horizon (user): $t^{\mathrm{fr}}$ half a shift after $t$, at most to the regular shift end, at least 30 minutes, none outside the regular shift; full p-batch runs fixed whole, runs below capacity open; (M11) keeps one working day; `half_shift_end`, `stable_planner(half_shift=...)`, `frozen_keys(full_batches=...)`, `PolicyConfig.frozen_horizon`. |
+| 2026-12-21 | (this commit) | $t^{\mathrm{fr}}$ a parameter of the model set by the policy (user: not the whole shift in the formal model); settings `day` and `half_shift`; the p-batch rule (full runs fixed whole, others open) among the membership conditions of $\mathcal{O}^{\mathrm{fr}}_t$. |
