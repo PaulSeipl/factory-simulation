@@ -15,7 +15,11 @@ of the main experiments times 1.5, for the slower home PC). 7 measured and 7 run
 the home PC and are compared only with each other.
 
 ablation2-daily-load95 (user 2026-12-21): the same arms on the code with the dispatcher fix (protocol (263)), every arm
-with the half-shift frozen horizon of main3, and `SEEDS2`; the rows of ablation-daily-load95 (80a3ed3) are not used."""
+with the half-shift frozen horizon of main3, and `SEEDS2`; the rows of ablation-daily-load95 (80a3ed3) are not used.
+
+ablation3-peak-load95 (user 2026-12-22): only full and no-stability (and full-repeat), on the peak days of
+main3-peak-load95 with its 10 measured days, since in ablation2 both arms were close to 0 tardy days, so a cost of the
+stability rule could stay hidden. The rows come from the pool nodes (scripts/slurm-ablation3.sh)."""
 
 import json
 
@@ -47,7 +51,14 @@ def ablation2_config() -> dict:
                 "policies": {k: p | {"frozen_horizon": "half_shift"} for k, p in c["policies"].items()}}
 
 
+def ablation3_config() -> dict:
+    """full against no-stability of ablation2 at the peak load, 10 measured and 7 run-out days."""
+    c = ablation2_config()
+    return c | {"name": "ablation3-peak-load95", "days": main_config("peak", "load95")["days"] | {"runout": 7},
+                "policies": {k: c["policies"][k] for k in ("full", "no-stability", "full-repeat")}}
+
+
 if __name__ == "__main__":
-    for c in (ablation_config(), ablation2_config()):
+    for c in (ablation_config(), ablation2_config(), ablation3_config()):
         (ROOT / "experiments" / f"{c['name']}.json").write_text(json.dumps(c, indent=2) + "\n", encoding="utf-8")
         print(c["name"])  # noqa: T201

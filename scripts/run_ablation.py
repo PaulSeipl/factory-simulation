@@ -2,6 +2,7 @@
 
     uv run python scripts/run_ablation.py                       # every open run (continues after a stop)
     uv run python scripts/run_ablation.py --smoke --out <dir>   # 3 short days, 5 s / 3 s per call, seed 101, every arm
+    uv run python scripts/run_ablation.py --config <name> --run full-101 --out <dir>    # this run only (cluster)
 
 One run at a time in this process (the GA uses every core). Besides the files of `experiment run`, every complete
 rescheduling is recorded with what it changes in the near term (math/23 (M11)) in `<out>/<config>/stability/`, and
@@ -22,7 +23,8 @@ from simulation.io.json_loader import write_jsonl
 from simulation.metrics import near_term_changes
 from simulation.model.schedule import Assignment
 
-REPEAT, REPEAT_SEEDS = "full-repeat", {"ablation-daily-load95": (101, 102), "ablation2-daily-load95": (101,)}
+REPEAT, REPEAT_SEEDS = "full-repeat", {
+    "ablation-daily-load95": (101, 102), "ablation2-daily-load95": (101,), "ablation3-peak-load95": (101,)}
 
 
 class Recorder:
@@ -83,15 +85,21 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, default=Path("results/ablation"))
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--config", default="ablation2-daily-load95")
+    parser.add_argument("--run", help="<policy>-<seed>: only this run")
     args = parser.parse_args()
     config = experiment.load([args.config])[0]
     repeats = REPEAT_SEEDS[config.name]
     if args.smoke:
         config = config.model_copy(update={
             "name": "ablation-smoke", "seeds": (101,), "time_limit": 5.0, "trigger_time_limit": 3.0,
-            "days": config.days.model_copy(update={"warmup": 1, "measure": 1, "runout": 1})})
+            "days": config.days.model_copy(update={"warmup": 1, "measure": 1, "runout": 1, "peak_start": 0,
+                                                    "peak_length": 1})})
     arms = [p for p in config.policies if p != REPEAT]
     todo = [(p, s) for s in config.seeds for p in arms] + [(REPEAT, s) for s in repeats if s in config.seeds]
+    if args.run:
+        todo = [(p, s) for p, s in todo if f"{p}-{s}" == args.run]
+        if not todo:
+            parser.error(f"no run {args.run} in {config.name}")
     for policy, seed in todo:
         if experiment.done(config, policy, seed, args.out):
             continue
@@ -99,4 +107,5 @@ if __name__ == "__main__":
         print(policy, seed, {k: row[k] for k in (  # noqa: T201
             "wall_time", "planner_time", "reschedulings", "measured_tardy_days", "overtime", "near_term_near",
             "near_term_changed", "promise_tardy_days")}, flush=True)
-    experiment.merge([config], args.out)
+    if not args.run:  # single runs share the folder; `experiment merge <name> --out <dir>` at the end
+        experiment.merge([config], args.out)
