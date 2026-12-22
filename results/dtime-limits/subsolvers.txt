@@ -1,0 +1,18 @@
+== workers 1 interleave False
+Parameters: random_seed: 101 max_time_in_seconds: 600 log_search_progress: true max_deterministic_time: 0.3 interleave_search: false log_to_stdout: false num_workers: 1
+Starting search at 0.70s with 1 workers.
+1 full problem subsolver: [main]
+== workers 8 interleave False
+Parameters: random_seed: 101 max_time_in_seconds: 600 log_search_progress: true max_deterministic_time: 0.3 interleave_search: false log_to_stdout: false num_workers: 8
+Starting search at 0.50s with 8 workers.
+6 full problem subsolvers: [core, default_lp, fixed, max_lp, no_lp, quick_restart]
+2 first solution subsolvers: [fj, fs_random_no_lp]
+13 interleaved subsolvers: [feasibility_pump, graph_arc_lns, graph_cst_lns, graph_dec_lns, graph_var_lns, ls, rins/rens, rnd_cst_lns, rnd_var_lns, scheduling_intervals_lns, scheduling_precedences_lns, scheduling_resource_windows_lns, scheduling_time_window_lns]
+3 helper subsolvers: [neighborhood_helper, synchronization_agent, update_gap_integral]
+== workers 8 interleave True
+Parameters: random_seed: 101 max_time_in_seconds: 600 log_search_progress: true max_deterministic_time: 0.3 interleave_search: true log_to_stdout: false num_workers: 8
+Starting deterministic search at 0.78s with 8 workers and batch size of 0.
+9 full problem subsolvers: [core, default_lp, fixed, max_lp, no_lp, pseudo_costs, quick_restart, quick_restart_no_lp, reduced_costs]
+10 interleaved subsolvers: [graph_arc_lns, graph_cst_lns, graph_dec_lns, graph_var_lns, rnd_cst_lns, rnd_var_lns, scheduling_intervals_lns, scheduling_precedences_lns, scheduling_resource_windows_lns, scheduling_time_window_lns]
+3 helper subsolvers: [neighborhood_helper, synchronization_agent, update_gap_integral]
+Setting number of tasks in each batch of interleaved search to 24

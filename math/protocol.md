@@ -8,6 +8,12 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-12-22 (312) — Results of the presolve and the deterministic-time measurements added to the repository — this commit
+- **Decided** (user 2026-12-22, "Commit both"): both folders are tracked. Earlier (user 2026-12-21): the planners keep wall-clock limits, provided the thesis states the hardware and software.
+- **Done:** `results/cpsat-presolve/` (cited by [12](12_cp-sat.md) §6, [24](24_rerun-changes.md) and `cpsat.py`, but not tracked until now) and `results/dtime-limits/`, copied from branch `claude/brave-roentgen-d8f7a9` (`5b7caa1`, `e7cdcd0`). The branch itself is not merged; its protocol entry is replaced by this one. Both measured on 2026-12-21 on the laptop under load from other sessions. No change in `src/`.
+- **Found** (`results/dtime-limits/README.md`, OR-Tools 9.15.6755, 4 captured calls of `main2-daily-load95`): deterministic time is not a clock: 1 worker searches at 23 to 32 s per unit, and 8 workers accrue it 5 to 8 times faster per wall second. 1 worker kept the start plan on every call from 1065 operations on, even with 10 units per call. 1 worker with `interleave_search` and 30 units per call is reproducible and improved the three large calls, but took 300 to 370 s per call. The presolve findings are in the entry that turned probing off.
+- **Open:** nothing for the runs. The captured calls used by both studies lie in a session scratchpad, not in the repository, so the measurements cannot be repeated from the repository alone.
+
 ## 2026-12-22 (310) — [thesis] Chapter 6: reasons for the arrival patterns and the planner variants — uncommitted
 - **Decided** (user 2026-12-22, "Add both", on Claude's proposal in the pass after (309)): 6.1.2 gives a reason for the constant and the peak pattern, 6.2 for the phantom pairs, the mixed variants and the dispatching rules.
 - **Done:** `seipl27/Text/kapitel6.tex` `sec:val-arrivals` and `sec:val-setup`. The mixed-variant claim was checked against `experiments/main3-daily-load95.json@8d46244`: the arms differ only in `planner`, `triggered` and `patience`.
