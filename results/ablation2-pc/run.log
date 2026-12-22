@@ -1,0 +1,21 @@
+full 101 {'wall_time': 4230.3, 'planner_time': 3621.2057159598335, 'reschedulings': 124, 'measured_tardy_days': 0, 'overtime': 3402, 'near_term_near': 8946, 'near_term_changed': 5273, 'promise_tardy_days': 7}
+no-triggers 101 {'wall_time': 1529.3, 'planner_time': 855.3429876159644, 'reschedulings': 16, 'measured_tardy_days': 27, 'overtime': 2487, 'near_term_near': 1143, 'near_term_changed': 548, 'promise_tardy_days': 31}
+no-stability 101 {'wall_time': 8240.4, 'planner_time': 7633.2944820087, 'reschedulings': 265, 'measured_tardy_days': 0, 'overtime': 3227, 'near_term_near': 20121, 'near_term_changed': 17431, 'promise_tardy_days': 15}
+full 102 {'wall_time': 4318.8, 'planner_time': 3631.9345950528223, 'reschedulings': 120, 'measured_tardy_days': 4, 'overtime': 4206, 'near_term_near': 9734, 'near_term_changed': 5449, 'promise_tardy_days': 12}
+no-triggers 102 {'wall_time': 1576.2, 'planner_time': 856.2388752620027, 'reschedulings': 16, 'measured_tardy_days': 40, 'overtime': 3367, 'near_term_near': 1154, 'near_term_changed': 642, 'promise_tardy_days': 44}
+no-stability 102 {'wall_time': 7211.8, 'planner_time': 6580.710307208123, 'reschedulings': 218, 'measured_tardy_days': 4, 'overtime': 3831, 'near_term_near': 18397, 'near_term_changed': 15627, 'promise_tardy_days': 14}
+full 103 {'wall_time': 4179.2, 'planner_time': 3582.456289035734, 'reschedulings': 117, 'measured_tardy_days': 1, 'overtime': 3910, 'near_term_near': 8480, 'near_term_changed': 4406, 'promise_tardy_days': 3}
+no-triggers 103 {'wall_time': 1585.2, 'planner_time': 882.5521015669801, 'reschedulings': 16, 'measured_tardy_days': 62, 'overtime': 2807, 'near_term_near': 1208, 'near_term_changed': 630, 'promise_tardy_days': 64}
+no-stability 103 {'wall_time': 6370.6, 'planner_time': 5781.087896944955, 'reschedulings': 185, 'measured_tardy_days': 0, 'overtime': 3650, 'near_term_near': 13926, 'near_term_changed': 11722, 'promise_tardy_days': 11}
+full 104 {'wall_time': 4506.3, 'planner_time': 3892.049947797059, 'reschedulings': 136, 'measured_tardy_days': 0, 'overtime': 3602, 'near_term_near': 9914, 'near_term_changed': 5468, 'promise_tardy_days': 8}
+no-triggers 104 {'wall_time': 1616.7, 'planner_time': 890.9942116359598, 'reschedulings': 16, 'measured_tardy_days': 59, 'overtime': 2046, 'near_term_near': 1297, 'near_term_changed': 733, 'promise_tardy_days': 65}
+no-stability 104 {'wall_time': 7543.9, 'planner_time': 6939.436211270833, 'reschedulings': 234, 'measured_tardy_days': 0, 'overtime': 3325, 'near_term_near': 19077, 'near_term_changed': 15937, 'promise_tardy_days': 14}
+full 105 {'wall_time': 3572.8, 'planner_time': 2968.426248467149, 'reschedulings': 105, 'measured_tardy_days': 5, 'overtime': 2570, 'near_term_near': 7800, 'near_term_changed': 4566, 'promise_tardy_days': 13}
+no-triggers 105 {'wall_time': 1529.3, 'planner_time': 837.9825767439906, 'reschedulings': 15, 'measured_tardy_days': 53, 'overtime': 2186, 'near_term_near': 1155, 'near_term_changed': 565, 'promise_tardy_days': 66}
+no-stability 105 {'wall_time': 6674.4, 'planner_time': 6076.527195874311, 'reschedulings': 213, 'measured_tardy_days': 1, 'overtime': 2205, 'near_term_near': 16403, 'near_term_changed': 13743, 'promise_tardy_days': 14}
+full 106 {'wall_time': 4760.7, 'planner_time': 4151.1683418720495, 'reschedulings': 144, 'measured_tardy_days': 0, 'overtime': 3549, 'near_term_near': 10920, 'near_term_changed': 6269, 'promise_tardy_days': 9}
+no-triggers 106 {'wall_time': 1557.9, 'planner_time': 875.588606072939, 'reschedulings': 16, 'measured_tardy_days': 47, 'overtime': 1501, 'near_term_near': 1186, 'near_term_changed': 539, 'promise_tardy_days': 50}
+no-stability 106 {'wall_time': 6004.1, 'planner_time': 5413.014853271132, 'reschedulings': 181, 'measured_tardy_days': 1, 'overtime': 3004, 'near_term_near': 14354, 'near_term_changed': 11977, 'promise_tardy_days': 5}
+full-repeat 101 {'wall_time': 4308.2, 'planner_time': 3685.4850876938435, 'reschedulings': 127, 'measured_tardy_days': 0, 'overtime': 3826, 'near_term_near': 9005, 'near_term_changed': 5032, 'promise_tardy_days': 9}
+ablation2-daily-load95: 5 runs missing or from another configuration: full-repeat-102 full-repeat-103 full-repeat-104 full-repeat-105 full-repeat-106
+exit 0

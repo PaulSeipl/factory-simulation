@@ -1,0 +1,101 @@
+
+measured_tardy_days
+  full                        0         4         1         0         5         0   mean 1.667
+  no-triggers                27        40        62        59        53        47   mean 48
+    minus full               27        36        61        59        48        47   mean +46.33   p 0.031
+  no-stability                0         4         0         0         1         1   mean 1
+    minus full                0         0        -1         0        -4         1   mean -0.6667   p 0.750
+  full-repeat - full          0
+
+measured_tardy
+  full                        0         3         1         0         5         0   mean 1.5
+  no-triggers                16        19        20        19        15        20   mean 18.17
+    minus full               16        16        19        19        10        20   mean +16.67   p 0.031
+  no-stability                0         4         0         0         1         1   mean 1
+    minus full                0         1        -1         0        -4         1   mean -0.5   p 0.875
+  full-repeat - full          0
+
+measured_buffer_shortfall
+  full                     1033      3786      3129      1381      1792      2728   mean 2308
+  no-triggers              1612      1600      2307      2840       995      1777   mean 1855
+    minus full              579     -2186      -822      1459      -797      -951   mean -453   p 0.406
+  no-stability              688      2286      2043      2426      1316      1970   mean 1788
+    minus full             -345     -1500     -1086      1045      -476      -758   mean -520   p 0.188
+  full-repeat - full       -260
+
+near_term_changed
+  full                     5273      5449      4406      5468      4566      6269   mean 5238
+  no-triggers               548       642       630       733       565       539   mean 609.5
+    minus full            -4725     -4807     -3776     -4735     -4001     -5730   mean -4629   p 0.031
+  no-stability            17431     15627     11722     15937     13743     11977   mean 1.441e+04
+    minus full            12158     10178      7316     10469      9177      5708   mean +9168   p 0.031
+  full-repeat - full       -241
+
+near_term_share
+  full                   0.5894    0.5598    0.5196    0.5515    0.5854    0.5741   mean 0.5633
+  no-triggers            0.4794    0.5563    0.5215    0.5652    0.4892    0.4545   mean 0.511
+    minus full            -0.11   -0.0035    0.0019    0.0137   -0.0962   -0.1196   mean -0.05228   p 0.188
+  no-stability           0.8663    0.8494    0.8417    0.8354    0.8378    0.8344   mean 0.8442
+    minus full           0.2769    0.2896    0.3221    0.2839    0.2524    0.2603   mean +0.2809   p 0.031
+  full-repeat - full    -0.0306
+
+promise_tardy
+  full                        7         9         3         7        12         9   mean 7.833
+  no-triggers                18        20        20        20        20        20   mean 19.67
+    minus full               11        11        17        13         8        11   mean +11.83   p 0.031
+  no-stability               13        10        11        12        11         5   mean 10.33
+    minus full                6         1         8         5        -1        -4   mean +2.5   p 0.250
+  full-repeat - full          2
+
+promise_tardy_days
+  full                        7        12         3         8        13         9   mean 8.667
+  no-triggers                31        44        64        65        66        50   mean 53.33
+    minus full               24        32        61        57        53        41   mean +44.67   p 0.031
+  no-stability               15        14        11        14        14         5   mean 12.17
+    minus full                8         2         8         6         1        -4   mean +3.5   p 0.156
+  full-repeat - full          2
+
+promise_days_after_due
+  full                        0         0         0         0         0         0   mean 0
+  no-triggers                 0         0         0         0         0         0   mean 0
+    minus full                0         0         0         0         0         0   mean +0   p 1.000
+  no-stability                0         0         0         0         0         0   mean 0
+    minus full                0         0         0         0         0         0   mean +0   p 1.000
+  full-repeat - full          0
+
+reschedulings
+  full                      124       120       117       136       105       144   mean 124.3
+  no-triggers                16        16        16        16        15        16   mean 15.83
+    minus full             -108      -104      -101      -120       -90      -128   mean -108.5   p 0.031
+  no-stability              265       218       185       234       213       181   mean 216
+    minus full              141        98        68        98       108        37   mean +91.67   p 0.031
+  full-repeat - full          3
+
+planner_time
+  full                     3621      3632      3582      3892      2968      4151   mean 3641
+  no-triggers               855       856       883       891       838       876   mean 866.4
+    minus full            -2766     -2776     -2700     -3001     -2130     -3276   mean -2775   p 0.031
+  no-stability             7633      6581      5781      6939      6077      5413   mean 6404
+    minus full             4012      2949      2199      3047      3108      1262   mean +2763   p 0.031
+  full-repeat - full         64
+
+overtime
+  full                     3402      4206      3910      3602      2570      3549   mean 3540
+  no-triggers              2487      3367      2807      2046      2186      1501   mean 2399
+    minus full             -915      -839     -1103     -1556      -384     -2048   mean -1141   p 0.031
+  no-stability             3227      3831      3650      3325      2205      3004   mean 3207
+    minus full             -175      -375      -260      -277      -365      -545   mean -332.8   p 0.031
+  full-repeat - full        424
+
+measured_lead_time
+  full                     6622      7621      7282      6651      7032      7054   mean 7044
+  no-triggers              9912     10657     13345     13562     12258     12024   mean 1.196e+04
+    minus full             3290      3036      6063      6912      5226      4970   mean +4916   p 0.031
+  no-stability             6499      7396      6908      7465      6826      7081   mean 7029
+    minus full             -123      -225      -374       814      -206        27   mean -14.48   p 1.000
+  full-repeat - full        -61
+
+measured orders; of these finished after the last arrival (nesting time)
+  full                 0/20 0/20 0/20 0/20 0/20 0/20
+  no-triggers          1/20 1/20 3/20 4/20 5/20 3/20
+  no-stability         0/20 0/20 0/20 0/20 0/20 0/20

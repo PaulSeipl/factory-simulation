@@ -1,0 +1,185 @@
+{"t": 52, "triggers": ["work_shift", "buffer_loss"], "near": 27, "changed": 22, "changed_machine": 3, "changed_start": 8, "changed_workers": 20}
+{"t": 306, "triggers": ["work_shift", "buffer_loss"], "near": 32, "changed": 25, "changed_machine": 0, "changed_start": 20, "changed_workers": 14}
+{"t": 538, "triggers": ["buffer_loss"], "near": 23, "changed": 21, "changed_machine": 5, "changed_start": 19, "changed_workers": 8}
+{"t": 1645, "triggers": ["buffer_loss"], "near": 46, "changed": 38, "changed_machine": 3, "changed_start": 32, "changed_workers": 23}
+{"t": 1680, "triggers": ["arrival"], "near": 45, "changed": 32, "changed_machine": 6, "changed_start": 5, "changed_workers": 23}
+{"t": 1773, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 77, "changed": 75, "changed_machine": 12, "changed_start": 61, "changed_workers": 54}
+{"t": 1948, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 61, "changed": 56, "changed_machine": 9, "changed_start": 52, "changed_workers": 34}
+{"t": 2927, "triggers": ["work_shift", "night_loss"], "near": 42, "changed": 41, "changed_machine": 14, "changed_start": 36, "changed_workers": 23}
+{"t": 2934, "triggers": ["work_shift", "night_loss"], "near": 42, "changed": 38, "changed_machine": 5, "changed_start": 21, "changed_workers": 26}
+{"t": 3118, "triggers": ["work_shift", "night_loss"], "near": 25, "changed": 22, "changed_machine": 6, "changed_start": 14, "changed_workers": 12}
+{"t": 3120, "triggers": ["arrival"], "near": 27, "changed": 25, "changed_machine": 3, "changed_start": 24, "changed_workers": 14}
+{"t": 3186, "triggers": ["work_shift", "night_loss"], "near": 55, "changed": 49, "changed_machine": 12, "changed_start": 44, "changed_workers": 31}
+{"t": 3442, "triggers": ["work_shift", "night_loss"], "near": 66, "changed": 62, "changed_machine": 3, "changed_start": 56, "changed_workers": 36}
+{"t": 4520, "triggers": ["work_shift", "night_loss"], "near": 62, "changed": 60, "changed_machine": 4, "changed_start": 57, "changed_workers": 33}
+{"t": 4522, "triggers": ["work_shift", "night_loss"], "near": 66, "changed": 58, "changed_machine": 9, "changed_start": 47, "changed_workers": 47}
+{"t": 4525, "triggers": ["work_shift", "night_loss"], "near": 66, "changed": 57, "changed_machine": 15, "changed_start": 43, "changed_workers": 39}
+{"t": 4553, "triggers": ["work_shift", "night_loss"], "near": 66, "changed": 65, "changed_machine": 9, "changed_start": 52, "changed_workers": 44}
+{"t": 4555, "triggers": ["work_shift", "night_loss"], "near": 50, "changed": 42, "changed_machine": 9, "changed_start": 28, "changed_workers": 24}
+{"t": 4560, "triggers": ["arrival"], "near": 70, "changed": 0, "changed_machine": 0, "changed_start": 0, "changed_workers": 0}
+{"t": 4635, "triggers": ["work_shift", "night_loss"], "near": 77, "changed": 70, "changed_machine": 5, "changed_start": 65, "changed_workers": 44}
+{"t": 4646, "triggers": ["work_shift", "night_loss"], "near": 85, "changed": 80, "changed_machine": 0, "changed_start": 78, "changed_workers": 53}
+{"t": 4684, "triggers": ["work_shift", "night_loss"], "near": 61, "changed": 49, "changed_machine": 7, "changed_start": 49, "changed_workers": 27}
+{"t": 4819, "triggers": ["work_shift", "night_loss"], "near": 61, "changed": 56, "changed_machine": 3, "changed_start": 52, "changed_workers": 38}
+{"t": 5820, "triggers": ["work_shift", "night_loss"], "near": 57, "changed": 46, "changed_machine": 13, "changed_start": 41, "changed_workers": 22}
+{"t": 5995, "triggers": ["work_shift", "night_loss"], "near": 48, "changed": 41, "changed_machine": 12, "changed_start": 37, "changed_workers": 18}
+{"t": 6000, "triggers": ["arrival"], "near": 74, "changed": 72, "changed_machine": 7, "changed_start": 72, "changed_workers": 41}
+{"t": 6240, "triggers": ["work_shift", "night_loss"], "near": 62, "changed": 58, "changed_machine": 10, "changed_start": 57, "changed_workers": 30}
+{"t": 6242, "triggers": ["work_shift", "night_loss"], "near": 70, "changed": 67, "changed_machine": 8, "changed_start": 65, "changed_workers": 31}
+{"t": 6327, "triggers": ["work_shift", "night_loss"], "near": 62, "changed": 62, "changed_machine": 16, "changed_start": 61, "changed_workers": 37}
+{"t": 10082, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 91, "changed": 88, "changed_machine": 12, "changed_start": 85, "changed_workers": 44}
+{"t": 10256, "triggers": ["work_shift", "night_loss"], "near": 66, "changed": 60, "changed_machine": 3, "changed_start": 56, "changed_workers": 33}
+{"t": 10262, "triggers": ["work_shift", "night_loss"], "near": 72, "changed": 63, "changed_machine": 8, "changed_start": 57, "changed_workers": 31}
+{"t": 10275, "triggers": ["work_shift", "night_loss"], "near": 64, "changed": 61, "changed_machine": 11, "changed_start": 55, "changed_workers": 27}
+{"t": 10285, "triggers": ["work_shift", "night_loss"], "near": 67, "changed": 59, "changed_machine": 0, "changed_start": 56, "changed_workers": 36}
+{"t": 10287, "triggers": ["work_shift", "night_loss"], "near": 74, "changed": 58, "changed_machine": 16, "changed_start": 47, "changed_workers": 35}
+{"t": 10320, "triggers": ["arrival"], "near": 67, "changed": 66, "changed_machine": 3, "changed_start": 65, "changed_workers": 41}
+{"t": 10480, "triggers": ["work_shift", "night_loss", "buffer_loss", "tardiness"], "near": 80, "changed": 80, "changed_machine": 15, "changed_start": 75, "changed_workers": 32}
+{"t": 10567, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 68, "changed": 67, "changed_machine": 12, "changed_start": 67, "changed_workers": 37}
+{"t": 10603, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 84, "changed": 68, "changed_machine": 0, "changed_start": 63, "changed_workers": 38}
+{"t": 10611, "triggers": ["work_shift", "night_loss", "buffer_loss", "tardiness"], "near": 36, "changed": 29, "changed_machine": 0, "changed_start": 26, "changed_workers": 18}
+{"t": 10621, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 82, "changed": 67, "changed_machine": 0, "changed_start": 60, "changed_workers": 32}
+{"t": 10639, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 86, "changed": 84, "changed_machine": 23, "changed_start": 83, "changed_workers": 39}
+{"t": 10645, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 85, "changed": 76, "changed_machine": 0, "changed_start": 74, "changed_workers": 34}
+{"t": 10988, "triggers": ["early_finish"], "near": 85, "changed": 56, "changed_machine": 0, "changed_start": 47, "changed_workers": 32}
+{"t": 11536, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 72, "changed": 56, "changed_machine": 8, "changed_start": 54, "changed_workers": 19}
+{"t": 11679, "triggers": ["work_shift", "night_loss"], "near": 81, "changed": 73, "changed_machine": 9, "changed_start": 67, "changed_workers": 41}
+{"t": 11760, "triggers": ["arrival"], "near": 89, "changed": 87, "changed_machine": 14, "changed_start": 84, "changed_workers": 34}
+{"t": 11763, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 82, "changed": 81, "changed_machine": 6, "changed_start": 81, "changed_workers": 48}
+{"t": 11846, "triggers": ["buffer_loss"], "near": 94, "changed": 94, "changed_machine": 21, "changed_start": 92, "changed_workers": 46}
+{"t": 11854, "triggers": ["work_shift", "night_loss", "buffer_loss", "tardiness"], "near": 65, "changed": 63, "changed_machine": 10, "changed_start": 59, "changed_workers": 33}
+{"t": 11856, "triggers": ["buffer_loss"], "near": 99, "changed": 97, "changed_machine": 18, "changed_start": 94, "changed_workers": 47}
+{"t": 11868, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 103, "changed": 95, "changed_machine": 6, "changed_start": 92, "changed_workers": 41}
+{"t": 11875, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 100, "changed": 99, "changed_machine": 11, "changed_start": 97, "changed_workers": 49}
+{"t": 11878, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 82, "changed": 81, "changed_machine": 0, "changed_start": 75, "changed_workers": 34}
+{"t": 11905, "triggers": ["work_shift", "night_loss", "buffer_loss", "tardiness"], "near": 87, "changed": 85, "changed_machine": 8, "changed_start": 80, "changed_workers": 37}
+{"t": 11918, "triggers": ["buffer_loss"], "near": 128, "changed": 123, "changed_machine": 5, "changed_start": 120, "changed_workers": 65}
+{"t": 11919, "triggers": ["buffer_loss"], "near": 105, "changed": 90, "changed_machine": 2, "changed_start": 83, "changed_workers": 45}
+{"t": 11936, "triggers": ["work_shift", "night_loss", "buffer_loss", "tardiness"], "near": 97, "changed": 80, "changed_machine": 0, "changed_start": 76, "changed_workers": 35}
+{"t": 11958, "triggers": ["work_shift", "night_loss", "buffer_loss", "tardiness"], "near": 77, "changed": 71, "changed_machine": 13, "changed_start": 71, "changed_workers": 30}
+{"t": 11967, "triggers": ["work_shift", "night_loss", "buffer_loss", "tardiness"], "near": 52, "changed": 50, "changed_machine": 10, "changed_start": 49, "changed_workers": 31}
+{"t": 12992, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 89, "changed": 81, "changed_machine": 18, "changed_start": 74, "changed_workers": 46}
+{"t": 13030, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 79, "changed": 72, "changed_machine": 6, "changed_start": 62, "changed_workers": 43}
+{"t": 13150, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 62, "changed": 56, "changed_machine": 11, "changed_start": 46, "changed_workers": 32}
+{"t": 13165, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 67, "changed": 63, "changed_machine": 17, "changed_start": 62, "changed_workers": 25}
+{"t": 13193, "triggers": ["work_shift", "night_loss", "buffer_loss", "tardiness"], "near": 66, "changed": 65, "changed_machine": 0, "changed_start": 65, "changed_workers": 29}
+{"t": 13195, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 79, "changed": 77, "changed_machine": 15, "changed_start": 77, "changed_workers": 38}
+{"t": 13200, "triggers": ["arrival"], "near": 93, "changed": 0, "changed_machine": 0, "changed_start": 0, "changed_workers": 0}
+{"t": 14568, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 93, "changed": 87, "changed_machine": 5, "changed_start": 76, "changed_workers": 56}
+{"t": 14585, "triggers": ["buffer_loss"], "near": 104, "changed": 96, "changed_machine": 18, "changed_start": 96, "changed_workers": 41}
+{"t": 14605, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 79, "changed": 73, "changed_machine": 12, "changed_start": 71, "changed_workers": 36}
+{"t": 14625, "triggers": ["buffer_loss"], "near": 98, "changed": 74, "changed_machine": 6, "changed_start": 69, "changed_workers": 43}
+{"t": 14640, "triggers": ["arrival"], "near": 85, "changed": 80, "changed_machine": 3, "changed_start": 80, "changed_workers": 39}
+{"t": 15035, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 120, "changed": 118, "changed_machine": 26, "changed_start": 117, "changed_workers": 61}
+{"t": 15860, "triggers": ["buffer_loss"], "near": 107, "changed": 107, "changed_machine": 17, "changed_start": 106, "changed_workers": 57}
+{"t": 15869, "triggers": ["work_shift", "night_loss", "buffer_loss", "tardiness"], "near": 92, "changed": 92, "changed_machine": 5, "changed_start": 91, "changed_workers": 49}
+{"t": 15871, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 104, "changed": 101, "changed_machine": 11, "changed_start": 94, "changed_workers": 51}
+{"t": 15909, "triggers": ["work_shift", "buffer_loss"], "near": 98, "changed": 88, "changed_machine": 18, "changed_start": 84, "changed_workers": 39}
+{"t": 15970, "triggers": ["work_shift", "night_loss", "buffer_loss", "tardiness"], "near": 84, "changed": 76, "changed_machine": 12, "changed_start": 75, "changed_workers": 37}
+{"t": 15975, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 86, "changed": 78, "changed_machine": 9, "changed_start": 73, "changed_workers": 45}
+{"t": 16080, "triggers": ["arrival"], "near": 96, "changed": 0, "changed_machine": 0, "changed_start": 0, "changed_workers": 0}
+{"t": 16457, "triggers": ["buffer_loss"], "near": 106, "changed": 0, "changed_machine": 0, "changed_start": 0, "changed_workers": 0}
+{"t": 16492, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 84, "changed": 81, "changed_machine": 17, "changed_start": 71, "changed_workers": 40}
+{"t": 20198, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 82, "changed": 73, "changed_machine": 17, "changed_start": 70, "changed_workers": 29}
+{"t": 20201, "triggers": ["buffer_loss"], "near": 90, "changed": 78, "changed_machine": 0, "changed_start": 66, "changed_workers": 42}
+{"t": 20210, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 86, "changed": 78, "changed_machine": 17, "changed_start": 76, "changed_workers": 36}
+{"t": 20230, "triggers": ["work_shift", "night_loss"], "near": 86, "changed": 0, "changed_machine": 0, "changed_start": 0, "changed_workers": 0}
+{"t": 20246, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 77, "changed": 60, "changed_machine": 8, "changed_start": 53, "changed_workers": 26}
+{"t": 20294, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 69, "changed": 60, "changed_machine": 5, "changed_start": 59, "changed_workers": 28}
+{"t": 20296, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 80, "changed": 58, "changed_machine": 10, "changed_start": 54, "changed_workers": 28}
+{"t": 20304, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 78, "changed": 70, "changed_machine": 28, "changed_start": 69, "changed_workers": 29}
+{"t": 20332, "triggers": ["work_shift", "night_loss"], "near": 76, "changed": 70, "changed_machine": 14, "changed_start": 61, "changed_workers": 35}
+{"t": 20373, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 61, "changed": 55, "changed_machine": 21, "changed_start": 54, "changed_workers": 19}
+{"t": 20376, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 74, "changed": 61, "changed_machine": 12, "changed_start": 58, "changed_workers": 24}
+{"t": 20393, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 71, "changed": 70, "changed_machine": 15, "changed_start": 70, "changed_workers": 29}
+{"t": 20395, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 69, "changed": 66, "changed_machine": 5, "changed_start": 63, "changed_workers": 27}
+{"t": 20400, "triggers": ["arrival"], "near": 87, "changed": 0, "changed_machine": 0, "changed_start": 0, "changed_workers": 0}
+{"t": 20508, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 86, "changed": 68, "changed_machine": 0, "changed_start": 55, "changed_workers": 37}
+{"t": 21840, "triggers": ["arrival"], "near": 77, "changed": 76, "changed_machine": 21, "changed_start": 70, "changed_workers": 30}
+{"t": 21915, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 96, "changed": 94, "changed_machine": 6, "changed_start": 89, "changed_workers": 60}
+{"t": 21926, "triggers": ["work_shift", "night_loss", "buffer_loss", "tardiness"], "near": 83, "changed": 79, "changed_machine": 2, "changed_start": 79, "changed_workers": 42}
+{"t": 21951, "triggers": ["work_shift", "night_loss", "buffer_loss", "tardiness"], "near": 81, "changed": 80, "changed_machine": 9, "changed_start": 79, "changed_workers": 34}
+{"t": 22082, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 61, "changed": 59, "changed_machine": 13, "changed_start": 58, "changed_workers": 26}
+{"t": 22133, "triggers": ["work_shift", "night_loss", "buffer_loss", "tardiness"], "near": 59, "changed": 57, "changed_machine": 3, "changed_start": 55, "changed_workers": 20}
+{"t": 23046, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 71, "changed": 67, "changed_machine": 20, "changed_start": 67, "changed_workers": 33}
+{"t": 23090, "triggers": ["buffer_loss"], "near": 74, "changed": 71, "changed_machine": 12, "changed_start": 69, "changed_workers": 37}
+{"t": 23097, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 73, "changed": 62, "changed_machine": 8, "changed_start": 57, "changed_workers": 25}
+{"t": 23280, "triggers": ["arrival"], "near": 68, "changed": 66, "changed_machine": 12, "changed_start": 64, "changed_workers": 26}
+{"t": 23392, "triggers": ["buffer_loss"], "near": 99, "changed": 40, "changed_machine": 0, "changed_start": 31, "changed_workers": 19}
+{"t": 23436, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 94, "changed": 80, "changed_machine": 8, "changed_start": 74, "changed_workers": 52}
+{"t": 23498, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 86, "changed": 78, "changed_machine": 5, "changed_start": 77, "changed_workers": 35}
+{"t": 23500, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 77, "changed": 67, "changed_machine": 9, "changed_start": 61, "changed_workers": 37}
+{"t": 23504, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 87, "changed": 82, "changed_machine": 6, "changed_start": 80, "changed_workers": 39}
+{"t": 23507, "triggers": ["buffer_loss"], "near": 99, "changed": 94, "changed_machine": 8, "changed_start": 92, "changed_workers": 47}
+{"t": 23513, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 88, "changed": 83, "changed_machine": 1, "changed_start": 75, "changed_workers": 37}
+{"t": 23516, "triggers": ["buffer_loss"], "near": 102, "changed": 94, "changed_machine": 11, "changed_start": 89, "changed_workers": 49}
+{"t": 23518, "triggers": ["buffer_loss"], "near": 92, "changed": 86, "changed_machine": 18, "changed_start": 80, "changed_workers": 36}
+{"t": 23520, "triggers": ["buffer_loss"], "near": 97, "changed": 82, "changed_machine": 17, "changed_start": 81, "changed_workers": 48}
+{"t": 23523, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 85, "changed": 80, "changed_machine": 8, "changed_start": 77, "changed_workers": 44}
+{"t": 23715, "triggers": ["buffer_loss"], "near": 80, "changed": 0, "changed_machine": 0, "changed_start": 0, "changed_workers": 0}
+{"t": 23806, "triggers": ["early_finish"], "near": 78, "changed": 0, "changed_machine": 0, "changed_start": 0, "changed_workers": 0}
+{"t": 24488, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 71, "changed": 50, "changed_machine": 3, "changed_start": 48, "changed_workers": 27}
+{"t": 24688, "triggers": ["buffer_loss"], "near": 72, "changed": 66, "changed_machine": 6, "changed_start": 63, "changed_workers": 44}
+{"t": 24693, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 68, "changed": 58, "changed_machine": 0, "changed_start": 51, "changed_workers": 35}
+{"t": 24699, "triggers": ["buffer_loss"], "near": 70, "changed": 54, "changed_machine": 8, "changed_start": 42, "changed_workers": 34}
+{"t": 24709, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 71, "changed": 64, "changed_machine": 15, "changed_start": 52, "changed_workers": 34}
+{"t": 24710, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 64, "changed": 61, "changed_machine": 11, "changed_start": 58, "changed_workers": 38}
+{"t": 24712, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 66, "changed": 59, "changed_machine": 16, "changed_start": 55, "changed_workers": 26}
+{"t": 24715, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 61, "changed": 54, "changed_machine": 3, "changed_start": 47, "changed_workers": 36}
+{"t": 24720, "triggers": ["arrival"], "near": 75, "changed": 0, "changed_machine": 0, "changed_start": 0, "changed_workers": 0}
+{"t": 24910, "triggers": ["early_finish"], "near": 87, "changed": 83, "changed_machine": 6, "changed_start": 78, "changed_workers": 43}
+{"t": 24953, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 61, "changed": 57, "changed_machine": 17, "changed_start": 53, "changed_workers": 32}
+{"t": 26155, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 66, "changed": 63, "changed_machine": 8, "changed_start": 58, "changed_workers": 38}
+{"t": 26160, "triggers": ["arrival"], "near": 77, "changed": 0, "changed_machine": 0, "changed_start": 0, "changed_workers": 0}
+{"t": 26304, "triggers": ["work_shift", "night_loss", "buffer_loss", "tardiness"], "near": 73, "changed": 71, "changed_machine": 11, "changed_start": 71, "changed_workers": 42}
+{"t": 26318, "triggers": ["buffer_loss"], "near": 96, "changed": 95, "changed_machine": 22, "changed_start": 94, "changed_workers": 39}
+{"t": 26322, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 76, "changed": 75, "changed_machine": 16, "changed_start": 75, "changed_workers": 32}
+{"t": 26328, "triggers": ["buffer_loss"], "near": 91, "changed": 83, "changed_machine": 5, "changed_start": 79, "changed_workers": 31}
+{"t": 26333, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 87, "changed": 85, "changed_machine": 12, "changed_start": 79, "changed_workers": 45}
+{"t": 26335, "triggers": ["buffer_loss"], "near": 97, "changed": 95, "changed_machine": 18, "changed_start": 82, "changed_workers": 45}
+{"t": 26337, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 95, "changed": 85, "changed_machine": 12, "changed_start": 80, "changed_workers": 46}
+{"t": 26345, "triggers": ["buffer_loss"], "near": 97, "changed": 94, "changed_machine": 16, "changed_start": 92, "changed_workers": 56}
+{"t": 26355, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 86, "changed": 86, "changed_machine": 9, "changed_start": 86, "changed_workers": 40}
+{"t": 26396, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 73, "changed": 65, "changed_machine": 0, "changed_start": 61, "changed_workers": 29}
+{"t": 30475, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 66, "changed": 56, "changed_machine": 5, "changed_start": 54, "changed_workers": 31}
+{"t": 30480, "triggers": ["arrival"], "near": 73, "changed": 63, "changed_machine": 8, "changed_start": 55, "changed_workers": 38}
+{"t": 30652, "triggers": ["buffer_loss"], "near": 92, "changed": 89, "changed_machine": 11, "changed_start": 86, "changed_workers": 41}
+{"t": 30659, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 89, "changed": 87, "changed_machine": 6, "changed_start": 83, "changed_workers": 45}
+{"t": 30661, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 83, "changed": 80, "changed_machine": 19, "changed_start": 73, "changed_workers": 44}
+{"t": 30662, "triggers": ["buffer_loss"], "near": 104, "changed": 101, "changed_machine": 19, "changed_start": 95, "changed_workers": 59}
+{"t": 30673, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 99, "changed": 97, "changed_machine": 3, "changed_start": 94, "changed_workers": 55}
+{"t": 30682, "triggers": ["buffer_loss"], "near": 95, "changed": 93, "changed_machine": 6, "changed_start": 92, "changed_workers": 58}
+{"t": 31851, "triggers": ["early_finish"], "near": 73, "changed": 72, "changed_machine": 12, "changed_start": 63, "changed_workers": 42}
+{"t": 31915, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 59, "changed": 55, "changed_machine": 5, "changed_start": 53, "changed_workers": 34}
+{"t": 31920, "triggers": ["arrival"], "near": 71, "changed": 0, "changed_machine": 0, "changed_start": 0, "changed_workers": 0}
+{"t": 32047, "triggers": ["work_shift", "night_loss", "buffer_loss", "tardiness"], "near": 80, "changed": 77, "changed_machine": 10, "changed_start": 77, "changed_workers": 44}
+{"t": 32092, "triggers": ["buffer_loss"], "near": 101, "changed": 97, "changed_machine": 15, "changed_start": 90, "changed_workers": 66}
+{"t": 33130, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 77, "changed": 65, "changed_machine": 9, "changed_start": 63, "changed_workers": 38}
+{"t": 33162, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 70, "changed": 59, "changed_machine": 2, "changed_start": 52, "changed_workers": 22}
+{"t": 33320, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 64, "changed": 61, "changed_machine": 8, "changed_start": 56, "changed_workers": 42}
+{"t": 33322, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 64, "changed": 57, "changed_machine": 8, "changed_start": 54, "changed_workers": 30}
+{"t": 33325, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 76, "changed": 61, "changed_machine": 12, "changed_start": 48, "changed_workers": 36}
+{"t": 33358, "triggers": ["buffer_loss"], "near": 74, "changed": 66, "changed_machine": 11, "changed_start": 61, "changed_workers": 29}
+{"t": 33453, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 72, "changed": 56, "changed_machine": 0, "changed_start": 41, "changed_workers": 31}
+{"t": 33461, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 75, "changed": 57, "changed_machine": 11, "changed_start": 42, "changed_workers": 31}
+{"t": 33483, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 71, "changed": 70, "changed_machine": 6, "changed_start": 69, "changed_workers": 35}
+{"t": 33499, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 75, "changed": 74, "changed_machine": 12, "changed_start": 74, "changed_workers": 35}
+{"t": 33529, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 79, "changed": 76, "changed_machine": 15, "changed_start": 76, "changed_workers": 35}
+{"t": 33538, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 69, "changed": 63, "changed_machine": 17, "changed_start": 57, "changed_workers": 26}
+{"t": 33550, "triggers": ["work_shift", "night_loss", "buffer_loss"], "near": 79, "changed": 75, "changed_machine": 5, "changed_start": 71, "changed_workers": 46}
+{"t": 34731, "triggers": ["buffer_loss"], "near": 64, "changed": 63, "changed_machine": 11, "changed_start": 60, "changed_workers": 39}
+{"t": 34765, "triggers": ["work_shift", "buffer_loss"], "near": 64, "changed": 60, "changed_machine": 4, "changed_start": 54, "changed_workers": 31}
+{"t": 34864, "triggers": ["buffer_loss"], "near": 65, "changed": 39, "changed_machine": 0, "changed_start": 30, "changed_workers": 22}
+{"t": 34889, "triggers": ["buffer_loss"], "near": 64, "changed": 57, "changed_machine": 0, "changed_start": 56, "changed_workers": 31}
+{"t": 34894, "triggers": ["buffer_loss"], "near": 69, "changed": 63, "changed_machine": 12, "changed_start": 59, "changed_workers": 39}
+{"t": 34898, "triggers": ["buffer_loss"], "near": 69, "changed": 59, "changed_machine": 0, "changed_start": 47, "changed_workers": 37}
+{"t": 34903, "triggers": ["buffer_loss"], "near": 69, "changed": 48, "changed_machine": 6, "changed_start": 40, "changed_workers": 19}
+{"t": 34907, "triggers": ["buffer_loss"], "near": 73, "changed": 55, "changed_machine": 12, "changed_start": 47, "changed_workers": 31}
+{"t": 35074, "triggers": ["buffer_loss"], "near": 88, "changed": 86, "changed_machine": 3, "changed_start": 84, "changed_workers": 50}
+{"t": 35143, "triggers": ["buffer_loss"], "near": 81, "changed": 0, "changed_machine": 0, "changed_start": 0, "changed_workers": 0}
+{"t": 35182, "triggers": ["work_shift", "buffer_loss"], "near": 62, "changed": 58, "changed_machine": 6, "changed_start": 50, "changed_workers": 40}
+{"t": 35215, "triggers": ["work_shift", "buffer_loss"], "near": 52, "changed": 51, "changed_machine": 6, "changed_start": 45, "changed_workers": 31}
+{"t": 36205, "triggers": ["work_shift", "buffer_loss"], "near": 42, "changed": 22, "changed_machine": 0, "changed_start": 21, "changed_workers": 15}
+{"t": 36301, "triggers": ["buffer_loss"], "near": 41, "changed": 21, "changed_machine": 0, "changed_start": 7, "changed_workers": 15}
+{"t": 36508, "triggers": ["buffer_loss"], "near": 19, "changed": 15, "changed_machine": 0, "changed_start": 10, "changed_workers": 8}
+{"t": 36512, "triggers": ["buffer_loss"], "near": 19, "changed": 10, "changed_machine": 0, "changed_start": 8, "changed_workers": 2}

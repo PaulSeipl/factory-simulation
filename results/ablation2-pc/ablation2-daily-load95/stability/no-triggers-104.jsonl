@@ -1,0 +1,16 @@
+{"t": 1680, "triggers": ["arrival"], "near": 48, "changed": 39, "changed_machine": 3, "changed_start": 37, "changed_workers": 23}
+{"t": 3120, "triggers": ["arrival"], "near": 49, "changed": 19, "changed_machine": 3, "changed_start": 16, "changed_workers": 12}
+{"t": 4560, "triggers": ["arrival"], "near": 62, "changed": 44, "changed_machine": 8, "changed_start": 43, "changed_workers": 29}
+{"t": 6000, "triggers": ["arrival"], "near": 68, "changed": 17, "changed_machine": 0, "changed_start": 17, "changed_workers": 9}
+{"t": 10320, "triggers": ["arrival"], "near": 76, "changed": 60, "changed_machine": 5, "changed_start": 60, "changed_workers": 30}
+{"t": 11760, "triggers": ["arrival"], "near": 97, "changed": 41, "changed_machine": 10, "changed_start": 40, "changed_workers": 27}
+{"t": 13200, "triggers": ["arrival"], "near": 72, "changed": 36, "changed_machine": 5, "changed_start": 36, "changed_workers": 22}
+{"t": 14640, "triggers": ["arrival"], "near": 113, "changed": 98, "changed_machine": 2, "changed_start": 98, "changed_workers": 45}
+{"t": 16080, "triggers": ["arrival"], "near": 110, "changed": 67, "changed_machine": 8, "changed_start": 66, "changed_workers": 33}
+{"t": 20400, "triggers": ["arrival"], "near": 106, "changed": 48, "changed_machine": 16, "changed_start": 48, "changed_workers": 16}
+{"t": 21840, "triggers": ["arrival"], "near": 94, "changed": 56, "changed_machine": 7, "changed_start": 56, "changed_workers": 30}
+{"t": 23280, "triggers": ["arrival"], "near": 101, "changed": 50, "changed_machine": 5, "changed_start": 50, "changed_workers": 23}
+{"t": 24720, "triggers": ["arrival"], "near": 88, "changed": 66, "changed_machine": 5, "changed_start": 63, "changed_workers": 42}
+{"t": 26160, "triggers": ["arrival"], "near": 97, "changed": 33, "changed_machine": 6, "changed_start": 33, "changed_workers": 20}
+{"t": 30480, "triggers": ["arrival"], "near": 59, "changed": 27, "changed_machine": 11, "changed_start": 26, "changed_workers": 11}
+{"t": 31920, "triggers": ["arrival"], "near": 57, "changed": 32, "changed_machine": 7, "changed_start": 32, "changed_workers": 12}
