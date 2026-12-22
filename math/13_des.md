@@ -265,4 +265,4 @@ Snapshots are Pydantic models (`Snapshot`, `FrozenOperation`) and can be stored 
 | 2026-12-08 | f490ffe | Consistency pass (review/math-2026-12-07): event table with the 8 event types and code priorities; checker range C0–C15 (C6/C7 with a snapshot); p-batch factor 1 and rounding half up in §2; start step repeated with workers; state table and `SimState` fields; signatures of `Simulation`/`replay`; leakage test scope; outlook; terminology (task, p-batch/s-batch); hashes and order of the change log; grow test row (dental example, seeds 2, 3, 5, 7). |
 | 2026-12-08 | f490ffe | Symbol decision (user 2026-12-08): the predecessor index $q$ in the ready time $R_o$ → $o'$. |
 | 2026-12-08 | f490ffe | Precedence written with the sets $\operatorname{pred}(o)$, $\operatorname{succ}(o)$ ([notation](notation.md); $o'$ has no fixed role, user 2026-12-08). |
-| 2026-12-09 | uncommitted | s-batch members $\mathcal{O}^{\mathrm{sb}}_j$ (todo-thesis-review, 4.2.5) |
+| 2026-12-09 | 54cb77e | s-batch members $\mathcal{O}^{\mathrm{sb}}_j$ (todo-thesis-review, 4.2.5) |

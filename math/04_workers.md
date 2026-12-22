@@ -76,6 +76,8 @@ $$\sum_{z \in W_o} v_{\eta,z} = 1,\qquad v_{\eta,z} = 0 \ \ \forall z \notin W_o
 
 (C12) A worker does one thing at a time (no preemption, half-open intervals).
 $$v_{\eta,z} = v_{\eta',z} = 1 \ \Rightarrow\ \overline{I}_\eta \le \underline{I}_{\eta'} \ \lor\ \overline{I}_{\eta'} \le \underline{I}_\eta \qquad \forall z \in W,\ \eta \ne \eta'$$
+In (C12) and (C13), $\eta$ and $\eta'$ range over the shares $\bigcup_{o \in \mathcal{O}} \mathcal{A}_o$, in which a
+share carried by the members of a batch (p-batch, C10, or s-batch, [08](08_serial-batches.md) C15) counts once.
 
 (C13) With a calendar, every share lies within the shift window of one working day; machines run at any time.
 $$\operatorname{day}(\underline{I}_\eta) \bmod 7 \in \mathcal{D}^{\mathrm{w}},\qquad \operatorname{mod}(\underline{I}_\eta) \ge h^{\mathrm{S}},\qquad \overline{I}_\eta - \operatorname{start}(\operatorname{day}(\underline{I}_\eta)) \le h^{\mathrm{E}} + \overline{\mathrm{ot}} \qquad \forall \eta$$
@@ -86,8 +88,8 @@ is realized history (like C2 for frozen operations and C14 for taken breaks); a 
 window, and the factory does not stop it (found on the Fidentis route, 2026-11-18: the DES rejected every plan
 update while a running share's expected end $t + 1$ lay one minute past the window).
 
-(C14) With a calendar, for every worker $z$ and working day $\nu$: the break $\mathrm{br}_{z,\nu}$ exists iff it is owed,
-i.e. iff $z$ has a share $\eta$ ($v_{\eta,z} = 1$) with $\operatorname{day}(\underline{I}_\eta) = \nu$ and
+(C14) With a calendar, for every worker $z$ and day $\nu$: the break $\mathrm{br}_{z,\nu}$ exists if it is owed,
+i.e. if $z$ has a share $\eta$ ($v_{\eta,z} = 1$) with $\operatorname{day}(\underline{I}_\eta) = \nu$ and
 $\underline{I}_\eta < \operatorname{start}(\nu) + h^{\mathrm{B}+}$; it lies on day $\nu$ and in the window, unless
 (C14$^f$) applies; no share of $z$ starting on day $\nu$ overlaps it. At most one break a day follows from the index
 $(z, \nu)$ (one start per pair), so it needs no constraint of its own. A worker whose first share of the day starts
@@ -95,7 +97,12 @@ after the window owes no break (user 2026-11-09). The planner may still schedule
 on every day with a share); whether the worker takes it is up to the worker. Deliberately simpler than §4 ArbZG (break owed
 for more than 6 h of working time; protocol 2026-11-09 (28)); exact working times per worker are expected from the
 MES.
-$$\operatorname{day}(\mathrm{br}_{z,\nu}) = \nu,\quad \operatorname{mod}(\mathrm{br}_{z,\nu}) \in [h^{\mathrm{B}-}, h^{\mathrm{B}+}],\quad v_{\eta,z} = 1 \Rightarrow I_\eta \cap [\mathrm{br}_{z,\nu}, \mathrm{br}_{z,\nu} + p^{\mathrm{br}}) = \emptyset \qquad \forall z \in W,\ \nu \text{ with a break},\ \eta \text{ with } \operatorname{day}(\underline{I}_\eta) = \nu$$
+$$\begin{aligned}
+&\mathrm{br}_{z,\nu} \text{ exists if } v_{\eta,z} = 1,\ \operatorname{day}(\underline{I}_\eta) = \nu,\ \operatorname{mod}(\underline{I}_\eta) < h^{\mathrm{B}+} \text{ for some } \eta,\\
+&\operatorname{day}(\mathrm{br}_{z,\nu}) = \nu,\quad \operatorname{mod}(\mathrm{br}_{z,\nu}) \in [h^{\mathrm{B}-}, h^{\mathrm{B}+}],\\
+&v_{\eta,z} = 1,\ \operatorname{day}(\underline{I}_\eta) = \nu \Rightarrow I_\eta \cap [\mathrm{br}_{z,\nu}, \mathrm{br}_{z,\nu} + p^{\mathrm{br}}) = \emptyset
+\end{aligned}$$
+for every worker $z \in W$ and day $\nu$, the window and overlap lines for every day with a break.
 
 **Breaks in a revised plan** (against a snapshot at $t$, [05](05_rescheduling-frozen-part.md); the breaks
 $\widehat{\mathrm{br}}_{z,\nu}$ started by $t$ are part of the snapshot):
@@ -149,7 +156,7 @@ optimization over the permutations of $\mathcal{O}^{\mathrm{rm}}_t$, usually one
 change only which removal waits, by at most one removal length.
 
 Overtime $\mathrm{ot}_{z,\nu} = \max(0,\ \max_\eta \overline{I}_\eta - \operatorname{start}(\nu) - h^{\mathrm{E}})$ (over the shares $\eta$ of $z$ that start on day $\nu$) is bounded by
-C13 ($\le \overline{\mathrm{ot}}$) and otherwise a cost ((O4), §4), not a constraint. The common break (same start for all) is a
+C13 ($\le \overline{\mathrm{ot}}$) and otherwise a cost. From a snapshot at $t$ the bound binds only shares not started at $t$ (C13 above), so started work can exceed it in a revised plan: its overtime is history (`planners/cpsat.py`, branch after the variable `ot_{z}_{d}`); within the bound it is a cost ((O4), §4), not a constraint. The common break (same start for all) is a
 soft goal (spread penalty in (O5), §4), not a constraint, and only in (O4)–(O6): (O11), the objective of the Fidentis experiments, has no break level. Rest without resource needs no constraint (C3 suffices, §2).
 
 ## 4. Objective function
@@ -409,7 +416,23 @@ Monday 16:30 and B (150) from Tuesday 08:00, both due Tuesday 12:00: the $\theta
   multiresource flexible job-shop scheduling problem with arbitrary precedence graphs. *Production and Operations
   Management*, 32(7), 2322–2330. https://doi.org/10.1111/poms.13977 (Zotero `E58NU6WE`, PDF p. 2 = p. 2323;
   metadata checked in Zotero). The partial occupation planned here (prefix/suffix) is **own modeling**.
-- Calendar, break and overtime formulation: **own modeling**.
+- (C11)/(C12) (thesis C9/C10: assignment from a qualified set, one share at a time per worker) as the multiresource FJSP $\alpha = FMRJ$
+  (an operation may need a machine and an operator, each from a set of possible resources): Dauzère-Pérès et al.
+  (2024), PDF p. 14 = p. 422 (Zotero `ZSNHKWD6`); constraints (2), (6), (7) of Kasapidis et al. (2023), p. 2323.
+  Flexible unavailability periods (duration within a time window), defined for machines: Dauzère-Pérès et al.
+  (2024), PDF p. 9 = p. 417. The break of C14 resembles them but applies to workers (protocol 211).
+- Precedents (protocol 212b): setup by a single server, the machine then runs without it (the prefix share): Allahverdi et al.
+  (2008), PDF p. 14 = p. 998 (Zotero `WVMP38QA`); worker-only operations (C1'): Li et al. (2027), PDF p. 3 (`3632E6UE`);
+  worker availability times and planned breaks: Lee et al. (2020), PDF p. 3 (`AUGM8B83`), Berti et al. (2021), PDF p. 7
+  (`8F7AYGYK`), verified by the user 2026-12-16: Lee's test data block a lunch hour and a night off-time (PDF p. 6); Berti's MILP assigns one machine and one eligible worker (6), one machine per worker at a time (12), readiness (13) and a rest allowance in the start time (9), pp. 5-6, with breaks at fixed times (p. 7). In both the breaks are fixed in advance; the window placement of (C14) and the day rule are own.
+- Attended removal and overtime measure (2026-12-18): Eguchi et al. (2017), DOI 10.1299/jsmelem.2017.9.134 (Zotero `AG5JHRHS`, no printed
+  pages; read by Claude 2026-12-18): an automatic operation needs an operator only for setup and removal, modeled as three
+  consecutive operations (PDF pp. 1-2); each operation has its own operator (Eq. (18), PDF p. 3) and no constraint ties setup and
+  removal to one operator (our reading); overtime per operator and shift, from the end of the regular time to the end of the
+  operator's last manual work (PDF p. 2).
+- **Own modeling:** a share inside one operation as a suffix (the attended removal itself is not own), a share carried by a batch and the exact form of
+  (C13), (C14) (break owed only on days with work). (C1') and the shipping cutoffs are design choices or case rules, not
+  claimed as own (thesis decision C4-14, 2026-12-21).
 - Cited in the text (full entries in [references.md](references.md)): Berti et al. (2021), worker set $W_k$ per machine
   (§2); Dauzère-Pérès et al. (2024), p. 416, weighted sums of criteria (O4); Davenport, Gefflot & Beck (2001) and
   Klimek & Łebkowski (2009), slack and buffers (O7). The break rule is deliberately simpler than §4 ArbZG (§3 C14;
@@ -451,3 +474,9 @@ Monday 16:30 and B (150) from Tuesday 08:00, both due Tuesday 12:00: the $\theta
 | 2026-12-08 | f490ffe | Symbol decisions (user 2026-12-08): the argument of $\operatorname{free}^{\mathrm{br}}_z$ and $\operatorname{free}_{z,o}$ is a time $t_1$ and the result $t_2$, no longer $s$, $s'$ ($s$ is the step; $t_1$ instead of $t$ because $t$, the snapshot time, is in the argument of the same formula). The cutoff element $c$ of $\Gamma$ stays, letter open (clash list in [notation.md](notation.md)). |
 | 2026-12-09 | 54cb77e | (C1') as $M_o = \emptyset$ replacing C1 and C2; (C14) with quantifiers, $\operatorname{day}(\mathrm{br}_{z,\nu}) = \nu$, existence iff owed; common break only in (O4)–(O6), not (O11); working-day cutoff; setup/removal operations vs oven loading; open points on the share-break check and unqualified setup/removal shares; Davenport venue (todo-thesis-review, 4.2.4, 4.2.7). |
 | 2026-12-12 | 1e52655 | (C14) from a snapshot no break is owed on a day before the snapshot's day (realized history, like (C7$^b$)): the MES records no breaks taken, so every plan was rejected from the second working day of a week. `break_violations`; test `test_no_break_owed_on_a_day_before_the_snapshot`. |
+| 2026-12-15 | (this commit) (code unchanged) | (C14): "exists iff owed" corrected to "if", consistent with the optional break on days without an owed break (thesis 4.2.4; protocol 204). |
+| 2026-12-15 | (this commit) (doc only) | (C12), (C13): $\eta, \eta'$ range over $\bigcup_o \mathcal{A}_o$, a share carried by the members of a batch counts once; (C14): existence rule written into the formula, quantifier "every worker $z$ and day $\nu$, window and overlap lines for every day with a break"; overtime: the bound $\overline{\mathrm{ot}}$ binds only shares not started at $t$, started work can exceed it; thesis equation review, protocol 210. |
+| 2026-12-16 | (this commit) | §7: FMRJ and flexible unavailability periods (Dauzère-Pérès 2024 pp. 417, 422) and Kasapidis 2023 constraints (2), (6), (7) as sources for (C11)/(C12) and the break (C14); protocol 211 |
+| 2026-12-16 | (this commit) | §7: precedents for shares, C1', worker availability and breaks; own part narrowed; protocol 212b |
+| 2026-12-18 | (this commit) (doc only) | §7: Eguchi et al. (2017) as precedent for the attended removal and the overtime measure; own part narrowed (attended suffix only as a share inside one operation; different workers and overtime dropped); protocol (227) |
+| 2026-12-21 | (this commit) (doc only) | §7: (C1') and shipping cutoffs no longer own (C4-14); protocol (256) |

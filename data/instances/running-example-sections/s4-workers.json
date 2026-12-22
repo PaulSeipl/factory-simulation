@@ -1,0 +1,168 @@
+{
+  "schema_version": "0.8",
+  "name": "s4-workers",
+  "time_unit": "min",
+  "machines": [
+    "P"
+  ],
+  "workers": [
+    "W"
+  ],
+  "calendar": {
+    "origin": 420,
+    "shift_start": 420,
+    "shift_end": 960,
+    "break_earliest": 660,
+    "break_latest": 720,
+    "break_length": 30,
+    "max_overtime": 0,
+    "cutoff": 720,
+    "working_days": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "orders": [
+    {
+      "id": "A",
+      "parts": [
+        {
+          "id": "c",
+          "type": "secondary"
+        }
+      ],
+      "operations": [
+        {
+          "id": "print",
+          "step": "print",
+          "scope": "carrier",
+          "role": "form",
+          "carries": "secondary"
+        },
+        {
+          "id": "saw",
+          "step": "saw",
+          "scope": "carrier",
+          "role": "separate",
+          "carries": "secondary",
+          "predecessors": [
+            "print"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "parts": [
+        {
+          "id": "c",
+          "type": "secondary"
+        }
+      ],
+      "operations": [
+        {
+          "id": "print",
+          "step": "print",
+          "scope": "carrier",
+          "role": "form",
+          "carries": "secondary"
+        },
+        {
+          "id": "saw",
+          "step": "saw",
+          "scope": "carrier",
+          "role": "separate",
+          "carries": "secondary",
+          "predecessors": [
+            "print"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "parts": [
+        {
+          "id": "c",
+          "type": "secondary"
+        }
+      ],
+      "operations": [
+        {
+          "id": "print",
+          "step": "print",
+          "scope": "carrier",
+          "role": "form",
+          "carries": "secondary"
+        },
+        {
+          "id": "saw",
+          "step": "saw",
+          "scope": "carrier",
+          "role": "separate",
+          "carries": "secondary",
+          "predecessors": [
+            "print"
+          ]
+        }
+      ]
+    }
+  ],
+  "carrier_steps": {
+    "print": {
+      "options": {
+        "P": 600
+      },
+      "runs": "given",
+      "setup": 60,
+      "removal": 30,
+      "setup_attended": true,
+      "removal_attended": true
+    },
+    "saw": {
+      "options": {},
+      "duration": 30,
+      "runs": "per_carrier",
+      "worker": {
+        "whole": true
+      }
+    }
+  },
+  "carriers": [
+    {
+      "id": "P1",
+      "parts": [
+        [
+          "A",
+          "c"
+        ],
+        [
+          "B",
+          "c"
+        ]
+      ]
+    },
+    {
+      "id": "P2",
+      "parts": [
+        [
+          "C",
+          "c"
+        ]
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "id": "R1",
+      "step": "print",
+      "carriers": [
+        "P1",
+        "P2"
+      ]
+    }
+  ]
+}

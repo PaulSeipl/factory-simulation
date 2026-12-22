@@ -83,7 +83,7 @@ Also open in the thesis repo (not math/): tick D2 in `../seipl27/Timeplan.md` (d
 ## From 4.2.7
 
 - [ ] seipl27/Timeplan.md (D2 line ~59): D2 still unchecked and describes the 2026-11-24 provisional Lex(T + theta_O*ot, slack, breaks) and the 2026-12-01 kappa sweep. Tick D2 with "Decided (user 2026-12-08): (O11), math/06, protocol (176)"; note the (O12) local sweep (protocol (179)) as open if it can still change D2. Thesis-repo file.
-- [ ] seipl27/CLAUDE.md "Contribution": "problem-specific NSGA-II" contradicts Timeplan D1 (BRKGA = contribution, NSGA-II offline analysis). Thesis-repo file, user decides.
+- [x] seipl27/CLAUDE.md "Contribution": "problem-specific NSGA-II" contradicts Timeplan D1 (BRKGA = contribution, NSGA-II offline analysis). Thesis-repo file, user decides. (2026-12-17: done in seipl27/CLAUDE.md, BRKGA, NSGA-II dropped.)
 - [x] math/05_rescheduling-frozen-part.md §4 (O8): the level order "lex(T, T^pr, [T^ph], OT, slack)" is shown first and only later corrected to (O11). Show (O11) as the order of the experiments first.
 - [x] math/06_due-dates.md (O1'): "by the next working day's cutoff 1 day late" is also true for on-time orders. Say "after the due cutoff but not after the next working day's cutoff".
 - [x] math/06_due-dates.md (O11): no stated reason for tardiness strictly above overtime, although the user said on 2026-11-23 that the two need a balance (Timeplan D2). Record the reason or the supersession.
@@ -92,6 +92,23 @@ Also open in the thesis repo (not math/): tick D2 in `../seipl27/Timeplan.md` (d
 
 ## From 4.1 (2026-12-09)
 
-- [ ] math/12_cp-sat.md:151 states "One worker by default, so that a run with the same seed is reproducible" as a fact, while :97 marks single-worker reproducibility **[uncertain: not tested]**. Either mark :151 as untested too, or run one CP-SAT call twice with `workers=1` and the same seed and remove the marker on both lines (user 2026-12-09: todo).
-- [ ] math/21_instance-generator.md §4a: say that the main-experiment route (`data/routes/fidentis-schoene-welt.json`) has no setup on `rework1`, `rework2` and `mill_flipped` (setup 0, attended removal only; protocol (180)).
-- [ ] seipl27/CLAUDE.md "Contribution" still names a "problem-specific NSGA-II"; the user confirmed on 2026-12-09 that Timeplan D1 holds (BRKGA is the contribution, NSGA-II only the offline analysis). Thesis-repo file, user edits it.
+- [x] Code + math/12 §6 (user 2026-12-14: quick fix): `planners/cpsat.py:835-840` falls back to the rule plan (SPT + ECT) only when the instance has a calendar and workers; otherwise it keeps the current plan, which lacks orders that arrived since. Extend the fallback to every instance so that R1 (always a feasible plan) holds; also check `control/rescheduling.py:379` (`PlanNotExecutable` instead of a fallback). Then update R1 in seipl27 4.1.2 (todo there).
+- [x] math/12_cp-sat.md:151 states "One worker by default, so that a run with the same seed is reproducible" as a fact, while :97 marks single-worker reproducibility **[uncertain: not tested]**. Either mark :151 as untested too, or run one CP-SAT call twice with `workers=1` and the same seed and remove the marker on both lines (user 2026-12-09: todo).
+- [x] math/21_instance-generator.md §4a: say that the main-experiment route (`data/routes/fidentis-schoene-welt.json`) has no setup on `rework1`, `rework2` and `mill_flipped` (setup 0, attended removal only; protocol (180)). (2026-12-17: premise outdated since ee2dac6, setup 3 + removal 2; written as the data stands, protocol (218b).)
+- [x] seipl27/CLAUDE.md "Contribution" still names a "problem-specific NSGA-II"; the user confirmed on 2026-12-09 that Timeplan D1 holds (BRKGA is the contribution, NSGA-II only the offline analysis). Thesis-repo file, user edits it. (2026-12-17: done, see above.)
+
+## From the own-claim reviews of chapter 4 (2026-12-17)
+
+Nine read-only reviews of every "own" claim in chapter 4 (overview: `../seipl27/review-own-claims-ch4.md`; reports in the side notes listed there). The thesis gets the fixes in this pass; math/ does not yet. 2026-12-17: applied in math/, protocol (218b).
+
+- [x] terminology.md (Repair) and 05_rescheduling-frozen-part.md l.9: "the left shift is own" is too broad. Yang & Geunes 2008 (`E4JW2F97`, PDF p.6) describe left-shift rescheduling (LSH) on a single resource; only the tight rule of `planners/repair.py:110-121` may be own.
+- [x] 03_carriers.md §7: persistent binding listed as own modeling. Precedents: ganging (Lunardi 2021 p.419), multi-fixturing pallets (Lee 2020; Sim & Lee 2025 pp.1251, 1260), AM builds (Li 2017 p.159). Only the exact form (binding from forming to separating, processing once per carrier, separate routes) is own.
+- [x] 03_carriers.md §7: the compilation rule (derivation of the operation graph) as own: batch nodes (Dauzère-Pérès 2024 p.418) and pallet nodes (Sim & Lee p.1260) exist; only the exact form is own.
+- [x] 03_carriers.md (C8, C9 = thesis C6, C7): sources for removal times and blocking (Allahverdi 2008 p.1005; Dauzère-Pérès 2024 p.420); own is the span over a run caused by a removal waiting for a worker.
+- [x] 03_carriers.md (C10 = thesis C8): MILP/CP p-batch models in the FJSP exist (Ham & Cakici 2016, Mason 2005, Yugma 2012, reported by Dauzère-Pérès pp.418-419; not in the library); only the exact form is own.
+- [x] 08_serial-batches.md: C15 (= thesis C13) sources: Brucker pp.4, 33-34; Potts & Kovalyov pp.230, 238; Huertas & Van Hentenryck 2025 (CP model for s-batches). Own: batch availability in an FJSP with precedence graphs, s-batch without a machine as one worker share, exact form.
+- [x] 05_rescheduling-frozen-part.md: the rule that started operations keep their schedule has precedents (Liang 2023 PDF p.6; Shiau 2026 p.10, preprint); the frozen horizon has Shiau 2026 pp.10, 17 and, at planning level, Sridharan et al. 1987 (not yet in Zotero). Own: horizon to the same minute of the next working day, fixed shares and breaks.
+- [x] 05_rescheduling-frozen-part.md l.194: "promise a cutoff instead of start times: own modeling" overclaims; shipping commitments on the released schedule are in Wu et al. 2020 (PDF pp.1, 3). Own: the promise rule and keeping it fixed.
+- [x] 05 / 06: promises go to every real order in the plan, also one without a due date (`control/stability.py:144-145`; user decision 2026-12-17: the text changes, not the code). Check that $\mathcal{K}^{pr}$ is not defined as a subset of the orders with a due date.
+- [x] 01_basic-fjsp.md: the hardness of tardiness rests on Brucker 2007 p.48 (Cmax to Lmax by d_j = 0, Lmax <= k iff sum T_j = 0 for d_j + k), not on own reasoning; scope: tardiness in minutes without a calendar (user 2026-12-17).
+- [x] 06 (objectives): Pinedo p.14 defines the due date as the committed shipping date; slack precedents Klimek pp.61-62, Lambrechts p.445. Own: counting tardiness in missed cutoffs; the buffer shortfall before a cutoff.

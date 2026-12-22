@@ -1,0 +1,59 @@
+{
+  "schema_version": "0.8",
+  "name": "s1-base",
+  "time_unit": "min",
+  "machines": [
+    "M1",
+    "M2"
+  ],
+  "orders": [
+    {
+      "id": "A",
+      "operations": [
+        {
+          "id": "mill1",
+          "step": "mill_blank",
+          "options": {
+            "M1": 120,
+            "M2": 180
+          }
+        },
+        {
+          "id": "mill2",
+          "step": "mill_flipped",
+          "options": {
+            "M1": 60,
+            "M2": 90
+          },
+          "predecessors": [
+            "mill1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "operations": [
+        {
+          "id": "mill1",
+          "step": "mill_blank",
+          "options": {
+            "M1": 120,
+            "M2": 180
+          }
+        },
+        {
+          "id": "mill2",
+          "step": "mill_flipped",
+          "options": {
+            "M1": 60,
+            "M2": 90
+          },
+          "predecessors": [
+            "mill1"
+          ]
+        }
+      ]
+    }
+  ]
+}

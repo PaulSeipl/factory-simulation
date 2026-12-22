@@ -1,0 +1,417 @@
+{
+  "schema_version": "0.8",
+  "name": "s3-carriers",
+  "time_unit": "min",
+  "machines": [
+    "P",
+    "M1",
+    "M2"
+  ],
+  "workers": [
+    "W"
+  ],
+  "orders": [
+    {
+      "id": "A",
+      "parts": [
+        {
+          "id": "c",
+          "type": "secondary"
+        },
+        {
+          "id": "n1",
+          "type": "primary",
+          "times": {
+            "mill_blank": 15,
+            "mill_flipped": 15
+          }
+        },
+        {
+          "id": "n2",
+          "type": "primary",
+          "times": {
+            "mill_blank": 15,
+            "mill_flipped": 15
+          }
+        },
+        {
+          "id": "n3",
+          "type": "primary",
+          "times": {
+            "mill_blank": 15,
+            "mill_flipped": 15
+          }
+        },
+        {
+          "id": "n4",
+          "type": "primary",
+          "times": {
+            "mill_blank": 15,
+            "mill_flipped": 15
+          }
+        }
+      ],
+      "operations": [
+        {
+          "id": "print",
+          "step": "print",
+          "scope": "carrier",
+          "role": "form",
+          "carries": "secondary"
+        },
+        {
+          "id": "saw",
+          "step": "saw",
+          "scope": "carrier",
+          "role": "separate",
+          "carries": "secondary",
+          "predecessors": [
+            "print"
+          ]
+        },
+        {
+          "id": "mill1",
+          "step": "mill_blank",
+          "scope": "carrier",
+          "role": "form",
+          "carries": "primary"
+        },
+        {
+          "id": "mill2",
+          "step": "mill_flipped",
+          "scope": "carrier",
+          "carries": "primary",
+          "predecessors": [
+            "mill1"
+          ]
+        },
+        {
+          "id": "separate",
+          "step": "separate",
+          "scope": "carrier",
+          "role": "separate",
+          "carries": "primary",
+          "predecessors": [
+            "mill2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "parts": [
+        {
+          "id": "c",
+          "type": "secondary"
+        },
+        {
+          "id": "n1",
+          "type": "primary",
+          "times": {
+            "mill_blank": 15,
+            "mill_flipped": 15
+          }
+        },
+        {
+          "id": "n2",
+          "type": "primary",
+          "times": {
+            "mill_blank": 15,
+            "mill_flipped": 15
+          }
+        },
+        {
+          "id": "n3",
+          "type": "primary",
+          "times": {
+            "mill_blank": 15,
+            "mill_flipped": 15
+          }
+        },
+        {
+          "id": "n4",
+          "type": "primary",
+          "times": {
+            "mill_blank": 15,
+            "mill_flipped": 15
+          }
+        }
+      ],
+      "operations": [
+        {
+          "id": "print",
+          "step": "print",
+          "scope": "carrier",
+          "role": "form",
+          "carries": "secondary"
+        },
+        {
+          "id": "saw",
+          "step": "saw",
+          "scope": "carrier",
+          "role": "separate",
+          "carries": "secondary",
+          "predecessors": [
+            "print"
+          ]
+        },
+        {
+          "id": "mill1",
+          "step": "mill_blank",
+          "scope": "carrier",
+          "role": "form",
+          "carries": "primary"
+        },
+        {
+          "id": "mill2",
+          "step": "mill_flipped",
+          "scope": "carrier",
+          "carries": "primary",
+          "predecessors": [
+            "mill1"
+          ]
+        },
+        {
+          "id": "separate",
+          "step": "separate",
+          "scope": "carrier",
+          "role": "separate",
+          "carries": "primary",
+          "predecessors": [
+            "mill2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "parts": [
+        {
+          "id": "c",
+          "type": "secondary"
+        },
+        {
+          "id": "n1",
+          "type": "primary",
+          "times": {
+            "mill_blank": 15,
+            "mill_flipped": 15
+          }
+        },
+        {
+          "id": "n2",
+          "type": "primary",
+          "times": {
+            "mill_blank": 15,
+            "mill_flipped": 15
+          }
+        },
+        {
+          "id": "n3",
+          "type": "primary",
+          "times": {
+            "mill_blank": 15,
+            "mill_flipped": 15
+          }
+        },
+        {
+          "id": "n4",
+          "type": "primary",
+          "times": {
+            "mill_blank": 15,
+            "mill_flipped": 15
+          }
+        }
+      ],
+      "operations": [
+        {
+          "id": "print",
+          "step": "print",
+          "scope": "carrier",
+          "role": "form",
+          "carries": "secondary"
+        },
+        {
+          "id": "saw",
+          "step": "saw",
+          "scope": "carrier",
+          "role": "separate",
+          "carries": "secondary",
+          "predecessors": [
+            "print"
+          ]
+        },
+        {
+          "id": "mill1",
+          "step": "mill_blank",
+          "scope": "carrier",
+          "role": "form",
+          "carries": "primary"
+        },
+        {
+          "id": "mill2",
+          "step": "mill_flipped",
+          "scope": "carrier",
+          "carries": "primary",
+          "predecessors": [
+            "mill1"
+          ]
+        },
+        {
+          "id": "separate",
+          "step": "separate",
+          "scope": "carrier",
+          "role": "separate",
+          "carries": "primary",
+          "predecessors": [
+            "mill2"
+          ]
+        }
+      ]
+    }
+  ],
+  "carrier_steps": {
+    "print": {
+      "options": {
+        "P": 180
+      },
+      "runs": "given",
+      "setup": 60,
+      "removal": 30
+    },
+    "saw": {
+      "options": {},
+      "duration": 30,
+      "runs": "per_carrier",
+      "worker": {
+        "whole": true
+      }
+    },
+    "separate": {
+      "options": {},
+      "duration": 30,
+      "runs": "per_carrier",
+      "worker": {
+        "whole": true
+      }
+    },
+    "mill_blank": {
+      "options": {
+        "M1": 120,
+        "M2": 120
+      },
+      "runs": "per_carrier",
+      "setup": 30,
+      "removal": 30,
+      "estimator": {
+        "fixed": 0,
+        "share": 1
+      }
+    },
+    "mill_flipped": {
+      "options": {
+        "M1": 120,
+        "M2": 120
+      },
+      "runs": "per_carrier",
+      "setup": 30,
+      "removal": 30,
+      "estimator": {
+        "fixed": 0,
+        "share": 1
+      }
+    }
+  },
+  "carriers": [
+    {
+      "id": "P1",
+      "parts": [
+        [
+          "A",
+          "c"
+        ],
+        [
+          "B",
+          "c"
+        ]
+      ]
+    },
+    {
+      "id": "P2",
+      "parts": [
+        [
+          "C",
+          "c"
+        ]
+      ]
+    },
+    {
+      "id": "K1",
+      "parts": [
+        [
+          "A",
+          "n1"
+        ],
+        [
+          "A",
+          "n2"
+        ],
+        [
+          "A",
+          "n3"
+        ],
+        [
+          "A",
+          "n4"
+        ],
+        [
+          "B",
+          "n1"
+        ],
+        [
+          "B",
+          "n2"
+        ],
+        [
+          "B",
+          "n3"
+        ],
+        [
+          "B",
+          "n4"
+        ]
+      ]
+    },
+    {
+      "id": "K2",
+      "parts": [
+        [
+          "C",
+          "n1"
+        ],
+        [
+          "C",
+          "n2"
+        ],
+        [
+          "C",
+          "n3"
+        ],
+        [
+          "C",
+          "n4"
+        ]
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "id": "R1",
+      "step": "print",
+      "carriers": [
+        "P1",
+        "P2"
+      ]
+    }
+  ]
+}

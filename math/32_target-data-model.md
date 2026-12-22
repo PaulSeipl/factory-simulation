@@ -68,4 +68,4 @@ Own modeling: the three building blocks for attended time, plate sets as reusabl
 | 2026-11-16 | `d81e079` | Pointer to [33](33_order-release-interface.md) for the placement of the arrival forecast. |
 | 2026-11-17 | `c3c7387` | Priority of s-batches raised (needed for the Fidentis case). |
 | 2026-12-08 | f490ffe | Consistency pass (review/math-2026-12-07): status line and per-bullet status (implemented in the simulation vs target-only); building block 2 marked revised by 04 (`WorkerShare.rest`); calendars, s-batches (08), stability (05 C7$^h$, O8), forecast (33 N4–N6, N7 closed 2026-12-01) updated; `PrintSlot`, `PrintDeadline`, `OrderKind` marked as not in code; §1 rows for s-batches, `hasHandoff`, `batchDurationTable`; plate-set reference §3 → §2. |
-| 2026-12-09 | uncommitted | Xu et al. 2011: [uncertain] dropped, printed page 310 (todo-thesis-review, 4.2.4). |
+| 2026-12-09 | 54cb77e | Xu et al. 2011: [uncertain] dropped, printed page 310 (todo-thesis-review, 4.2.4). |

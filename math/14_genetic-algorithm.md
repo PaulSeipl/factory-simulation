@@ -195,6 +195,25 @@ only).
   join keys 0) and decoded first. A partner the current plan kept out of an s-batch may join again in that decode (the
   encoding does not record declines; own simplification, see §6). Operations it lacks (arrived since) rank after all others. The last population is not
   kept between reschedulings (own choice; the instance and the frozen part change between them).
+- **Since 2026-12-21 in every call, arrivals included** (user: the same start plans as CP-SAT, [12](12_cp-sat.md) §7d): the warm start and the kept plan are `repaired_plan`, the current plan with the operations it lacks placed by EDD + ECT; if it is infeasible from the snapshot, the bare current plan is the warm start as before. If the current plan lacks operations (arrivals, phantoms), a short GA run with the whole current plan held fixed places only them (`INSERT_TIME` = 2 s, one process, outside the call's budget, as CP-SAT's hint completion), and the better of it and the EDD placement is the start plan (`edd_levels`, `insert_levels`, `insert_time` in the report).
+- **The repaired plan is kept if nothing better is found** (2026-12-20, user; own): the encoding above loses the delays,
+  the overtime and the declined joins of the current plan, so the search alone could end with a plan worse than the one it
+  was given (14 of 114 sampled calls after a disturbance in `main2-daily-load95`, protocol (235)). In every call (until 2026-12-21
+  only after a disturbance) `ga_planner` compares the GA's plan at the end with the repaired plan itself under the same objective and returns the
+  repaired plan if it is strictly better (`planner.last["kept"]`, so the plan history shows it). Operations it lacks (new orders and the
+  phantoms of [33](33_order-release-interface.md)) are placed around it as in the item above. A plan the
+  feasibility checker rejects from the snapshot is not kept. The comparison stands at the end, not as first incumbent: the
+  patience counts gains of the incumbent and would otherwise stop the search before it catches up. Tests:
+  `test_ga_planner_keeps_the_repaired_plan`,
+  `test_ga_planner_at_an_arrival_starts_from_the_plan_with_the_new_orders_placed`,
+  `test_repaired_plan_places_missing_operations_around_the_plan`.
+- **Report of the starting plans** (2026-12-20, user; for the comparison of the GA with its first population): the planner report
+  of every call holds the values per level of the objective, highest first, for the best rule plan alone (`rule_levels`), the
+  best plan of the first population, random vectors and the encoded current plan included (`start_levels`), the GA's own
+  result (`ga_levels`), the repaired plan where it was checked (`repaired_levels`) and the plan returned (`levels`), and the number of
+  rule plans decoded in time (`rule_plans`). Levels, because the weights of the single value depend on the instance of
+  the call, so differences of that value cannot be compared between calls. Limit: this compares plans within one call, not
+  the effect on the realized tardy days, since later calls depend on the plans before them.
 - **Change budget $\kappa$ (historical: the change budget $\kappa$ was removed on 2026-11-28, protocol (139)):** a plan ranked first by its machine changes beyond $\kappa$
   (constraint domination, Deb et al., 2002, p. 192). Stability is now the frozen horizon and the promises of
   [05](05_rescheduling-frozen-part.md) §3, outside the GA.
@@ -225,7 +244,12 @@ only).
   ended long before the wall clock CP-SAT gets, so the two did not compete on the same time.
   Main experiments (user 2026-12-02, protocol (164)): 60 s per full call for the GA (`time_limit`) and for CP-SAT
   (`call_time_limit`, split over its levels with unused level time passed on (`call_budget`), [12](12_cp-sat.md)
-  §7c); the triggered calls 30 s for both.
+  §7c); 30 s after a disturbance only for policies with `PolicyConfig.triggered` (`cpsat`, `cpsat-ga` and their
+  phantom variants). **Deviation in `main-*` and `main2-*`** (found 2026-12-19, protocol (232)): `ga` and
+  `ga-phantoms` have no `triggered` setting, so their calls after a disturbance keep the 60 s of `time_limit`. At
+  load 95 their results therefore do not compare with the other policies at equal time; `cpsat` against `cpsat-ga`
+  does. The undisturbed configurations are not affected. **[rerun R3, R4]** Both the unequal time and the GA's missing
+  comparison with the repaired plan are addressed in the next runs ([24](24_rerun-changes.md)): in `main3-*-load95` `ga` and `ga-phantoms` set `triggered: "ga"`, so every planner variant has 30 s after a disturbance.
   `planner.last["wall_limited"]` is now true only if the time limit ended the search (`GaResult.timed_out`), not
   when the patience did.
 - **Triggered reschedulings** (2026-11-30, user): with `PolicyConfig.triggered = "ga"` a CP-SAT policy hands each
@@ -785,4 +809,8 @@ Own reading of 4 episodes per planner; the history is the plan in force, not the
 | 2026-12-08 | f490ffe | Consistency pass (review/math-2026-12-07): status line (join key, parallel ranking, runs on Fidentis in §5a–§5e), five keys, §6 run-time and single-objective notes updated (time check after every decode, process pool, `start_deviation`), triggered-call objective stated as in `experiment.run_one` (target 0 only with the short objective), section references (05 §5, 07 §5), Davenport year, `GaParams` defaults, duplicated `solve_ga` entry merged, "outdated" marks on §5a–§5e, s-batch wording, change-log hashes and order. |
 | 2026-12-08 | f490ffe | Symbol and term decisions (user 2026-12-08): $\alpha^{\mathrm{in}}$ → $\mathrm{pr}^{\mathrm{in}}$; $z_\alpha$ → $\Phi^{-1}(\alpha^{\mathrm{buf}})$; §4a states that the planner scenarios keep mean 1 against the evaluation's $\bar\varepsilon$ (design). $q$ (number of objectives) and $s$ (scenario index) stay (clash list, [notation.md](notation.md)). |
 | 2026-12-08 | f490ffe | (O11) buffer first fixed as the objective of the Fidentis experiments (user 2026-12-08); stale "objective open" passages replaced (protocol (176)). |
-| 2026-12-09 | uncommitted | Machine key: no effect only for `fidentis.json`, live for `fidentis-schoene-welt` (todo-thesis-review, 4.2.2) |
+| 2026-12-09 | 54cb77e | Machine key: no effect only for `fidentis.json`, live for `fidentis-schoene-welt` (todo-thesis-review, 4.2.2) |
+| 2026-12-19 | (this commit) | §3b: time after a disturbance corrected: `ga` and `ga-phantoms` 60 s, not 30 s, in `main-*` and `main2-*` (protocol (232)). |
+| 2026-12-20 | 80a3ed3 | §3b: after a disturbance the GA keeps the repaired plan if it finds nothing better (user, protocol (236)). |
+| 2026-12-20 | 80a3ed3 | §3b: report of the starting plans per level (user, protocol (243)). |
+| 2026-12-21 | ad90573 | §3b: the repaired plan with the new orders placed is warm start and kept plan in every call, arrivals included (user, protocol (265)). |

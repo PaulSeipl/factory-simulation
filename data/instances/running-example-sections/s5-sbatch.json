@@ -1,0 +1,42 @@
+{
+  "schema_version": "0.8",
+  "name": "s5-sbatch",
+  "time_unit": "min",
+  "machines": [],
+  "workers": [
+    "W"
+  ],
+  "s_batch_steps": {
+    "polish_pri": {
+      "setup": 15
+    }
+  },
+  "orders": [
+    {
+      "id": "A",
+      "operations": [
+        {
+          "id": "polish_pri",
+          "step": "polish_pri",
+          "duration": 45,
+          "worker": {
+            "whole": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "operations": [
+        {
+          "id": "polish_pri",
+          "step": "polish_pri",
+          "duration": 45,
+          "worker": {
+            "whole": true
+          }
+        }
+      ]
+    }
+  ]
+}

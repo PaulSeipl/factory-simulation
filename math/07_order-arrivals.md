@@ -198,7 +198,7 @@ configurations before it keep their hash and their result rows. MCTS (planner `"
 `PolicyConfig.iterations` ($N^{\mathrm{it}}$) in place of the generations. Robust start plans (2026-11-23,
 [14](14_genetic-algorithm.md) §4a–4c): `PolicyConfig.start` `"cpsat"` (default), `"ga"` (the GA plans the start
 plan with `generations`) or `"rule"` (since 2026-12-18: SPT + ECT, `dispatch_plan`, only for the rolling plan; then the
-rule policy never calls CP-SAT; configurations `main2-rule-*`); `robust` `"expected"` (the GA, at the start and when rescheduling, minimizes the expected
+rule policy never calls CP-SAT; configurations `main2-rule-*`); `PolicyConfig.rule` `"edd"` (2026-12-20) takes EDD + ECT instead of SPT + ECT for planner and start `"rule"` (configurations `main2-edd-*`); `robust` `"expected"` (the GA, at the start and when rescheduling, minimizes the expected
 objective over `n_scenarios` of its own scenarios, seeds from $10^6 (\text{seed} + 1)$ on, so never an episode seed;
 it knows $\sigma$, $q$ and the offset range of the configuration, not the draws) or `"buffer"` (the GA start plan on
 durations inflated to their `alpha` quantile, shortened back); each needs the GA, `n_scenarios` and `alpha` only with
@@ -298,5 +298,6 @@ file. The commit is not part of "done": after a code change, rerun with `--resta
 | 2026-11-28 | 5298a3a | §3b: experiment scenarios of the schöne Welt (constant, one day, daily, peak) with three disturbance levels (user). |
 | 2026-12-08 | f490ffe | Consistency pass (review/math-2026-12-07): status line, schema 0.8, test and configuration counts, seeds per `sw-*` file, GA limit (`patience`), §2 table (`\gamma`, `n^{var}`, `\bar N`, `\bar n`), section reference for the due-date offset, day indices of §3b, change-log hashes and order. |
 | 2026-12-08 | f490ffe | Symbol and term decisions (user 2026-12-08): 'nesting batch' → package (the orders bound at one nesting time) or nesting time; ids `P<batch>…` and `planned_batches` unchanged; counts $N_C^{\mathrm{wall}}$, $N_C$ → $N^{\mathrm{res},\mathrm{wall}}$, $N^{\mathrm{res}}$ ([23](23_metrics.md); the 2026-11-16 row keeps the old name); weekday via the day index $\nu$: $\mu(w)$ → $\mu(\nu)$, periodic with period 7 (user 2026-12-08). |
-| 2026-12-09 | uncommitted | Packages: "a carrier and a given run (V21) never mix arrivals"; planner-formed oven runs and s-batches may mix packages (todo-thesis-review, 4.2.6) |
+| 2026-12-09 | 54cb77e | Packages: "a carrier and a given run (V21) never mix arrivals"; planner-formed oven runs and s-batches may mix packages (todo-thesis-review, 4.2.6) |
 | 2026-12-18 | bcfc77e | `PolicyConfig.start` `"rule"`: start plan by SPT + ECT; configurations `main2-rule-*` (user). |
+| 2026-12-20 | 80a3ed3 | `PolicyConfig.rule` `"edd"`: EDD + ECT as second rule baseline; configurations `main2-edd-*` (user, protocol (236)). |

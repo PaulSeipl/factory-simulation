@@ -1,0 +1,1827 @@
+{
+  "schema_version": "0.8",
+  "name": "running-example",
+  "time_unit": "min",
+  "machines": [
+    "print1",
+    "mill1",
+    "oven1"
+  ],
+  "orders": [
+    {
+      "id": "A",
+      "accepted": 0,
+      "arrival": 0,
+      "release": 0,
+      "due_date": null,
+      "parts": [
+        {
+          "id": "c",
+          "type": "secondary",
+          "times": {
+            "print": 330,
+            "mill_carrier": 120,
+            "qm": 60,
+            "rework": 280,
+            "recheck": 60,
+            "saw": 15
+          }
+        },
+        {
+          "id": "n1",
+          "type": "primary",
+          "times": {
+            "mill_blank": 45,
+            "gegenbetten": 5,
+            "mill_flipped": 30,
+            "separate": 10
+          }
+        },
+        {
+          "id": "n2",
+          "type": "primary",
+          "times": {
+            "mill_blank": 45,
+            "gegenbetten": 5,
+            "mill_flipped": 30,
+            "separate": 10
+          }
+        },
+        {
+          "id": "n3",
+          "type": "primary",
+          "times": {
+            "mill_blank": 45,
+            "gegenbetten": 5,
+            "mill_flipped": 30,
+            "separate": 10
+          }
+        },
+        {
+          "id": "n4",
+          "type": "primary",
+          "times": {
+            "mill_blank": 45,
+            "gegenbetten": 5,
+            "mill_flipped": 30,
+            "separate": 10
+          }
+        }
+      ],
+      "operations": [
+        {
+          "id": "data_prep_sec",
+          "step": "data_prep_sec",
+          "options": null,
+          "predecessors": [],
+          "scope": "order",
+          "role": null,
+          "carries": null,
+          "duration": 120,
+          "worker": {
+            "whole": false,
+            "prefix": 45,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "data_prep_sec_mill",
+          "step": "data_prep_sec_mill",
+          "options": null,
+          "predecessors": [
+            "data_prep_sec"
+          ],
+          "scope": "order",
+          "role": null,
+          "carries": null,
+          "duration": 20,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "print",
+          "step": "print",
+          "options": null,
+          "predecessors": [
+            "data_prep_sec_mill"
+          ],
+          "scope": "carrier",
+          "role": "form",
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "clean",
+          "step": "clean",
+          "options": null,
+          "predecessors": [
+            "print"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "oven",
+          "step": "oven",
+          "options": null,
+          "predecessors": [
+            "clean"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "blast",
+          "step": "blast",
+          "options": null,
+          "predecessors": [
+            "oven"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "mill_carrier",
+          "step": "mill_carrier",
+          "options": null,
+          "predecessors": [
+            "blast"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "qm",
+          "step": "qm",
+          "options": null,
+          "predecessors": [
+            "mill_carrier",
+            "polish_pri"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "rework1",
+          "step": "rework",
+          "options": null,
+          "predecessors": [
+            "qm"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "recheck1",
+          "step": "recheck",
+          "options": null,
+          "predecessors": [
+            "rework1"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "rework2",
+          "step": "rework",
+          "options": null,
+          "predecessors": [
+            "recheck1"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "recheck2",
+          "step": "recheck",
+          "options": null,
+          "predecessors": [
+            "rework2"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "saw",
+          "step": "saw",
+          "options": null,
+          "predecessors": [
+            "recheck2"
+          ],
+          "scope": "carrier",
+          "role": "separate",
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "support_removal",
+          "step": "support_removal",
+          "options": null,
+          "predecessors": [
+            "saw"
+          ],
+          "scope": "secondary",
+          "role": null,
+          "carries": null,
+          "duration": 30,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "grind",
+          "step": "grind",
+          "options": null,
+          "predecessors": [
+            "support_removal"
+          ],
+          "scope": "secondary",
+          "role": null,
+          "carries": null,
+          "duration": 55,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "steam",
+          "step": "steam",
+          "options": null,
+          "predecessors": [
+            "grind"
+          ],
+          "scope": "secondary",
+          "role": null,
+          "carries": null,
+          "duration": 15,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "polish_sec",
+          "step": "polish_sec",
+          "options": null,
+          "predecessors": [
+            "steam"
+          ],
+          "scope": "secondary",
+          "role": null,
+          "carries": null,
+          "duration": 30,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "data_prep_pri",
+          "step": "data_prep_pri",
+          "options": null,
+          "predecessors": [],
+          "scope": "primary",
+          "role": null,
+          "carries": null,
+          "duration": 75,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "mill_blank",
+          "step": "mill_blank",
+          "options": null,
+          "predecessors": [
+            "data_prep_pri"
+          ],
+          "scope": "carrier",
+          "role": "form",
+          "carries": "primary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "gegenbetten",
+          "step": "gegenbetten",
+          "options": null,
+          "predecessors": [
+            "mill_blank"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "primary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "mill_flipped",
+          "step": "mill_flipped",
+          "options": null,
+          "predecessors": [
+            "gegenbetten"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "primary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "separate",
+          "step": "separate",
+          "options": null,
+          "predecessors": [
+            "mill_flipped"
+          ],
+          "scope": "carrier",
+          "role": "separate",
+          "carries": "primary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "polish_pri",
+          "step": "polish_pri",
+          "options": null,
+          "predecessors": [
+            "separate"
+          ],
+          "scope": "primary",
+          "role": null,
+          "carries": null,
+          "duration": 90,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "finish_pri",
+          "step": "finish_pri",
+          "options": null,
+          "predecessors": [
+            "recheck2",
+            "polish_pri"
+          ],
+          "scope": "primary",
+          "role": null,
+          "carries": null,
+          "duration": 50,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "inspect",
+          "step": "inspect",
+          "options": null,
+          "predecessors": [
+            "polish_sec",
+            "finish_pri"
+          ],
+          "scope": "order",
+          "role": null,
+          "carries": null,
+          "duration": 20,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "document",
+          "step": "document",
+          "options": null,
+          "predecessors": [
+            "inspect"
+          ],
+          "scope": "order",
+          "role": null,
+          "carries": null,
+          "duration": 20,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "pack",
+          "step": "pack",
+          "options": null,
+          "predecessors": [
+            "document"
+          ],
+          "scope": "order",
+          "role": null,
+          "carries": null,
+          "duration": 20,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "accepted": 0,
+      "arrival": 0,
+      "release": 0,
+      "due_date": null,
+      "parts": [
+        {
+          "id": "c",
+          "type": "secondary",
+          "times": {
+            "print": 330,
+            "mill_carrier": 120,
+            "qm": 60,
+            "rework": 280,
+            "recheck": 60,
+            "saw": 15
+          }
+        },
+        {
+          "id": "n1",
+          "type": "primary",
+          "times": {
+            "mill_blank": 45,
+            "gegenbetten": 5,
+            "mill_flipped": 30,
+            "separate": 10
+          }
+        },
+        {
+          "id": "n2",
+          "type": "primary",
+          "times": {
+            "mill_blank": 45,
+            "gegenbetten": 5,
+            "mill_flipped": 30,
+            "separate": 10
+          }
+        },
+        {
+          "id": "n3",
+          "type": "primary",
+          "times": {
+            "mill_blank": 45,
+            "gegenbetten": 5,
+            "mill_flipped": 30,
+            "separate": 10
+          }
+        },
+        {
+          "id": "n4",
+          "type": "primary",
+          "times": {
+            "mill_blank": 45,
+            "gegenbetten": 5,
+            "mill_flipped": 30,
+            "separate": 10
+          }
+        }
+      ],
+      "operations": [
+        {
+          "id": "data_prep_sec",
+          "step": "data_prep_sec",
+          "options": null,
+          "predecessors": [],
+          "scope": "order",
+          "role": null,
+          "carries": null,
+          "duration": 120,
+          "worker": {
+            "whole": false,
+            "prefix": 45,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "data_prep_sec_mill",
+          "step": "data_prep_sec_mill",
+          "options": null,
+          "predecessors": [
+            "data_prep_sec"
+          ],
+          "scope": "order",
+          "role": null,
+          "carries": null,
+          "duration": 20,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "print",
+          "step": "print",
+          "options": null,
+          "predecessors": [
+            "data_prep_sec_mill"
+          ],
+          "scope": "carrier",
+          "role": "form",
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "clean",
+          "step": "clean",
+          "options": null,
+          "predecessors": [
+            "print"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "oven",
+          "step": "oven",
+          "options": null,
+          "predecessors": [
+            "clean"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "blast",
+          "step": "blast",
+          "options": null,
+          "predecessors": [
+            "oven"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "mill_carrier",
+          "step": "mill_carrier",
+          "options": null,
+          "predecessors": [
+            "blast"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "qm",
+          "step": "qm",
+          "options": null,
+          "predecessors": [
+            "mill_carrier",
+            "polish_pri"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "rework1",
+          "step": "rework",
+          "options": null,
+          "predecessors": [
+            "qm"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "recheck1",
+          "step": "recheck",
+          "options": null,
+          "predecessors": [
+            "rework1"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "rework2",
+          "step": "rework",
+          "options": null,
+          "predecessors": [
+            "recheck1"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "recheck2",
+          "step": "recheck",
+          "options": null,
+          "predecessors": [
+            "rework2"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "saw",
+          "step": "saw",
+          "options": null,
+          "predecessors": [
+            "recheck2"
+          ],
+          "scope": "carrier",
+          "role": "separate",
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "support_removal",
+          "step": "support_removal",
+          "options": null,
+          "predecessors": [
+            "saw"
+          ],
+          "scope": "secondary",
+          "role": null,
+          "carries": null,
+          "duration": 30,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "grind",
+          "step": "grind",
+          "options": null,
+          "predecessors": [
+            "support_removal"
+          ],
+          "scope": "secondary",
+          "role": null,
+          "carries": null,
+          "duration": 55,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "steam",
+          "step": "steam",
+          "options": null,
+          "predecessors": [
+            "grind"
+          ],
+          "scope": "secondary",
+          "role": null,
+          "carries": null,
+          "duration": 15,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "polish_sec",
+          "step": "polish_sec",
+          "options": null,
+          "predecessors": [
+            "steam"
+          ],
+          "scope": "secondary",
+          "role": null,
+          "carries": null,
+          "duration": 30,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "data_prep_pri",
+          "step": "data_prep_pri",
+          "options": null,
+          "predecessors": [],
+          "scope": "primary",
+          "role": null,
+          "carries": null,
+          "duration": 75,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "mill_blank",
+          "step": "mill_blank",
+          "options": null,
+          "predecessors": [
+            "data_prep_pri"
+          ],
+          "scope": "carrier",
+          "role": "form",
+          "carries": "primary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "gegenbetten",
+          "step": "gegenbetten",
+          "options": null,
+          "predecessors": [
+            "mill_blank"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "primary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "mill_flipped",
+          "step": "mill_flipped",
+          "options": null,
+          "predecessors": [
+            "gegenbetten"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "primary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "separate",
+          "step": "separate",
+          "options": null,
+          "predecessors": [
+            "mill_flipped"
+          ],
+          "scope": "carrier",
+          "role": "separate",
+          "carries": "primary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "polish_pri",
+          "step": "polish_pri",
+          "options": null,
+          "predecessors": [
+            "separate"
+          ],
+          "scope": "primary",
+          "role": null,
+          "carries": null,
+          "duration": 90,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "finish_pri",
+          "step": "finish_pri",
+          "options": null,
+          "predecessors": [
+            "recheck2",
+            "polish_pri"
+          ],
+          "scope": "primary",
+          "role": null,
+          "carries": null,
+          "duration": 50,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "inspect",
+          "step": "inspect",
+          "options": null,
+          "predecessors": [
+            "polish_sec",
+            "finish_pri"
+          ],
+          "scope": "order",
+          "role": null,
+          "carries": null,
+          "duration": 20,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "document",
+          "step": "document",
+          "options": null,
+          "predecessors": [
+            "inspect"
+          ],
+          "scope": "order",
+          "role": null,
+          "carries": null,
+          "duration": 20,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "pack",
+          "step": "pack",
+          "options": null,
+          "predecessors": [
+            "document"
+          ],
+          "scope": "order",
+          "role": null,
+          "carries": null,
+          "duration": 20,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "accepted": 0,
+      "arrival": 0,
+      "release": 0,
+      "due_date": null,
+      "parts": [
+        {
+          "id": "c",
+          "type": "secondary",
+          "times": {
+            "print": 330,
+            "mill_carrier": 120,
+            "qm": 60,
+            "rework": 280,
+            "recheck": 60,
+            "saw": 15
+          }
+        },
+        {
+          "id": "n1",
+          "type": "primary",
+          "times": {
+            "mill_blank": 45,
+            "gegenbetten": 5,
+            "mill_flipped": 30,
+            "separate": 10
+          }
+        },
+        {
+          "id": "n2",
+          "type": "primary",
+          "times": {
+            "mill_blank": 45,
+            "gegenbetten": 5,
+            "mill_flipped": 30,
+            "separate": 10
+          }
+        },
+        {
+          "id": "n3",
+          "type": "primary",
+          "times": {
+            "mill_blank": 45,
+            "gegenbetten": 5,
+            "mill_flipped": 30,
+            "separate": 10
+          }
+        },
+        {
+          "id": "n4",
+          "type": "primary",
+          "times": {
+            "mill_blank": 45,
+            "gegenbetten": 5,
+            "mill_flipped": 30,
+            "separate": 10
+          }
+        }
+      ],
+      "operations": [
+        {
+          "id": "data_prep_sec",
+          "step": "data_prep_sec",
+          "options": null,
+          "predecessors": [],
+          "scope": "order",
+          "role": null,
+          "carries": null,
+          "duration": 120,
+          "worker": {
+            "whole": false,
+            "prefix": 45,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "data_prep_sec_mill",
+          "step": "data_prep_sec_mill",
+          "options": null,
+          "predecessors": [
+            "data_prep_sec"
+          ],
+          "scope": "order",
+          "role": null,
+          "carries": null,
+          "duration": 20,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "print",
+          "step": "print",
+          "options": null,
+          "predecessors": [
+            "data_prep_sec_mill"
+          ],
+          "scope": "carrier",
+          "role": "form",
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "clean",
+          "step": "clean",
+          "options": null,
+          "predecessors": [
+            "print"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "oven",
+          "step": "oven",
+          "options": null,
+          "predecessors": [
+            "clean"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "blast",
+          "step": "blast",
+          "options": null,
+          "predecessors": [
+            "oven"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "mill_carrier",
+          "step": "mill_carrier",
+          "options": null,
+          "predecessors": [
+            "blast"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "qm",
+          "step": "qm",
+          "options": null,
+          "predecessors": [
+            "mill_carrier",
+            "polish_pri"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "rework1",
+          "step": "rework",
+          "options": null,
+          "predecessors": [
+            "qm"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "recheck1",
+          "step": "recheck",
+          "options": null,
+          "predecessors": [
+            "rework1"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "rework2",
+          "step": "rework",
+          "options": null,
+          "predecessors": [
+            "recheck1"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "recheck2",
+          "step": "recheck",
+          "options": null,
+          "predecessors": [
+            "rework2"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "saw",
+          "step": "saw",
+          "options": null,
+          "predecessors": [
+            "recheck2"
+          ],
+          "scope": "carrier",
+          "role": "separate",
+          "carries": "secondary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "support_removal",
+          "step": "support_removal",
+          "options": null,
+          "predecessors": [
+            "saw"
+          ],
+          "scope": "secondary",
+          "role": null,
+          "carries": null,
+          "duration": 30,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "grind",
+          "step": "grind",
+          "options": null,
+          "predecessors": [
+            "support_removal"
+          ],
+          "scope": "secondary",
+          "role": null,
+          "carries": null,
+          "duration": 55,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "steam",
+          "step": "steam",
+          "options": null,
+          "predecessors": [
+            "grind"
+          ],
+          "scope": "secondary",
+          "role": null,
+          "carries": null,
+          "duration": 15,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "polish_sec",
+          "step": "polish_sec",
+          "options": null,
+          "predecessors": [
+            "steam"
+          ],
+          "scope": "secondary",
+          "role": null,
+          "carries": null,
+          "duration": 30,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "data_prep_pri",
+          "step": "data_prep_pri",
+          "options": null,
+          "predecessors": [],
+          "scope": "primary",
+          "role": null,
+          "carries": null,
+          "duration": 75,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "mill_blank",
+          "step": "mill_blank",
+          "options": null,
+          "predecessors": [
+            "data_prep_pri"
+          ],
+          "scope": "carrier",
+          "role": "form",
+          "carries": "primary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "gegenbetten",
+          "step": "gegenbetten",
+          "options": null,
+          "predecessors": [
+            "mill_blank"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "primary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "mill_flipped",
+          "step": "mill_flipped",
+          "options": null,
+          "predecessors": [
+            "gegenbetten"
+          ],
+          "scope": "carrier",
+          "role": null,
+          "carries": "primary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "separate",
+          "step": "separate",
+          "options": null,
+          "predecessors": [
+            "mill_flipped"
+          ],
+          "scope": "carrier",
+          "role": "separate",
+          "carries": "primary",
+          "duration": null,
+          "worker": null
+        },
+        {
+          "id": "polish_pri",
+          "step": "polish_pri",
+          "options": null,
+          "predecessors": [
+            "separate"
+          ],
+          "scope": "primary",
+          "role": null,
+          "carries": null,
+          "duration": 90,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "finish_pri",
+          "step": "finish_pri",
+          "options": null,
+          "predecessors": [
+            "recheck2",
+            "polish_pri"
+          ],
+          "scope": "primary",
+          "role": null,
+          "carries": null,
+          "duration": 50,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "inspect",
+          "step": "inspect",
+          "options": null,
+          "predecessors": [
+            "polish_sec",
+            "finish_pri"
+          ],
+          "scope": "order",
+          "role": null,
+          "carries": null,
+          "duration": 20,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "document",
+          "step": "document",
+          "options": null,
+          "predecessors": [
+            "inspect"
+          ],
+          "scope": "order",
+          "role": null,
+          "carries": null,
+          "duration": 20,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        },
+        {
+          "id": "pack",
+          "step": "pack",
+          "options": null,
+          "predecessors": [
+            "document"
+          ],
+          "scope": "order",
+          "role": null,
+          "carries": null,
+          "duration": 20,
+          "worker": {
+            "whole": true,
+            "prefix": 0,
+            "suffix": 0,
+            "qualified": null
+          }
+        }
+      ]
+    }
+  ],
+  "carrier_steps": {
+    "print": {
+      "options": {
+        "print1": 330
+      },
+      "runs": "given",
+      "setup": 90,
+      "removal": 15,
+      "setup_per_carrier": 5,
+      "removal_per_carrier": 5,
+      "estimator": {
+        "fixed": 66,
+        "share": 0.8
+      },
+      "batch_capacity": null,
+      "worker": null,
+      "setup_attended": true,
+      "removal_attended": true
+    },
+    "clean": {
+      "options": {},
+      "duration": 25,
+      "runs": "none",
+      "setup": 0,
+      "removal": 0,
+      "estimator": null,
+      "batch_capacity": null,
+      "worker": {
+        "whole": true,
+        "prefix": 0,
+        "suffix": 0,
+        "qualified": null
+      },
+      "setup_attended": false,
+      "removal_attended": false
+    },
+    "oven": {
+      "options": {
+        "oven1": 220
+      },
+      "runs": "none",
+      "setup": 0,
+      "removal": 0,
+      "estimator": null,
+      "batch_capacity": 2,
+      "worker": {
+        "whole": false,
+        "prefix": 20,
+        "suffix": 20,
+        "qualified": null
+      },
+      "setup_attended": false,
+      "removal_attended": false
+    },
+    "blast": {
+      "options": {},
+      "duration": 10,
+      "runs": "none",
+      "setup": 0,
+      "removal": 0,
+      "estimator": null,
+      "batch_capacity": null,
+      "worker": {
+        "whole": true,
+        "prefix": 0,
+        "suffix": 0,
+        "qualified": null
+      },
+      "setup_attended": false,
+      "removal_attended": false
+    },
+    "mill_carrier": {
+      "options": {
+        "mill1": 120
+      },
+      "runs": "per_carrier",
+      "setup": 15,
+      "removal": 5,
+      "estimator": {
+        "fixed": 0,
+        "share": 1.0
+      },
+      "batch_capacity": null,
+      "worker": null,
+      "setup_attended": true,
+      "removal_attended": true
+    },
+    "qm": {
+      "options": {},
+      "duration": 17,
+      "runs": "per_carrier",
+      "setup": 0,
+      "removal": 0,
+      "estimator": {
+        "fixed": 0,
+        "share": 1.0,
+        "base": 15
+      },
+      "batch_capacity": null,
+      "worker": {
+        "whole": true,
+        "prefix": 0,
+        "suffix": 0,
+        "qualified": null
+      },
+      "setup_attended": false,
+      "removal_attended": false
+    },
+    "rework": {
+      "options": {
+        "mill1": 280
+      },
+      "runs": "per_carrier",
+      "setup": 15,
+      "removal": 5,
+      "estimator": {
+        "fixed": 0,
+        "share": 1.0
+      },
+      "batch_capacity": null,
+      "worker": null,
+      "setup_attended": true,
+      "removal_attended": true
+    },
+    "recheck": {
+      "options": {},
+      "duration": 17,
+      "runs": "per_carrier",
+      "setup": 0,
+      "removal": 0,
+      "estimator": {
+        "fixed": 0,
+        "share": 1.0,
+        "base": 15
+      },
+      "batch_capacity": null,
+      "worker": {
+        "whole": true,
+        "prefix": 0,
+        "suffix": 0,
+        "qualified": null
+      },
+      "setup_attended": false,
+      "removal_attended": false
+    },
+    "saw": {
+      "options": {},
+      "duration": 16,
+      "runs": "per_carrier",
+      "setup": 0,
+      "removal": 0,
+      "estimator": {
+        "fixed": 0,
+        "share": 1.0,
+        "base": 15
+      },
+      "batch_capacity": null,
+      "worker": {
+        "whole": true,
+        "prefix": 0,
+        "suffix": 0,
+        "qualified": null
+      },
+      "setup_attended": false,
+      "removal_attended": false
+    },
+    "mill_blank": {
+      "options": {
+        "mill1": 248
+      },
+      "runs": "per_carrier",
+      "setup": 15,
+      "removal": 10,
+      "estimator": {
+        "fixed": 0,
+        "share": 1.0
+      },
+      "batch_capacity": null,
+      "worker": null,
+      "setup_attended": true,
+      "removal_attended": true
+    },
+    "gegenbetten": {
+      "options": {},
+      "duration": 36,
+      "runs": "per_carrier",
+      "setup": 0,
+      "removal": 0,
+      "estimator": {
+        "fixed": 0,
+        "share": 1.0,
+        "base": 20
+      },
+      "batch_capacity": null,
+      "worker": {
+        "whole": false,
+        "prefix": 0,
+        "suffix": 0,
+        "rest": 15,
+        "qualified": null
+      },
+      "setup_attended": false,
+      "removal_attended": false
+    },
+    "mill_flipped": {
+      "options": {
+        "mill1": 240
+      },
+      "runs": "per_carrier",
+      "setup": 10,
+      "removal": 5,
+      "estimator": {
+        "fixed": 0,
+        "share": 1.0
+      },
+      "batch_capacity": null,
+      "worker": null,
+      "setup_attended": true,
+      "removal_attended": true
+    },
+    "separate": {
+      "options": {},
+      "duration": 44,
+      "runs": "per_carrier",
+      "setup": 0,
+      "removal": 0,
+      "estimator": {
+        "fixed": 0,
+        "share": 1.0,
+        "base": 10
+      },
+      "batch_capacity": null,
+      "worker": {
+        "whole": true,
+        "prefix": 0,
+        "suffix": 0,
+        "qualified": null
+      },
+      "setup_attended": false,
+      "removal_attended": false
+    }
+  },
+  "carriers": [
+    {
+      "id": "P1",
+      "parts": [
+        [
+          "A",
+          "c"
+        ],
+        [
+          "B",
+          "c"
+        ]
+      ]
+    },
+    {
+      "id": "P2",
+      "parts": [
+        [
+          "C",
+          "c"
+        ]
+      ]
+    },
+    {
+      "id": "K1",
+      "parts": [
+        [
+          "A",
+          "n1"
+        ],
+        [
+          "A",
+          "n2"
+        ],
+        [
+          "A",
+          "n3"
+        ],
+        [
+          "A",
+          "n4"
+        ],
+        [
+          "B",
+          "n1"
+        ],
+        [
+          "B",
+          "n2"
+        ],
+        [
+          "B",
+          "n3"
+        ],
+        [
+          "B",
+          "n4"
+        ]
+      ]
+    },
+    {
+      "id": "K2",
+      "parts": [
+        [
+          "C",
+          "n1"
+        ],
+        [
+          "C",
+          "n2"
+        ],
+        [
+          "C",
+          "n3"
+        ],
+        [
+          "C",
+          "n4"
+        ]
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "id": "R1",
+      "step": "print",
+      "carriers": [
+        "P1",
+        "P2"
+      ],
+      "duration": null
+    }
+  ],
+  "calendar": {
+    "origin": 480,
+    "shift_start": 480,
+    "shift_end": 1050,
+    "break_earliest": 720,
+    "break_latest": 780,
+    "break_length": 60,
+    "max_overtime": 120,
+    "cutoff": 720,
+    "working_days": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "workers": [
+    "A",
+    "B"
+  ],
+  "s_batch_steps": {
+    "support_removal": {
+      "setup": 15
+    },
+    "grind": {
+      "setup": 10
+    },
+    "steam": {
+      "setup": 10
+    },
+    "polish_sec": {
+      "setup": 10
+    },
+    "data_prep_pri": {
+      "setup": 15
+    },
+    "polish_pri": {
+      "setup": 10
+    },
+    "finish_pri": {
+      "setup": 10
+    },
+    "inspect": {
+      "setup": 10
+    },
+    "document": {
+      "setup": 10
+    },
+    "pack": {
+      "setup": 10
+    },
+    "clean": {
+      "setup": 15,
+      "capacity": 4
+    },
+    "blast": {
+      "setup": 5,
+      "capacity": 4
+    }
+  }
+}

@@ -860,8 +860,9 @@ def cpsat_planner(
     "CP-SAT with EDD start" (user 2026-12-20, math/12 §7d): the start plan is the better, by the objective, of the
     current plan (`repaired_plan`, if it is feasible from the snapshot) and the EDD + ECT plan. Operations the current
     plan lacks (new orders, phantoms) are placed by EDD + ECT or by CP-SAT, whichever is better. The start plan is the
-    hint, and it is returned unless CP-SAT finds a strictly better plan. One worker by default,
-    so that runs with the same seed are reproducible.
+    hint, and it is returned unless CP-SAT finds a strictly better plan. One worker by default; runs with the same seed
+    are reproducible only with a deterministic_time limit (or at OPTIMAL) and one worker (several need
+    interleave_search, which _new_solver does not set), not when a wall-clock limit cuts the search (math/12 §7).
     """
 
     def planner(ci: CompiledInstance, snapshot: Snapshot, current: Sequence[Assignment]) -> Plan:

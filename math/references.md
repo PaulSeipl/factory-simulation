@@ -32,6 +32,8 @@
 
 - Allahverdi, A., Ng, C. T., Cheng, T. C. E., & Kovalyov, M. Y. (2008). A survey of scheduling problems with setup times or costs. *European Journal of Operational Research*, 187(3), 985–1032. https://doi.org/10.1016/j.ejor.2006.06.060 (Zotero `WVMP38QA`)
   Used for: batch sequence-independent setup times (§3.3, PDF p. 9), anticipatory vs. non-anticipatory setups (PDF p. 4), separate removal times: notation $R_{si}$ (p. 988), studies with setup and removal times (pp. 1005–1006) ([08](08_serial-batches.md) §7); listed as source for setup times in [03](03_carriers.md) §7.
+- Eguchi, T., Ohama, K., Daido, T., & Murayama, T. (2017). Job shop scheduling for meeting due dates and minimizing overtime with the constraint of the number of operators. *Proceedings of International Conference on Leading Edge Manufacturing in 21st century: LEM21*, 2017.9, 134. https://doi.org/10.1299/jsmelem.2017.9.134 (Zotero `AG5JHRHS`, no printed pages; read by Claude 2026-12-18; used in [03](03_carriers.md) §7 and [04](04_workers.md) §7)
+- Xiong, F., Chen, X., Liu, H., Xiong, M., & Wu, M. (2025). The flow shop batch scheduling problem in a prefabricated component manufacturing system with two-dimensional bin packing constraints. *International Journal of Production Research*, 63(19), 7196–7237. https://doi.org/10.1080/00207543.2025.2496970 (Zotero `X4PX28AP`; pp. 7203–7206 read by Claude 2026-12-19; used in [03](03_carriers.md) §7)
 
 - Huertas, J. A., & Van Hentenryck, P. (2025). Constraint programming models for serial batch scheduling with minimum batch size. *Operations Research Perspectives*, 15, 100352. https://doi.org/10.1016/j.orp.2025.100352 (Zotero `V2UY34XA`)
   Used for: s-batch (jobs grouped in batches, processed sequentially within their batch, PDF p. 1); CP models with interval variables, the basis of the CP-SAT slots of the s-batches ([08](08_serial-batches.md) §7).
@@ -70,7 +72,16 @@
   Used for: leveling minimizes fluctuations of resource usage; heuristics shift activities within their slacks (pp. 1–2) ([32](32_target-data-model.md)).
 
 - Lee, D.-K., Shin, J.-H., & Lee, D.-H. (2020). Operations scheduling for an advanced flexible manufacturing system with multi-fixturing pallets. *Computers & Industrial Engineering*, 144, 106496. https://doi.org/10.1016/j.cie.2020.106496 (Zotero `AUGM8B83`)
-  Used for: pallet index $l$ (PDF p. 4, notation table): no common symbol for carriers ([notation.md](notation.md)).
+  Used for: pallet index $l$ (PDF p. 4, notation table): no common symbol for carriers ([notation.md](notation.md)); pallets that load several parts, PDF pp. 1, 3, 4 ([03](03_carriers.md) §7).
+
+- Sim, D.-G., & Lee, D.-H. (2025). A two-stage solution approach for scheduling flexible manufacturing systems with multi-fixturing pallets. *Flexible Services and Manufacturing Journal*, 37, 1251–1275. https://doi.org/10.1007/s10696-024-09567-5 (Zotero `R92L284I`)
+  Used for: pallets with several parts, extended disjunctive graph with loading and unloading nodes per pallet, pp. 1251, 1260 ([03](03_carriers.md) §7).
+
+- Li, Q., Kucukkoc, I., & Zhang, D. Z. (2017). Production planning in additive manufacturing and 3D printing. *Computers & Operations Research*, 83, 157–172. https://doi.org/10.1016/j.cor.2017.01.013 (Zotero `R9F79A5C`)
+  Used for: parts from distributed customers regrouped into AM jobs, p. 159 ([03](03_carriers.md) §7).
+
+- Lan, L., & Berkhout, J. (2025). PyJobShop: Solving scheduling problems with constraint programming in Python. arXiv:2502.13483. https://doi.org/10.48550/arXiv.2502.13483 (Zotero `HAER27HH`)
+  Used for: blocking (a task occupies a resource longer than its processing duration), PDF p. 10 ([03](03_carriers.md) §7).
 
 - Liu, M., Lv, J., Du, S., Deng, Y., Shen, X., & Zhou, Y. (2024). Multi-resource constrained flexible job shop scheduling problem with fixture-pallet combinatorial optimisation. *Computers & Industrial Engineering*, 188, 109903. https://doi.org/10.1016/j.cie.2024.109903 (Zotero `5YDNRDES`)
   Used for: fixture set $F$, index $f$, eligible fixtures $F_{i,j}$ (PDF p. 4, notation table) ([notation.md](notation.md)).
@@ -155,3 +166,21 @@
 
 - Xu, J., Xu, X., & Xie, S. Q. (2011). Recent developments in Dual Resource Constrained (DRC) system research. *European Journal of Operational Research*, 215(2), 309–318. https://doi.org/10.1016/j.ejor.2011.03.004 (Zotero `K82ZAAIS`)
   Used for: DRC definition (p. 309), load smoothing (p. 310; printed pages) ([32](32_target-data-model.md) §3).
+
+- Lenstra, J. K., & Rinnooy Kan, A. H. G. (1979). Computational complexity of discrete optimization problems. In *Discrete Optimization I* (Annals of Discrete Mathematics, 4), 121–140. https://doi.org/10.1016/S0167-5060(08)70821-5
+  Used for: three-machine job shop with unit processing times NP-complete, Sec. 3.6, pp. 134–135 ([01](01_basic-fjsp.md)).
+
+- Yang, B., & Geunes, J. (2008). Predictive–reactive scheduling on a single resource with uncertain future jobs. *European Journal of Operational Research*, 189(3), 1267–1283. https://doi.org/10.1016/j.ejor.2006.06.077 (Zotero `E4JW2F97`)
+  Used for: left-shift rescheduling, p. 1272 ([05](05_rescheduling-frozen-part.md) §1, §7; [terminology](terminology.md)).
+
+- Liang, Z., Zhong, P., Zhang, C., Yang, W., Xiong, W., Yang, S., & Meng, J. (2023). A genetic algorithm-based approach for flexible job shop rescheduling problem with machine failure interference. *Eksploatacja i Niezawodność – Maintenance and Reliability*, 25(4). https://doi.org/10.17531/ein/171784 (Zotero `PIRJYLQQ`, no printed pages)
+  Used for: started operations keep their schedule in a complete rescheduling, PDF p. 6 ([05](05_rescheduling-frozen-part.md) (C7), §7).
+
+- Wu, Z., Sun, S., & Yu, S. (2020). Optimizing makespan and stability risks in job shop scheduling. *Computers & Operations Research*, 122, 104963. https://doi.org/10.1016/j.cor.2020.104963 (Zotero `R5U9MZI5`)
+  Used for: shipping commitments made on the released schedule, PDF pp. 1, 3 ([05](05_rescheduling-frozen-part.md) §3, §7).
+
+- Suwa, H. (2007). A new when-to-schedule policy in online scheduling based on cumulative task delays. *International Journal of Production Economics*, 110(1), 175–186. https://doi.org/10.1016/j.ijpe.2007.02.015 (Zotero `W6LX22FK`)
+  Used for: delays accumulated since the last rescheduling, pp. 177–178 ([05](05_rescheduling-frozen-part.md) §7).
+
+- Morinaga, E., Yasuda, D., & Wakamatsu, H. (2023). Method for supporting decision-making in rescheduling for lean flexible manufacturing. *Transactions of the Institute of Systems, Control and Information Engineers*, 36(8), 271–278. https://doi.org/10.5687/iscie.36.271 (Zotero `IDBVMUBU`)
+  Used for: the decision on rescheduling taken from the repaired schedule, pp. 273–274 ([05](05_rescheduling-frozen-part.md) §7).
