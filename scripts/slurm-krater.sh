@@ -13,6 +13,8 @@
 # these indices of `experiment list` in the order of NAMES. Two of these jobs at once only with shared claims: the second
 # one gets CLAIMS=<job id of the first>. Other users also compute on these nodes outside Slurm (found 2026-12-22): a node
 # with a foreign process takes no further run; the beats show the load, for runs where one starts midway.
+# SET=load78 (sbatch --export=ALL,SET=load78) runs the 40 runs of main3-*daily-load78 instead (protocol (339)); RUNS then
+# counts within these 40. Copy their three files into the worktree's experiments/ first, 0792dcf does not have them.
 #SBATCH --job-name=krater
 #SBATCH --partition=Krater
 #SBATCH --nodes=1
@@ -28,6 +30,12 @@ NAMES=(main3-daily-load95 main3-peak-load95 main3-rule-daily-load95 main3-rule-p
   main3-edd-peak-load95 main3-daily-undisturbed main3-peak-undisturbed main3-constant-undisturbed
   main3-rule-daily-undisturbed main3-rule-peak-undisturbed main3-rule-constant-undisturbed
   main3-edd-daily-undisturbed main3-edd-peak-undisturbed main3-edd-constant-undisturbed)
+expected=170
+case ${SET:-} in
+  "") ;;
+  load78) NAMES=(main3-daily-load78 main3-rule-daily-load78 main3-edd-daily-load78) expected=40 ;;
+  *) echo "unknown SET: $SET" >&2; exit 1 ;;
+esac
 MAX_GAP=5  # seconds between two beats (one per second) that count as a pause
 
 cpu=$(lscpu | grep 'Model name' | tr -s ' ')
@@ -41,7 +49,7 @@ while read -r _ seed i config policy; do
   order+=("$i")
 done < <(uv run experiment list "${NAMES[@]}" |
   awk '{ print ($2 ~ /daily-load95/ ? 0 : $2 ~ /peak-load95/ ? 1 : 2), $4, $1, $2, $3 }' | sort -n -k1,1 -k2,2 -k3,3)
-((${#order[@]} == 170)) || { echo "expected 170 runs, got ${#order[@]}" >&2; exit 1; }
+((${#order[@]} == expected)) || { echo "expected $expected runs, got ${#order[@]}" >&2; exit 1; }
 [[ -z "${RUNS:-}" ]] || read -ra order <<<"$RUNS"
 claims=claims/${CLAIMS:-$SLURM_ARRAY_JOB_ID}
 mkdir -p "$claims" paused
