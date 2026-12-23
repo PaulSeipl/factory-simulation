@@ -35,9 +35,10 @@ Paths without a prefix are relative to `simulation/`.
   read in this session. The exact definitions are [proposal]:
   - aim (a): broken promises, together with the days by which promises lie after the due date (M12 in
     `math/23_metrics.md`), since later promises are easier to keep. For main3 this must be computed from the stored
-    plans; not tested yet.
+    plans; computed in protocol (337).
   - aim (b): print starts per working day, and working days without a print start, from the realized schedules
-    (`plans/*-realized.jsonl`), in particular on the days after a day with many orders. Not computed yet.
+    (`plans/*-realized.jsonl`), in particular on the days after a day with many orders. Computed in
+    protocol (337), not split by the days after a day with many orders.
 - Tardy days stay the primary metric of the main study (RQ4) and are reported next to both for the phantom pairs.
   Chapter 6.3 needs the two metrics for RQ3; print starts are not in its list of metrics yet.
 
@@ -69,7 +70,8 @@ Paths without a prefix are relative to `simulation/`.
 - Running the experiments shows that the model is implemented consistently and usable at the size of the case
   (verification). It does not show that the model matches the shop floor (validation), nor that each feature is needed.
 - Evidence: requirements table R1-R10 (R1 and R10 only partly met), comparison with complete enumeration on small
-  instances, zero-disturbance tests, feasibility check of all plans. The check of the main3 schedules is still open.
+  instances, zero-disturbance tests, feasibility check of all plans. The realized main3 schedules
+  were checked in protocol (337): only C2, C13 and C14, as the disturbances allow.
 - Limitations: no shop-floor data; no runs with single features switched off; worker qualifications are modeled but not
   evaluated.
 
@@ -92,6 +94,7 @@ Paths without a prefix are relative to `simulation/`.
 3. **"The metrics were fixed before its results were seen"**: tardy days of `cpsat`, `ga` and `rule` for seed 101 of main3
    are already in protocol (307). No main3 result with phantoms was found there. Check the sentence.
 4. **Undisturbed against 95 %** is not the pure effect of disturbances: mean duration and variation change together.
+   Prepared, not run (protocol (339)): `main3-daily-load78` and its rule and EDD files, disturbed with mean factor 1.
 5. **main2** need not be named [user]. The sentence that the design was revised after an earlier study on the same seeds
    has to stay, since it is the reason why the study is called exploratory.
 

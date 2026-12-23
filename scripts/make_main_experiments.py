@@ -28,7 +28,10 @@ trigger_time_limit per call after a disturbance, as the CP-SAT policies have it;
 writes, half a shift within the current one and full p-batch runs fixed (math/05 §6). Set here, not in `main_config`,
 so the ablation and the o12 sweep, which build on `main_config`, keep the one-day horizon they ran with.
 
-main2-edd-<scenario>-<disturbance>.json (user 2026-12-20): as main2-rule-*, with EDD + ECT instead of SPT + ECT."""
+main2-edd-<scenario>-<disturbance>.json (user 2026-12-20): as main2-rule-*, with EDD + ECT instead of SPT + ECT.
+
+main3-*daily-load78.json (user 2026-12-23): daily arrivals, disturbed as load95 but without the raised mean duration, so
+against undisturbed only the disturbances change, and against load95 only the mean duration (math/22 §3)."""
 
 import json
 from pathlib import Path
@@ -37,7 +40,7 @@ from make_schoene_welt_experiments import config
 
 ROOT = Path(__file__).parents[1]
 CONFIGS = (("daily", "load95"), ("daily", "undisturbed"), ("peak", "load95"), ("peak", "undisturbed"),
-           ("constant", "undisturbed"))
+           ("constant", "undisturbed"), ("daily", "load78"))
 SEEDS = [101, 102, 103, 104, 105]  # not the seeds 1-5 the tuning used (user 2026-12-03)
 MEASURE = 10  # measured days (user)
 # the peak on measured days 3 to 7 (0-based), so that the two days after it are measured too (user 2026-12-02)
@@ -69,7 +72,10 @@ OVERTIME_TOLERANCE = 15  # minutes, every policy: the repair keeps planned overt
 
 
 def main_config(scenario: str, disturbance: str) -> dict:
-    c = config(scenario, disturbance)
+    # load78 is load95 without load_target: mean factor 1, the utilization stays at base_load 0.78
+    c = config(scenario, "load95" if disturbance == "load78" else disturbance)
+    if disturbance == "load78":
+        del c["load_target"]
     policies = {k: p | {"overtime_tolerance": OVERTIME_TOLERANCE} | (OBJECTIVE if p["planner"] != "rule" else {})
                 for k, p in c["policies"].items()}
     arrivals = c["arrivals"] | ({"norm": NORM} if NORM is not None else {})
