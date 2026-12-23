@@ -8,6 +8,113 @@ the commits and the change logs of the component files and are therefore shorter
 
 ---
 
+## 2026-12-23 (332) — Computing environment of main3 and ablation2 recorded — this commit
+- **Decided** (user 2026-12-23): store the environment data only; the thesis text is not changed.
+- **Done:** `experiments/environment.md`: CPU, cores, threads, operating system, Python, package versions with the source of each value. The older runs of the series `main` (378 files) and old job logs copied from the cluster to `results-abaki/`; every result file on the cluster now exists here (compared by name and size).
+- **Found:** the ablation ran on the home PC with 4 physical cores (i7-6700K), the main study on nodes with 7 (Ryzen 7 PRO 5750G), both with 8 threads: no comparison across the two.
+- **Open:** clock speed and RAM of the Krater nodes (read them in a job with the repeats); the todo on hardware in thesis 6.2.
+
+## 2026-12-23 (331) — main3 on Krater: 151 of 170 runs clean, 19 to repeat, nodes occupied — this commit
+- **Decided** (Claude, before any result was read; list recomputed by a second model): a solver run is repeated if, during the attempt that wrote its row, other users took at least 100 % of one CPU in a sample or the 1-minute load went above 8.9. SPT and EDD runs have no time limit and are not repeated.
+- **Done:** task on krater16 cancelled at 02:54 (run 44 disturbed). Outside use logged every 2 minutes from 03:05 to 05:42 (`results-krater/foreign-load.log`). Runs 44 and 139 stopped, 17 disturbed rows and their plans moved to `disturbed/` in the cluster worktree (not deleted). Repeat job reviewed (clean), not submitted.
+- **Found:** all nodes failed at about 04:37 (`NODE_FAIL`); job 259579 started at 04:40 and repeated the interrupted runs. Clean: daily load 95 complete (30 solver runs), peak load 95 without `ga` seed 105, all 50 rule runs, 42 of 60 undisturbed solver runs. To repeat: 44 83 85 88 89 94 95 96 104 109 110 111 114 119 120 124 129 132 139. Undisturbed seeds clean for all four variants: daily 103, peak 103, constant 102 and 104. From 05:45 to 06:47 no Krater node had a load below 1 although Slurm lists them as idle.
+- **Limits:** 52 solver rows were written before the logging began and are judged by their load and spot checks only; this is weak for GA runs, whose own load is about 7. Runs 16, 25 and 131 had short load peaks (8.2 to 8.9) and are kept.
+- **Decided** (user 2026-12-23): the draft submission uses all available undisturbed seeds, the 17 disturbed runs included, and names the limitation; the thesis can still change afterwards. Rows and CSVs for it: `results-krater/draft/` (168 runs, `README.md` lists the disturbed ones).
+- **Open:** submit the repeats when nodes are quiet, then replace the draft numbers; limitation in the text of chapter 6 or 7; hardware (AMD Ryzen 7 PRO 5750G, 7 cores per run) in chapter 6.
+
+## 2026-12-23 (330) — [thesis] 6.2: table of the planner variants — uncommitted
+- **Decided** (user 2026-12-23): "now draft the planner variant table for 6.2".
+- **Done:** `seipl27/Text/kapitel6.tex` `sec:val-setup`: `tab:variants` with the eight planner variants (planner at arrivals and after a trigger, phantom orders, start plan, settings), read from the policies of all 15 `experiments/main3-*.json`, and one sentence that points to it, both marked DRAFT. Build clean.
+- **Found:** eight variants over the five settings give the 34 combinations and 170 simulations of claim F7. The text of 6.2 now states several things that the table shows as well (which variants run where, the start plans, how the mixed variants differ).
+- **Accepted** (user 2026-12-23, "Accepted"): table, sentence and the short names `CP-SAT-P`, `BRKGA-P`, `Mixed`, `Mixed-P`, which chapter 7 uses; both DRAFT markers removed.
+- **Open:** whether the sentence on how the mixed variants differ, which repeats the table, is cut.
+
+## 2026-12-23 (329) — [thesis] 6.1.2: figure of the arrivals per working day — uncommitted
+- **Decided** (user 2026-12-23): "Sentence is fine" (reference to `fig:policy` in 5.1, DRAFT marker removed); "now draft the arrival timeline for 6.1.2".
+- **Done:** `diagrams/arrival_timeline.py` (new) writes `seipl27/Bilder/arrival-timeline.pdf` from `Days.schedule` of all 15 `experiments/main3-*.json` (input data, no results read) and stops if two configurations of a pattern differ. `seipl27/Text/kapitel6.tex` `sec:val-arrivals`: `fig:arrivals` with caption, and one sentence that points to it before the explanation, both marked DRAFT. Build clean.
+- **Found:** the daily pattern differs widely between the seeds (0 to 10 orders on a measured day, always 40 orders and 200 primary parts over the ten days), so the figure shows all five seeds instead of one example. Two days have no order (seed 101 day 10, seed 105 day 3).
+- **Accepted** (user 2026-12-23, "They are great"): both DRAFT markers removed.
+- **Found (user question: is the peak harder than the daily pattern?):** the disturbances are the same in both: mean factor 1.218, sigma 0.2, and for each seed all operations that both patterns share (about 1810 to 1890 of 2000) have equal draws. The peak has 45 orders and 225 primary parts on the measured days, the daily pattern 40 and 200. Its largest five-day sum is 125 primary parts, that of the daily seeds 101 to 105 is 134, 132, 100, 115 and 140, so three of five seeds have the larger short-term load. Primary parts are only a rough measure of the mill load; computed from the configurations, no main3 results read.
+- **Added** (user 2026-12-23, "Add them"): two sentences in 6.1.2 that the peak is not the largest short-term load and that no lighter measured days compensate for its additional orders; text read by the user in the chat, no DRAFT marker.
+- **Open:** Chapter 6 now ends on its fifth page (budget of S5: 5). The table of planner variants (6.2) stays proposed.
+
+## 2026-12-23 (328) — [thesis] 5.1: flowchart of the rescheduling policy — uncommitted
+- **Decided** (user 2026-12-23, "Yes, draft it"): a flowchart of the policy in 5.1. The arrival timeline (6.1.2) and the table of planner variants (6.2) are proposed, not decided.
+- **Done:** `diagrams/policy_flowchart.py` (new) writes `seipl27/Bilder/rescheduling-policy.pdf`, drawn by hand after `control/rescheduling.py` (`execute`, `adapt_plan`, `_reschedule`), not generated from it. `seipl27/Text/kapitel5.tex` `sec:policy`: `fig:policy` with caption and one sentence that points to it, both marked DRAFT. Left out of the figure: the period trigger and the thresholds that main3 does not set, the frozen horizon, promises and phantom orders (the caption says that the limits on the changes are not drawn). Build clean.
+- **Found:** the early finish needs no branch of its own, since an operation that ends early always makes the repair run first (`_unaffected`).
+- **Accepted** (user 2026-12-23, "The fig is accepted"): DRAFT marker of the figure removed. On the user's request the reference now comes before the verbal explanation; its sentence was reworded ("shows how the policy reacts to an event") and stays marked DRAFT.
+- **Open:** nothing in the text (sentence accepted, see (329)). Chapter 5 now ends on its ninth page (budget of S5: 8); chapter 6 stays below its 5.
+
+## 2026-12-23 (327) — [thesis] Chapter 2: backlog consolidated, structure proposed — uncommitted
+- **Decided:** nothing yet; the structure waits for the user.
+- **Done:** `seipl27/Chapter2-backlog.md`: the table "Comparisons moved out of 4.2" folded into the topic rows (it repeated them), six topics from chapter 5 and the terminology added, line and row numbers replaced by labels and topic names, Sridharan 1987 moved from the leads (it is in Zotero). `seipl27/Text/kapitel4.tex`: six comments and one todo point to the new row names, no text changed. New `seipl27/kapitel2-claims.md` with the structure (four sections, 7 pages), a map of the user's notes and a check that every own claim has a counterpart. Build clean.
+- **Found:** (1) Kamali et al. 2022 (`LWQJYR2V`, pp. 2956-2957, read by Claude) simulate printed crowns that stay in one batch over printing, brushing, drying and curing, are split and then matched with the fixture of the implant. This is close to the hedge of 4.2.3 on the carrier ("We found no source ..."); by Claude's reading a batch holds several patients. (2) Rocholl & Mönch 2025 (`PETFSQGM`, pp. 39-40) treat build platforms as s-batches in a two-stage flow shop, with new batches at the second stage. (3) The backlog still gave the removal that waits for a worker as a contrast, although Eguchi 2017 has it and 4.2.3 says so. (4) `$\alpha = FMRJ$` and the release rule are no longer used in chapters 4 to 6.
+- **Open:** approval of the structure; whether 4.2.3 narrows its hedge and cites Kamali (C4-13, user); dropping the two unused topics; the unread leads that could overturn a hedge (Shahvari & Logendran 2017, Gomes et al. 2013, Karouma et al. 2026). The shared chat on flow shops was not read (login).
+
+## 2026-12-23 (326) — main3 on Krater: daily load 95 complete, follow-up job and one more node — this commit
+- **Decided** (user): commit `scripts/slurm-krater.sh` ("Yes, commit it"); queue a follow-up job for the runs missing at the 12 h limit ("Yes, queue it"); use the two job slots that Abaki left free ("Can't we use 15 nodes now?").
+- **Done:** script committed (`55b4dc2`). Daily load 95 complete on 2026-12-22 at 23:18 (40 rows), copied to `results-krater/`, all rows parse. Job 259579 (13 tasks, 6 h, fresh claims) starts after 258247 and 258294. Job 259580 (4 tasks, 4.5 h, claims of 258247, deadline 05:33): krater17 runs, krater11-13 stopped at the check (508-786 % foreign CPU). Both submissions reviewed by a second model first.
+- **Found:** in the 40 runs no gap above 5 s (one beat per second) and no foreign load in the checks every 10 minutes; load means 4.6-7.7 for solver runs, about 1.2 for rule runs. Nothing evaluated.
+- **Open:** after the last job, check that all 170 rows parse (the row write is not atomic), and check gaps and load of the other 130 runs; repeat disturbed ones. How to judge the phantom variants (broken promises, print starts per working day) is to be decided before their results are read. ablation3 (313) waits for this check.
+
+## 2026-12-23 (325) — [thesis] 6.5 (verification) cut to one paragraph — uncommitted
+- **Decided** (user 2026-12-23): "Replace it but add a todo with 'drop it?'. No need for darft marker, read it." Whether 6.5 stays is open.
+- **Done:** `seipl27/Text/kapitel6.tex` `sec:val-verification` replaced; one sentence on what is validated added to the chapter intro; in 5.4 the reference of "R10 is therefore met only in part" to 6.5 became a todo for the limitations in chapter 7. Claims H2 to H6, three new backlog rows (spread between repeats, early starts, recount of the main3 metrics).
+- **Found:** the oven test with three plates per run is a toy instance (`tests/test_batches.py`, capacity set to 3; the case has 2). The new text uses the test on `data/generator/fidentis.json` instead (capacity 2, ten orders, unscaled; one mill and two workers, so not the instance of the study). The tests behind the new text passed again on 55b4dc2.
+- **Removed:** the repeat of the dispatching rules on older code with its todo (5.4 states the repeatability).
+
+## 2026-12-22 (324) — [thesis] Chapter 6: 6.4 accepted — uncommitted
+- **Decided** (user 2026-12-22): "6.4 is fine too, remove draft comments".
+- **Done:** 2 `% DRAFT(claude)` markers removed in `seipl27/Text/kapitel6.tex` `sec:val-ablation`; its missing todo and the source comments kept. 6.5 and the appendix stay drafts.
+
+## 2026-12-22 (323) — [thesis] 6.4: noise rule dropped — uncommitted
+- **Decided** (user 2026-12-22, "This is too much overengineering", on the replacement rule proposed after (322)): no decision rule in the text. The ablation reports the difference per seed, descriptively like the main study.
+- **Done:** sentence deleted in `seipl27/Text/kapitel6.tex` `sec:val-ablation`, claim G4. The rule was fixed in (246) and is dropped after the results were seen; chapter 7 reports the six differences and the difference of the repeat.
+
+## 2026-12-22 (322) — [thesis] 6.4: stale todo replaced; the noise rule does not work for tardy days — uncommitted
+- **Done** (user 2026-12-22): `seipl27/Text/kapitel6.tex` `sec:val-ablation` points to chapter 7 for the results instead of the todo "running since 2026-12-21"; claim G7.
+- **Found:** `full-repeat` minus `full` is 0 measured tardy days on seed 101 (both 0), so by the rule of (246) and claim G4 every mean difference other than 0 is above the noise. `no-stability` minus `full` (mean -0.7; 0, 0, -1, 0, -4, 1) would then count as an effect, whereas (308) reports no detectable effect, from the mixed signs and p 0.75. The rule as written contradicts the reading in (308).
+- **Open:** which rule 6.4 states (user). Any change comes after the results were seen, and the text has to say so.
+
+## 2026-12-22 (321) — [thesis] Chapter 6: 6.3 accepted — uncommitted
+- **Decided** (user 2026-12-22): "6.3 is fine too, remove draft comments".
+- **Done:** 2 `% DRAFT(claude)` markers removed in `seipl27/Text/kapitel6.tex` `sec:val-metrics`; its missing todo and the source comments kept. 6.4, 6.5 and the appendix stay drafts.
+
+## 2026-12-22 (320) — [thesis] 6.3: tardy days of all orders next to overtime, scope of every metric — uncommitted
+- **Decided** (user 2026-12-22, pasted proposal): `measured_tardy_days` stays the primary metric; `tardy_days` (all orders) is reported next to `overtime`, which has the same scope. Rejected: overtime on the measured days only (measured orders are still in production after the last measured day, warm-up orders on the first ones, so a variant that moves overtime out of the window would look cheaper) and overtime per order (it is counted per worker and day).
+- **Post hoc:** yes. When `tardy_days` was added, the measured tardy days of three main3 simulations (seed 101, `cpsat`, `ga`, `rule`) were known from (307); that these are `measured_tardy_days` was checked against the main2 rows quoted there. The `tardy_days` values of main3 were not read in this pass. The text says that this metric was added after the first results.
+- **Done:** `seipl27/Text/kapitel6.tex` `sec:val-metrics` (opening sentence, overtime sentence replaced by two, the list of further metrics split by scope); claims F2, F3, F6 changed, F2a new. No rerun: every row has the column.
+- **Qualifiers removed:** "which limits the comparison of the two" (no longer true with the second metric).
+
+## 2026-12-22 (319) — [thesis] Chapter 6: 6.2 accepted — uncommitted
+- **Decided** (user 2026-12-22): "6.2 is fine too, remove draft comments. Keep the missing comments".
+- **Done:** 3 `% DRAFT(claude)` markers removed in `seipl27/Text/kapitel6.tex` `sec:val-setup`; its 2 missing todos and the source comments kept. 6.3 to 6.5 and the appendix stay drafts.
+
+## 2026-12-22 (318) — [thesis] Chapter 6: intro and 6.1 accepted — uncommitted
+- **Decided** (user 2026-12-22): "6 intro and 6.1 is fine. Remove draft comments".
+- **Done:** 8 `% DRAFT(claude)` markers removed in `seipl27/Text/kapitel6.tex` (chapter intro, `sec:val-setting`); source comments and todos kept. 6.2 to 6.5 and the appendix stay drafts.
+
+## 2026-12-22 (317) — [thesis] 6.2: disturbed against undisturbed settings — uncommitted
+- **Decided** (user 2026-12-22): point 4 of [25](25_research-questions-experiments.md) §6 is stated in chapter 6.
+- **Done:** one sentence in `seipl27/Text/kapitel6.tex` `sec:val-setup`. Beyond the mean and the variation of the durations named in file 25, it also names the start offsets and the triggers, which change with the setting too.
+
+## 2026-12-22 (316) — [thesis] 6.1.3: planners do not know the mean factor — uncommitted
+- **Decided** (user 2026-12-22, "Add it"): point 2 of [25](25_research-questions-experiments.md) §6 is stated in chapter 6; intended since (175), A3.
+- **Done:** one sentence in `seipl27/Text/kapitel6.tex` `sec:val-disturbances`.
+
+## 2026-12-22 (315) — [thesis] 6.2: reason for the mixed variants from [25](25_research-questions-experiments.md) §3 — uncommitted
+- **Decided** (user 2026-12-22): the reason is the setup envisioned for production (§3), not the one derived from the configurations in (310).
+- **Done:** `seipl27/Text/kapitel6.tex` `sec:val-setup`: two sentences with the reason and its limit, the sentence "help to locate" cut; limitation row in `seipl27/Chapter5-8-backlog.md`.
+- **Checked** (file 25): orders per day of the daily pattern for seeds 101, 102, 105; the times between complete reschedulings in ablation2 `full` (740 gaps, median 71 min, 13 % within 5 min, 33 % within 30 min).
+- **Found:** (a) print starts per working day follow the arrivals (ablation2 `full`, seeds 101-106), and their total is fixed by the orders, so for the phantom pairs only a paired comparison of their distribution over the days says something, not the mean. In seed 102 the one day without a print start has two orders on the day before, not many. (b) The metrics of 6.3 were fixed in (291), before the first main3 rows of (303) and (307); the phantom metrics of (314) came after them and after the main2 phantom comparison, which the text must say if it uses them.
+- **Open:** the other points of file 25 for chapter 6 (user): planners plan with nominal durations at 95 %, metrics of the phantom pairs, undisturbed against 95 %.
+
+## 2026-12-22 (314) — [thesis] Research questions, reasons for the planner variants, metrics of the phantom pairs — uncommitted
+- **Decided** (user 2026-12-22): the phantom pairs are judged by broken promises and print starts per working day ("yes, both"), with tardy days next to them; decided before this session read any main3 phantom result. The points for the thesis go into `math/`.
+- **Done:** [25](25_research-questions-experiments.md) (new), row in [README](README.md). No change in code or thesis.
+- **Found:** the reason for the mixed variants, missing according to (310), is in a chat of 2026-11-29 (user): CP-SAT gets more time at the start and at arrivals, the GA suits rescheduling during production better. The user confirmed it as the setup envisioned for production, with up to 30 minutes for CP-SAT; main3 gives 60 s, since 30 minutes would make the runs far too long.
+- **Open:** approval of the four research questions (user); `seipl27/Text/kapitel6.tex` `sec:val-metrics` lacks the print starts, and `sec:val-setup` lacks this reason for the mixed variants; print starts and the days of the promises after the due date (M12) are not computed for main3; [23](23_metrics.md) gets the print starts once they are implemented.
+
 ## 2026-12-22 (313) — Third ablation run (ablation3): cost of the stability rule at the peak load, design fixed before the runs — this commit
 - **Question:** in ablation2 ((308)) `full` and `no-stability` were both close to 0 tardy days, so a cost of the stability rule could stay hidden. Does it cost tardiness when more orders are tardy?
 - **Decided** (user 2026-12-22): run it, on the Krater nodes after main3 ("Yes, start it"; "Yes, but before pushing it discuss with the timo vision experimente"). Agreed with that session: the rest of main3 and its repeats go first, no dependency on its jobs (it would fire when a time limit cuts them), submission once main3 is complete and checked.
